@@ -18,7 +18,7 @@
     const DONE_IDS_KEY = 'hemiTutorialDoneIds';   // 지금 기록(과정 id)
     const hasEl = id => !!document.getElementById(id);
     // 메뉴: 세로 사이드바 (없으면 원래 가로 탭 줄)
-    const navTarget = () => (hasEl('sideNav') ? '#sideNav' : '.main-tab-container');
+    const navTarget = () => '#sideNav';
     const execOn = () => document.documentElement.getAttribute('data-exec-btn') === 'on';
     const execTarget = () => '.simulate-btn';
     const call = (name, ...args) => () => { if (typeof window[name] === 'function') window[name](...args); };

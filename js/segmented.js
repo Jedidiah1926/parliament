@@ -4,7 +4,6 @@
 // (선택 상태를 바꾸는 코드는 그대로 두고 .active / 체크된 라디오만 지켜본다.)
 (function () {
   const GROUPS = [
-    '.main-tab-container',
     '.sub-tab-container-3',
     '.system-radio-group',
     '.rd-version-nav',

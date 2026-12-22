@@ -766,3 +766,32 @@ html[data-theme-family="modern"] #hemiBg {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* 크레딧 · 문구 참여 (js/credits.js) */
+.home-credits-btn { background: none; border: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.home-credits-btn:hover, .home-credits-btn:focus-visible { color: var(--tno-neon); }
+.credits-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .7); }
+.credits-modal { display: flex; flex-direction: column; width: min(620px, 100%); max-height: min(780px, calc(100vh - 40px)); background: #0a0c10; border: 1px solid var(--tno-neon); color: #bbb; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
+.credits-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #2a2f36; }
+.credits-head h2 { margin: 0; font-size: 1.2rem; color: var(--tno-neon); }
+.credits-x { background: none; border: none; color: inherit; font: inherit; font-size: 1.1rem; padding: 4px 8px; cursor: pointer; }
+.credits-body { overflow-y: auto; padding: 4px 20px 20px; }
+.credits-body h3 { margin: 18px 0 6px; font-size: 1rem; color: var(--tno-neon); }
+.credits-body p { margin: 6px 0; }
+.credits-body ol { margin: 8px 0; padding-left: 1.6em; }
+.credits-body li + li { margin-top: 4px; }
+.credits-list { list-style: none; margin: 0; padding: 0; }
+.credits-list li { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.credits-list b { color: #eee; min-width: 8em; }
+.credits-list span, .credits-dim { color: #888; }
+.credits-list span { flex: 1 1 14em; }
+.credits-join { margin-top: 20px; border-top: 1px dashed #2a2f36; }
+.credits-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.credits-btns button, .credits-btns a { background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); font: inherit; padding: 7px 14px; cursor: pointer; text-decoration: none; }
+.credits-btns :is(button, a):hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
+html[data-theme-family="modern"] .home-credits-btn:is(:hover, :focus-visible) { color: var(--m-text); }
+html[data-theme-family="modern"] .credits-modal { background: var(--m-surface); border-color: var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); color: var(--m-text-2, var(--m-text)); }
+html[data-theme-family="modern"] :is(.credits-head, .credits-join) { border-color: var(--m-border); }
+html[data-theme-family="modern"] :is(.credits-head h2, .credits-body h3, .credits-list b) { color: var(--m-text); }
+html[data-theme-family="modern"] :is(.credits-list span, .credits-dim) { color: var(--m-text-3); }
+html[data-theme-family="modern"] .credits-btns :is(button, a) { border-color: var(--m-border); border-radius: 9px; color: var(--m-text); }

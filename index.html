@@ -26,6 +26,7 @@
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
     <script src="js/tutorial.js"></script>
+    <script src="js/credits.js"></script>
 
     <script src="js/devmode.js"></script>
     <script src="js/challenge-data.js"></script>
@@ -127,7 +128,7 @@
             <div id="homeVersion">VERSION: v1.7.2 · v0.3.2 (OBT)</div>
             <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.2 · v0.3.2 (DEMO)';</script>
             <div>BUILD: 2026-12-22</div>
-            <div>&copy; 2025-2026 Pilcrow1926</div>
+            <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
 
         <!-- <div class="changelog">
@@ -715,6 +716,7 @@
                     <button type="button" class="home-lang-more" onclick="document.getElementById('langPackFileInput').click()">${i18n('home.lang.import')}</button>
                     ${window.HemiOfficial && window.HemiOfficial.playBlocked() ? '' : `<button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('kr')">${i18n('home.lang.templateKr')}</button>
                     <button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('en')">${i18n('home.lang.templateEn')}</button>`}
+                    <button type="button" class="home-lang-more" onclick="HemiCredits.open('join')">${i18n('credits.joinMenu')}</button>
                     ${window.hemicycleDesktop && window.hemicycleDesktop.openModsFolder ? `<button type="button" class="home-lang-more" onclick="window.hemicycleDesktop.openModsFolder()">${i18n('home.lang.modsFolder')}</button>` : ''}
                 </div>`;
         }
@@ -776,6 +778,8 @@
         document.addEventListener('keydown', e => { if(e.key === 'Escape') { const m = document.getElementById('homeLangMenu'); if(m) m.style.display = 'none'; } });
         renderHomeLangMenu();
         if(location.hash==='#saves')openSaveSelectModal();
+        if(location.hash==='#saves-continue')openSaveSelectModal('continue');
+        if(location.hash==='#credits')HemiCredits.open();
     </script>
     <script src="js/hemi-bg.js"></script>
 </body>

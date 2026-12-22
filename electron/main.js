@@ -122,9 +122,27 @@ function createWindow(url) {
         win.show();
         win.focus();
     });
+    // 화면(렌더러)이 메모리 부족 등으로 꺼지면 까만 창만 남는다 — 알리고 다시 연다 (마지막으로 저장한 세이브가 이어서 열림)
+    let lastGone = 0;
+    win.webContents.on('render-process-gone', (e, details) => {
+        if (win.isDestroyed() || details.reason === 'clean-exit') return;
+        console.error('render process gone:', details.reason, details.exitCode);
+        const again = Date.now() - lastGone < 60000; // 1분 안에 또 꺼졌으면 같은 세이브를 다시 열지 않고 시작 화면으로
+        lastGone = Date.now();
+        const ko = saved.lang ? saved.lang === 'kr' : /^ko/i.test(app.getLocale());
+        dialog.showMessageBox(win, {
+            type: 'warning', title: 'Hemicycle', buttons: [ko ? '다시 열기' : 'Reopen'],
+            message: ko ? '화면이 갑자기 꺼졌습니다.' : 'The game screen stopped unexpectedly.',
+            detail: (ko ? '마지막으로 저장된 상태에서 다시 엽니다.' : 'It will reopen from your last save.') + ` (${details.reason})`
+        }).then(() => {
+            if (win.isDestroyed()) return;
+            if (again) win.loadFile(path.join(__dirname, '..', 'index.html')); else win.webContents.reload();
+        });
+    });
     // 확대 배율은 페이지를 옮겨도(메인 → 시뮬레이터 → 설정) 유지
     win.webContents.on('did-finish-load', () => {
         if (Number.isFinite(saved.zoom)) win.webContents.setZoomLevel(saved.zoom);
+        win.webContents.executeJavaScript("typeof getLang === 'function' ? getLang() : ''", true).then(l => { if (l) saved.lang = String(l); }).catch(() => { /* 다음 화면에서 다시 */ });
     });
     // 운영체제 쪽에서 전체 화면을 끄고 켜도(초록 단추 등) 설정 화면 표시가 따라가게
     win.on('enter-full-screen', () => {
