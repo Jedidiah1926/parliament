@@ -1,0 +1,1066 @@
+{
+ "S0": {
+  "label": "S0",
+  "at": "2026-12-22T11:25:01.378Z",
+  "env": {
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "viewport": "1440x900",
+   "note": "headless Chromium (web) — Electron 배포판과 별도"
+  },
+  "results": {
+   "index.html load": {
+    "n": 5,
+    "median": 206,
+    "p95": 218,
+    "max": 218
+   },
+   "main.html load (SAVE SELECT)": {
+    "n": 5,
+    "median": 353,
+    "p95": 373,
+    "max": 373
+   },
+   "scenario.html load": {
+    "n": 5,
+    "median": 179,
+    "p95": 186,
+    "max": 186
+   },
+   "game small (서독 튜토리얼) · open preset (ms, 1회)": 624,
+   "game small (서독 튜토리얼) · state size (MB)": 0.23,
+   "game small (서독 튜토리얼) · getAppState()": {
+    "n": 10,
+    "median": 16.7,
+    "p95": 17.3,
+    "max": 17.3
+   },
+   "game small (서독 튜토리얼) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 16.7,
+    "p95": 17.3,
+    "max": 17.3
+   },
+   "game small (서독 튜토리얼) · refreshUI()": {
+    "n": 10,
+    "median": 133.1,
+    "p95": 166.4,
+    "max": 166.4
+   },
+   "game small (서독 튜토리얼) · simulate()": {
+    "n": 10,
+    "median": 28.3,
+    "p95": 31.4,
+    "max": 31.4
+   },
+   "game small (서독 튜토리얼) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 15.9,
+    "p95": 20.6,
+    "max": 20.6
+   },
+   "game small (서독 튜토리얼) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 17.1,
+    "p95": 18.9,
+    "max": 18.9
+   },
+   "game small (서독 튜토리얼) · saveActiveSoon — longest frame gap": null,
+   "game small (서독 튜토리얼) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 93,
+    "p95": 187.3,
+    "max": 245.6
+   },
+   "game small (서독 튜토리얼) · advance 1 day": {
+    "n": 30,
+    "median": 16.8,
+    "p95": 18.2,
+    "max": 18.4
+   },
+   "game small (서독 튜토리얼) · advance 1 month": {
+    "n": 12,
+    "median": 16.6,
+    "p95": 17.7,
+    "max": 17.7
+   },
+   "game small (서독 튜토리얼) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 55.6,
+    "p95": 77.1,
+    "max": 77.1
+   },
+   "game small (서독 튜토리얼) · long tasks": {
+    "count": 41,
+    "over50": 41,
+    "max": 491,
+    "total": 4263
+   },
+   "game large (대한민국 2024) · open preset (ms, 1회)": 2619,
+   "game large (대한민국 2024) · state size (MB)": 6.36,
+   "game large (대한민국 2024) · getAppState()": {
+    "n": 10,
+    "median": 19.2,
+    "p95": 40.2,
+    "max": 40.2
+   },
+   "game large (대한민국 2024) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 50.9,
+    "p95": 56.5,
+    "max": 56.5
+   },
+   "game large (대한민국 2024) · refreshUI()": {
+    "n": 10,
+    "median": 108.8,
+    "p95": 119.7,
+    "max": 119.7
+   },
+   "game large (대한민국 2024) · simulate()": {
+    "n": 10,
+    "median": 69.1,
+    "p95": 70.9,
+    "max": 70.9
+   },
+   "game large (대한민국 2024) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 938.7,
+    "p95": 1012.1,
+    "max": 1012.1
+   },
+   "game large (대한민국 2024) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 989.4,
+    "p95": 1875.8,
+    "max": 1875.8
+   },
+   "game large (대한민국 2024) · saveActiveSoon — longest frame gap": null,
+   "game large (대한민국 2024) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 223.8,
+    "p95": 859.1,
+    "max": 1010.5
+   },
+   "game large (대한민국 2024) · advance 1 day": {
+    "n": 30,
+    "median": 16.6,
+    "p95": 18.5,
+    "max": 39.6
+   },
+   "game large (대한민국 2024) · advance 1 month": {
+    "n": 12,
+    "median": 17,
+    "p95": 31.1,
+    "max": 31.1
+   },
+   "game large (대한민국 2024) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 88.8,
+    "p95": 110.2,
+    "max": 110.2
+   },
+   "game large (대한민국 2024) · long tasks": {
+    "count": 88,
+    "over50": 88,
+    "max": 2287,
+    "total": 30635
+   },
+   "world map 500 regions · import + draw": {
+    "n": 3,
+    "median": 798.5,
+    "p95": 827.7,
+    "max": 827.7
+   },
+   "world map 500 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 30,
+    "p95": 237.3,
+    "max": 237.3
+   },
+   "world map 500 regions · color change": {
+    "n": 8,
+    "median": 21.6,
+    "p95": 40.4,
+    "max": 40.4
+   },
+   "world map 500 regions · paint one region (click)": {
+    "n": 15,
+    "median": 874.1,
+    "p95": 1662.3,
+    "max": 1662.3
+   },
+   "world map 500 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 1997,
+    "p95": 2686,
+    "max": 2686
+   },
+   "world map 500 regions · getAppState()": {
+    "n": 8,
+    "median": 18.1,
+    "p95": 27.5,
+    "max": 27.5
+   },
+   "world map 500 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 912.6,
+    "p95": 998,
+    "max": 998
+   },
+   "world map 500 regions · long tasks": {
+    "count": 49,
+    "over50": 49,
+    "max": 981,
+    "total": 30045
+   },
+   "world map 5000 regions · import + draw": {
+    "n": 3,
+    "median": 1342.6,
+    "p95": 2140.5,
+    "max": 2140.5
+   },
+   "world map 5000 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 96.2,
+    "p95": 227.3,
+    "max": 227.3
+   },
+   "world map 5000 regions · color change": {
+    "n": 8,
+    "median": 69.6,
+    "p95": 90.3,
+    "max": 90.3
+   },
+   "world map 5000 regions · paint one region (click)": {
+    "n": 15,
+    "median": 1025.8,
+    "p95": 2139.8,
+    "max": 2139.8
+   },
+   "world map 5000 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 2174,
+    "p95": 3172,
+    "max": 3172
+   },
+   "world map 5000 regions · getAppState()": {
+    "n": 8,
+    "median": 50.3,
+    "p95": 258.7,
+    "max": 258.7
+   },
+   "world map 5000 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 890,
+    "p95": 1227.7,
+    "max": 1227.7
+   },
+   "world map 5000 regions · long tasks": {
+    "count": 69,
+    "over50": 69,
+    "max": 1370,
+    "total": 38746
+   },
+   "editor 6 focus / 1 events · validate": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 17,
+    "max": 17
+   },
+   "editor 6 focus / 1 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.8,
+    "p95": 18,
+    "max": 18
+   },
+   "editor 6 focus / 1 events · tab switch": {
+    "n": 14,
+    "median": 14.7,
+    "p95": 31.4,
+    "max": 31.4
+   },
+   "editor 6 focus / 1 events · select node (render)": {
+    "n": 10,
+    "median": 16.8,
+    "p95": 17.2,
+    "max": 17.2
+   },
+   "editor 6 focus / 1 events · typing (per key)": {
+    "n": 25,
+    "median": 14.6,
+    "p95": 16.6,
+    "max": 16.9
+   },
+   "editor 6 focus / 1 events · undo": {
+    "n": 8,
+    "median": 16.6,
+    "p95": 21,
+    "max": 21
+   },
+   "editor 6 focus / 1 events · long tasks": {
+    "count": 0,
+    "over50": 0,
+    "max": 0,
+    "total": 0
+   },
+   "editor 500 focus / 500 events · validate": {
+    "n": 8,
+    "median": 13.7,
+    "p95": 23.3,
+    "max": 23.3
+   },
+   "editor 500 focus / 500 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.6,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "editor 500 focus / 500 events · tab switch": {
+    "n": 14,
+    "median": 109.9,
+    "p95": 6340.3,
+    "max": 6340.3
+   },
+   "editor 500 focus / 500 events · select node (render)": {
+    "n": 10,
+    "median": 16.6,
+    "p95": 17.8,
+    "max": 17.8
+   },
+   "editor 500 focus / 500 events · typing (per key)": {
+    "n": 25,
+    "median": 14.9,
+    "p95": 16.6,
+    "max": 25.9
+   },
+   "editor 500 focus / 500 events · undo": {
+    "n": 8,
+    "median": 116.2,
+    "p95": 144.7,
+    "max": 144.7
+   },
+   "editor 500 focus / 500 events · long tasks": {
+    "count": 22,
+    "over50": 22,
+    "max": 4154,
+    "total": 13760
+   }
+  },
+  "errors": []
+ },
+ "S6": {
+  "label": "S6",
+  "at": "2026-12-22T11:27:37.197Z",
+  "env": {
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "viewport": "1440x900",
+   "note": "headless Chromium (web) — Electron 배포판과 별도"
+  },
+  "results": {
+   "index.html load": {
+    "n": 5,
+    "median": 204,
+    "p95": 205,
+    "max": 205
+   },
+   "main.html load (SAVE SELECT)": {
+    "n": 5,
+    "median": 365,
+    "p95": 409,
+    "max": 409
+   },
+   "scenario.html load": {
+    "n": 5,
+    "median": 222,
+    "p95": 248,
+    "max": 248
+   },
+   "game small (서독 튜토리얼) · open preset (ms, 1회)": 520,
+   "game small (서독 튜토리얼) · state size (MB)": 0.23,
+   "game small (서독 튜토리얼) · getAppState()": {
+    "n": 10,
+    "median": 16.6,
+    "p95": 17.9,
+    "max": 17.9
+   },
+   "game small (서독 튜토리얼) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 16.8,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "game small (서독 튜토리얼) · refreshUI()": {
+    "n": 10,
+    "median": 44.6,
+    "p95": 49.6,
+    "max": 49.6
+   },
+   "game small (서독 튜토리얼) · simulate()": {
+    "n": 10,
+    "median": 29.8,
+    "p95": 33.2,
+    "max": 33.2
+   },
+   "game small (서독 튜토리얼) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 16.4,
+    "p95": 23.6,
+    "max": 23.6
+   },
+   "game small (서독 튜토리얼) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 18.8,
+    "max": 18.8
+   },
+   "game small (서독 튜토리얼) · saveActiveSoon — longest frame gap": {
+    "n": 5,
+    "median": 16.7,
+    "p95": 18.2,
+    "max": 18.2
+   },
+   "game small (서독 튜토리얼) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 21.1,
+    "p95": 69.6,
+    "max": 96.1
+   },
+   "game small (서독 튜토리얼) · advance 1 day": {
+    "n": 30,
+    "median": 16.7,
+    "p95": 18,
+    "max": 18.5
+   },
+   "game small (서독 튜토리얼) · advance 1 month": {
+    "n": 12,
+    "median": 16.7,
+    "p95": 17.9,
+    "max": 17.9
+   },
+   "game small (서독 튜토리얼) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 16.7,
+    "p95": 17.1,
+    "max": 17.1
+   },
+   "game small (서독 튜토리얼) · long tasks": {
+    "count": 3,
+    "over50": 3,
+    "max": 261,
+    "total": 401
+   },
+   "game large (대한민국 2024) · open preset (ms, 1회)": 1640,
+   "game large (대한민국 2024) · state size (MB)": 6.36,
+   "game large (대한민국 2024) · getAppState()": {
+    "n": 10,
+    "median": 20.4,
+    "p95": 34.9,
+    "max": 34.9
+   },
+   "game large (대한민국 2024) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 52.5,
+    "p95": 54,
+    "max": 54
+   },
+   "game large (대한민국 2024) · refreshUI()": {
+    "n": 10,
+    "median": 17.8,
+    "p95": 23.6,
+    "max": 23.6
+   },
+   "game large (대한민국 2024) · simulate()": {
+    "n": 10,
+    "median": 32.5,
+    "p95": 40.4,
+    "max": 40.4
+   },
+   "game large (대한민국 2024) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 99.1,
+    "p95": 129.4,
+    "max": 129.4
+   },
+   "game large (대한민국 2024) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 16.5,
+    "p95": 18.3,
+    "max": 18.3
+   },
+   "game large (대한민국 2024) · saveActiveSoon — longest frame gap": {
+    "n": 5,
+    "median": 50.7,
+    "p95": 66.6,
+    "max": 66.6
+   },
+   "game large (대한민국 2024) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 67.2,
+    "p95": 161,
+    "max": 189
+   },
+   "game large (대한민국 2024) · advance 1 day": {
+    "n": 30,
+    "median": 16.7,
+    "p95": 19,
+    "max": 22
+   },
+   "game large (대한민국 2024) · advance 1 month": {
+    "n": 12,
+    "median": 16.6,
+    "p95": 23.7,
+    "max": 23.7
+   },
+   "game large (대한민국 2024) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 27.9,
+    "p95": 40.8,
+    "max": 40.8
+   },
+   "game large (대한민국 2024) · long tasks": {
+    "count": 26,
+    "over50": 26,
+    "max": 1382,
+    "total": 3419
+   },
+   "world map 500 regions · import + draw": {
+    "n": 3,
+    "median": 40.7,
+    "p95": 55.2,
+    "max": 55.2
+   },
+   "world map 500 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 37.2,
+    "p95": 81.5,
+    "max": 81.5
+   },
+   "world map 500 regions · color change": {
+    "n": 8,
+    "median": 28.8,
+    "p95": 32.9,
+    "max": 32.9
+   },
+   "world map 500 regions · paint one region (click)": {
+    "n": 15,
+    "median": 27.7,
+    "p95": 35.9,
+    "max": 35.9
+   },
+   "world map 500 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 906,
+    "p95": 942,
+    "max": 942
+   },
+   "world map 500 regions · getAppState()": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 32.7,
+    "max": 32.7
+   },
+   "world map 500 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 102.7,
+    "p95": 114.4,
+    "max": 114.4
+   },
+   "world map 500 regions · long tasks": {
+    "count": 15,
+    "over50": 15,
+    "max": 320,
+    "total": 1315
+   },
+   "world map 5000 regions · import + draw": {
+    "n": 3,
+    "median": 177.3,
+    "p95": 183.1,
+    "max": 183.1
+   },
+   "world map 5000 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 76.7,
+    "p95": 90,
+    "max": 90
+   },
+   "world map 5000 regions · color change": {
+    "n": 8,
+    "median": 80.9,
+    "p95": 84.1,
+    "max": 84.1
+   },
+   "world map 5000 regions · paint one region (click)": {
+    "n": 15,
+    "median": 55,
+    "p95": 64.4,
+    "max": 64.4
+   },
+   "world map 5000 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 1155,
+    "p95": 1287,
+    "max": 1287
+   },
+   "world map 5000 regions · getAppState()": {
+    "n": 8,
+    "median": 54.7,
+    "p95": 149.8,
+    "max": 149.8
+   },
+   "world map 5000 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 113.7,
+    "p95": 137.4,
+    "max": 137.4
+   },
+   "world map 5000 regions · long tasks": {
+    "count": 39,
+    "over50": 39,
+    "max": 431,
+    "total": 3312
+   },
+   "editor 6 focus / 1 events · validate": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "editor 6 focus / 1 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "editor 6 focus / 1 events · tab switch": {
+    "n": 14,
+    "median": 15.5,
+    "p95": 31.2,
+    "max": 31.2
+   },
+   "editor 6 focus / 1 events · select node (render)": {
+    "n": 10,
+    "median": 16.8,
+    "p95": 19.6,
+    "max": 19.6
+   },
+   "editor 6 focus / 1 events · typing (per key)": {
+    "n": 25,
+    "median": 15,
+    "p95": 15.5,
+    "max": 20
+   },
+   "editor 6 focus / 1 events · undo": {
+    "n": 8,
+    "median": 15.8,
+    "p95": 26.2,
+    "max": 26.2
+   },
+   "editor 6 focus / 1 events · long tasks": {
+    "count": 0,
+    "over50": 0,
+    "max": 0,
+    "total": 0
+   },
+   "editor 500 focus / 500 events · validate": {
+    "n": 8,
+    "median": 17.8,
+    "p95": 38.1,
+    "max": 38.1
+   },
+   "editor 500 focus / 500 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "editor 500 focus / 500 events · tab switch": {
+    "n": 14,
+    "median": 145.1,
+    "p95": 6956.9,
+    "max": 6956.9
+   },
+   "editor 500 focus / 500 events · select node (render)": {
+    "n": 10,
+    "median": 16.6,
+    "p95": 18.9,
+    "max": 18.9
+   },
+   "editor 500 focus / 500 events · typing (per key)": {
+    "n": 25,
+    "median": 14.9,
+    "p95": 16.8,
+    "max": 19.6
+   },
+   "editor 500 focus / 500 events · undo": {
+    "n": 8,
+    "median": 109.1,
+    "p95": 157.3,
+    "max": 157.3
+   },
+   "editor 500 focus / 500 events · long tasks": {
+    "count": 25,
+    "over50": 25,
+    "max": 5027,
+    "total": 15113
+   }
+  },
+  "errors": []
+ },
+ "S7": {
+  "label": "S7",
+  "at": "2026-12-22T11:28:40.382Z",
+  "env": {
+   "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+   "viewport": "1440x900",
+   "note": "headless Chromium (web) — Electron 배포판과 별도"
+  },
+  "results": {
+   "index.html load": {
+    "n": 5,
+    "median": 223,
+    "p95": 247,
+    "max": 247
+   },
+   "main.html load (SAVE SELECT)": {
+    "n": 5,
+    "median": 435,
+    "p95": 474,
+    "max": 474
+   },
+   "scenario.html load": {
+    "n": 5,
+    "median": 242,
+    "p95": 246,
+    "max": 246
+   },
+   "game small (서독 튜토리얼) · open preset (ms, 1회)": 606,
+   "game small (서독 튜토리얼) · state size (MB)": 0.23,
+   "game small (서독 튜토리얼) · getAppState()": {
+    "n": 10,
+    "median": 16.7,
+    "p95": 17.1,
+    "max": 17.1
+   },
+   "game small (서독 튜토리얼) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 16.8,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "game small (서독 튜토리얼) · refreshUI()": {
+    "n": 10,
+    "median": 30.5,
+    "p95": 40.3,
+    "max": 40.3
+   },
+   "game small (서독 튜토리얼) · simulate()": {
+    "n": 10,
+    "median": 34.2,
+    "p95": 37.5,
+    "max": 37.5
+   },
+   "game small (서독 튜토리얼) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 16.6,
+    "p95": 17.9,
+    "max": 17.9
+   },
+   "game small (서독 튜토리얼) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 16.8,
+    "p95": 17.1,
+    "max": 17.1
+   },
+   "game small (서독 튜토리얼) · saveActiveSoon — longest frame gap": {
+    "n": 5,
+    "median": 16.8,
+    "p95": 16.9,
+    "max": 16.9
+   },
+   "game small (서독 튜토리얼) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 23.1,
+    "p95": 70.5,
+    "max": 106.2
+   },
+   "game small (서독 튜토리얼) · advance 1 day": {
+    "n": 30,
+    "median": 16.6,
+    "p95": 22.6,
+    "max": 31.7
+   },
+   "game small (서독 튜토리얼) · advance 1 month": {
+    "n": 12,
+    "median": 17,
+    "p95": 19,
+    "max": 19
+   },
+   "game small (서독 튜토리얼) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 16.5,
+    "p95": 18.4,
+    "max": 18.4
+   },
+   "game small (서독 튜토리얼) · long tasks": {
+    "count": 3,
+    "over50": 3,
+    "max": 264,
+    "total": 411
+   },
+   "game large (대한민국 2024) · open preset (ms, 1회)": 1806,
+   "game large (대한민국 2024) · state size (MB)": 6.36,
+   "game large (대한민국 2024) · getAppState()": {
+    "n": 10,
+    "median": 21.1,
+    "p95": 25,
+    "max": 25
+   },
+   "game large (대한민국 2024) · JSON.stringify(getAppState())": {
+    "n": 10,
+    "median": 50.5,
+    "p95": 55.5,
+    "max": 55.5
+   },
+   "game large (대한민국 2024) · refreshUI()": {
+    "n": 10,
+    "median": 24.9,
+    "p95": 31.5,
+    "max": 31.5
+   },
+   "game large (대한민국 2024) · simulate()": {
+    "n": 10,
+    "median": 31.3,
+    "p95": 34.8,
+    "max": 34.8
+   },
+   "game large (대한민국 2024) · saveActiveNow(true)": {
+    "n": 8,
+    "median": 92.9,
+    "p95": 97.4,
+    "max": 97.4
+   },
+   "game large (대한민국 2024) · autosave, nothing changed (saveActiveNow())": {
+    "n": 8,
+    "median": 15.6,
+    "p95": 38.8,
+    "max": 38.8
+   },
+   "game large (대한민국 2024) · saveActiveSoon — longest frame gap": {
+    "n": 5,
+    "median": 73.5,
+    "p95": 81.6,
+    "max": 81.6
+   },
+   "game large (대한민국 2024) · tab switch (10 tabs)": {
+    "n": 30,
+    "median": 51.7,
+    "p95": 123.2,
+    "max": 162.5
+   },
+   "game large (대한민국 2024) · advance 1 day": {
+    "n": 30,
+    "median": 16.6,
+    "p95": 19,
+    "max": 26.8
+   },
+   "game large (대한민국 2024) · advance 1 month": {
+    "n": 12,
+    "median": 16.8,
+    "p95": 22.5,
+    "max": 22.5
+   },
+   "game large (대한민국 2024) · script effect (run + afterEffects)": {
+    "n": 10,
+    "median": 19.9,
+    "p95": 29.5,
+    "max": 29.5
+   },
+   "game large (대한민국 2024) · long tasks": {
+    "count": 32,
+    "over50": 32,
+    "max": 776,
+    "total": 3549
+   },
+   "world map 500 regions · import + draw": {
+    "n": 3,
+    "median": 42,
+    "p95": 47.6,
+    "max": 47.6
+   },
+   "world map 500 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 24.9,
+    "p95": 28.3,
+    "max": 28.3
+   },
+   "world map 500 regions · color change": {
+    "n": 8,
+    "median": 30.3,
+    "p95": 35.9,
+    "max": 35.9
+   },
+   "world map 500 regions · paint one region (click)": {
+    "n": 15,
+    "median": 35,
+    "p95": 41,
+    "max": 41
+   },
+   "world map 500 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 926,
+    "p95": 996,
+    "max": 996
+   },
+   "world map 500 regions · getAppState()": {
+    "n": 8,
+    "median": 28.8,
+    "p95": 75.5,
+    "max": 75.5
+   },
+   "world map 500 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 129.2,
+    "p95": 160.4,
+    "max": 160.4
+   },
+   "world map 500 regions · long tasks": {
+    "count": 19,
+    "over50": 19,
+    "max": 351,
+    "total": 1617
+   },
+   "world map 5000 regions · import + draw": {
+    "n": 3,
+    "median": 323.1,
+    "p95": 325,
+    "max": 325
+   },
+   "world map 5000 regions · repaint (switchDispTab)": {
+    "n": 8,
+    "median": 87.7,
+    "p95": 119.6,
+    "max": 119.6
+   },
+   "world map 5000 regions · color change": {
+    "n": 8,
+    "median": 99.8,
+    "p95": 103,
+    "max": 103
+   },
+   "world map 5000 regions · paint one region (click)": {
+    "n": 15,
+    "median": 55.2,
+    "p95": 172.7,
+    "max": 172.7
+   },
+   "world map 5000 regions · brush stroke 40 steps (wall, 입력 포함)": {
+    "n": 5,
+    "median": 1065,
+    "p95": 1171,
+    "max": 1171
+   },
+   "world map 5000 regions · getAppState()": {
+    "n": 8,
+    "median": 41.4,
+    "p95": 94.2,
+    "max": 94.2
+   },
+   "world map 5000 regions · saveActiveNow(true)": {
+    "n": 5,
+    "median": 116.3,
+    "p95": 133.5,
+    "max": 133.5
+   },
+   "world map 5000 regions · long tasks": {
+    "count": 44,
+    "over50": 44,
+    "max": 409,
+    "total": 4177
+   },
+   "editor 6 focus / 1 events · validate": {
+    "n": 8,
+    "median": 16.7,
+    "p95": 17,
+    "max": 17
+   },
+   "editor 6 focus / 1 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.9,
+    "p95": 17.1,
+    "max": 17.1
+   },
+   "editor 6 focus / 1 events · tab switch": {
+    "n": 14,
+    "median": 13.3,
+    "p95": 20.8,
+    "max": 20.8
+   },
+   "editor 6 focus / 1 events · select node (render)": {
+    "n": 10,
+    "median": 16.7,
+    "p95": 17,
+    "max": 17
+   },
+   "editor 6 focus / 1 events · typing (per key)": {
+    "n": 25,
+    "median": 14.8,
+    "p95": 16.3,
+    "max": 19.5
+   },
+   "editor 6 focus / 1 events · undo": {
+    "n": 8,
+    "median": 15.7,
+    "p95": 24,
+    "max": 24
+   },
+   "editor 6 focus / 1 events · long tasks": {
+    "count": 0,
+    "over50": 0,
+    "max": 0,
+    "total": 0
+   },
+   "editor 500 focus / 500 events · validate": {
+    "n": 8,
+    "median": 14.5,
+    "p95": 22.9,
+    "max": 22.9
+   },
+   "editor 500 focus / 500 events · JSON.stringify(scenario)": {
+    "n": 8,
+    "median": 16.6,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "editor 500 focus / 500 events · tab switch": {
+    "n": 14,
+    "median": 147.6,
+    "p95": 6471.4,
+    "max": 6471.4
+   },
+   "editor 500 focus / 500 events · select node (render)": {
+    "n": 10,
+    "median": 16.8,
+    "p95": 18.7,
+    "max": 18.7
+   },
+   "editor 500 focus / 500 events · typing (per key)": {
+    "n": 25,
+    "median": 14.8,
+    "p95": 19.3,
+    "max": 22.3
+   },
+   "editor 500 focus / 500 events · undo": {
+    "n": 8,
+    "median": 133.5,
+    "p95": 139.8,
+    "max": 139.8
+   },
+   "editor 500 focus / 500 events · long tasks": {
+    "count": 24,
+    "over50": 24,
+    "max": 4360,
+    "total": 14848
+   }
+  },
+  "errors": []
+ }
+}

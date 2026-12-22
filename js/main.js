@@ -328,6 +328,8 @@
         ['mousedown', 'focusin', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {
             const sel = e.target && e.target.closest ? e.target.closest('select[data-member-picker]') : null;
             if(sel) fillMemberPicker(sel);
+            const cab = e.target.closest && e.target.closest('select[data-cab-link]');
+            if(cab) fillCabinetPicker(cab);
         }, { capture: true, passive: true }));
 
         function parseMemberPickerValue(val) {
@@ -4679,10 +4681,18 @@
             const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
             const esc = escapeHtmlText;
             const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" onclick="unlinkPostFromSeat('${esc(x.id)}')">×</button></span>`).join(' ')}</div>` : '';
+            return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
+        }
+        // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
+        function fillCabinetPicker(sel) {
+            const link = parseMemberPickerValue(sel.dataset.cabLink), esc = escapeHtmlText;
+            sel.removeAttribute('data-cab-link');
+            const posts = cabinetPostList();
+            const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
             const opts = posts.filter(x => !held.includes(x)).map(x => `<option value="${esc(x.id)}">${esc(x.label)}${postHolderName(x.post) ? (" " + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })) : (" " + i18n('sim.export.18'))}</option>`).join('')
                 + (govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
                 + `<option value="cm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('cabinetMember'))}</option>`;
-            return `<div class="seat-cab" ${attrs}>${heldHtml}<select onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option>${opts}</select></div>`;
+            sel.insertAdjacentHTML('beforeend', opts);
         }
 
         function closeSeatInfoCard() {
@@ -6066,6 +6076,18 @@
         function setNoOpenTab(on) {
             noOpenTab = !!on;
             document.body?.classList.toggle('no-open-tab', noOpenTab);
+            if(noOpenTab) renderEmptyWorkspace();
+        }
+        // 열린 세이브가 없을 때 — 텅 빈 화면에 갇히지 않게 다음에 할 일을 보여 준다
+        function renderEmptyWorkspace() {
+            let box = document.getElementById('emptyWorkspace');
+            if(!box) { box = document.createElement('div'); box.id = 'emptyWorkspace'; document.body.appendChild(box); }
+            const full = storageFull;
+            box.innerHTML = `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
+                <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
+                <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`;
+            box.querySelector('[data-ws="saves"]').addEventListener('click', () => { location.href = full ? 'index.html#saves-continue' : 'index.html#saves'; });
+            box.querySelector('[data-ws="home"]').addEventListener('click', () => { location.href = 'index.html'; });
         }
         // 탭 닫기 — 지금 탭을 닫으면 오른쪽(없으면 왼쪽) 탭으로 옮겨 가고, 남은 탭이 없으면 빈 화면
         function closeSaveTab(id) {
@@ -6836,8 +6858,60 @@
         // 짧은 시간 안에 이어지는 조작(연속 타이핑 등)은 하나의 undo 단위로 묶는다.
         const UNDO_HISTORY_LIMIT = 50;
         const UNDO_BATCH_DEBOUNCE_MS = 600;
-        let undoStack = [];
-        let redoStack = [];
+        // 기록 한 칸은 세이브 전체 글자(큰 프리셋은 6~10MB)라 50칸이면 0.5~1GB가 된다.
+        // 그래서 맨 위 한 칸만 온전한 글자로 두고, 그 아래는 바로 위 칸과 다른 부분만 남긴다. push · pop · shift · length는 배열과 같다
+        const UNDO_CHAR_BUDGET = 100e6; // 다른 부분만 모아도 이보다 커지면 가장 오래된 칸부터 버린다 (글자 수)
+        function undoHeadEnd(t) { const i = t.indexOf('"savedAt":"'); return i < 0 || i > 200 ? 0 : Math.max(0, t.indexOf('"', i + 11)); } // 만든 시각은 늘 달라서 따로 둔다
+        const undoOwnText = t => (t ? JSON.parse(JSON.stringify(t)) : ''); // slice는 원래 큰 글자를 붙잡으므로 따로 복사
+        // text를 base에서 베낄 구간 [시작, 길이]과 새 글자로 적는다. 어긋나면 base의 조금 뒤 글자(48자)를 text에서 찾아 다시 맞춘다 — 여러 곳이 바뀌어도 바뀐 곳만 남게
+        function undoDiff(text, base) {
+            const STEP = 65536, h = undoHeadEnd(text), ops = [undoOwnText(text.slice(0, h))];
+            let i = h, j = undoHeadEnd(base);
+            while(i < text.length) {
+                const max = Math.min(text.length - i, base.length - j);
+                let n = 0;
+                while(n + STEP <= max && text.slice(i + n, i + n + STEP) === base.slice(j + n, j + n + STEP)) n += STEP;
+                while(n < max && text.charCodeAt(i + n) === base.charCodeAt(j + n)) n++;
+                if(n) { ops.push([j, n]); i += n; j += n; }
+                if(i >= text.length) break;
+                let ni = text.length, nj = base.length; // 못 맞추면 나머지는 모두 새 글자
+                for(let off = 0; off <= 4194304; off = off ? off * 4 : 16) {
+                    const probe = base.slice(j + off, j + off + 48);
+                    if(probe.length < 48) break;
+                    const at = text.slice(i, i + off * 4 + 65536).indexOf(probe);
+                    if(at < 0) continue;
+                    ni = i + at; nj = j + off;
+                    while(ni > i && nj > j && text.charCodeAt(ni - 1) === base.charCodeAt(nj - 1)) { ni--; nj--; }
+                    break;
+                }
+                ops.push(undoOwnText(text.slice(i, ni)));
+                i = ni; j = nj;
+            }
+            return { ops, size: ops.reduce((n, o) => n + (typeof o === 'string' ? o.length : 4), 0) };
+        }
+        const undoPatch = (d, base) => d.ops.map(o => (typeof o === 'string' ? o : base.slice(o[0], o[0] + o[1]))).join('');
+        function makeUndoHistory() {
+            let top = null, below = [], size = 0; // below: 오래된 것부터
+            const weigh = d => d.size;
+            return {
+                get length() { return below.length + (top === null ? 0 : 1); },
+                get storedChars() { return size + (top === null ? 0 : top.length); },
+                push(text) {
+                    if(top !== null) { const d = undoDiff(top, text); below.push(d); size += weigh(d); }
+                    top = text;
+                    while(below.length && size > UNDO_CHAR_BUDGET) size -= weigh(below.shift());
+                },
+                pop() {
+                    if(top === null) return undefined;
+                    const text = top, d = below.pop();
+                    if(d) { size -= weigh(d); top = undoPatch(d, text); } else top = null;
+                    return text;
+                },
+                shift() { if(below.length) size -= weigh(below.shift()); else top = null; }
+            };
+        }
+        let undoStack = makeUndoHistory();
+        let redoStack = makeUndoHistory();
         let pendingUndoSnapshot = null;
         let undoBatchTimer = null;
         let isApplyingHistory = false;
@@ -6952,7 +7026,7 @@
                 keepUndoBaseThrough(current, () => setSaveDirty(true));
                 undoStack.push(pendingUndoSnapshot);
                 if(undoStack.length > UNDO_HISTORY_LIMIT) undoStack.shift();
-                redoStack = [];
+                redoStack = makeUndoHistory();
             }
             pendingUndoSnapshot = null;
         }
@@ -11630,6 +11704,19 @@
                 if(show) placed.push(box);
             });
         }
+        // 고른 지역구 위에 겹치는 노란 표시
+        function districtSelectedOverlay(s, strokeWidth) {
+            const overlay = document.createElementNS('http://www.w3.org/2000/svg', s.tag);
+            Object.entries(s.attrs||{}).forEach(([k,v]) => overlay.setAttribute(k, v));
+            overlay.setAttribute('fill', 'rgba(255,215,0,0.3)');
+            overlay.setAttribute('stroke', 'rgba(255,215,0,0.9)');
+            overlay.setAttribute('stroke-width', strokeWidth * 1.6 || '2.4');
+            overlay.setAttribute('vector-effect', 'non-scaling-stroke');
+            overlay.setAttribute('pointer-events', 'none');
+            overlay.setAttribute('data-decor', '1');
+            overlay.setAttribute('data-selected', '1');
+            return overlay;
+        }
         function renderDistrictSvgInto(wrapEl, opts = {}) {
             if(!wrapEl) return;
             const map = districtSvgMapFor(opts.chamber || 'house');
@@ -11742,17 +11829,7 @@
                 // 선택된 지역구는 (지역구 탭과 동일하게) 노란색 반투명 박스를 겹쳐 표시 — 지역구/성향 탭이
                 // selectedDistrictKey를 공유하므로 어느 쪽에서 선택해도 다른 탭에도 그대로 반영됨.
                 // 다른 도형들에 가려지지 않도록 맨 위에 그려야 해서, 지금 만들지만 나중에 append한다
-                if(opts.selectedKey && s.key === opts.selectedKey) {
-                    const overlay = document.createElementNS(svgNS, s.tag);
-                    Object.entries(s.attrs||{}).forEach(([k,v]) => overlay.setAttribute(k, v));
-                    overlay.setAttribute('fill', 'rgba(255,215,0,0.3)');
-                    overlay.setAttribute('stroke', 'rgba(255,215,0,0.9)');
-                    overlay.setAttribute('stroke-width', (opts.strokeWidth || '1.5') * 1.6 || '2.4');
-                    overlay.setAttribute('vector-effect', 'non-scaling-stroke');
-                    overlay.setAttribute('pointer-events', 'none');
-                    overlay.setAttribute('data-decor', '1');
-                    selectedOverlayEl = overlay;
-                }
+                if(opts.selectedKey && s.key === opts.selectedKey) selectedOverlayEl = districtSelectedOverlay(s, opts.strokeWidth || '1.5');
             });
             // 묶음(권역): 안쪽(같은 묶음 지역구 사이) 경계선은 없애고, 묶음 바깥 둘레만 지도 기본 선으로 그린다.
             // 묶음마다 [둘레 선 층 → 그 묶음의 지역구] 순서로 맨 위에 다시 쌓는다 — 둘레 선 층은 묶음 지역구를 기본 선 색 · 두 배 굵기로
@@ -11780,6 +11857,7 @@
             });
             if(selectedOverlayEl) svg.appendChild(selectedOverlayEl);
             wrapEl.appendChild(svg);
+            wrapEl._distDraw = { svg, shapeEls, getFill: opts.getFill }; // 색만 다시 칠할 때 (tendencyQuickRepaint)
 
             // 약칭 표시 + (선거 결과 지도라면) 정당별 획득 의석 수 배지 — 도형이 실제로 배치된 뒤에만
             // getBBox로 중심을 구할 수 있으므로 여기서 처리. 배지가 있으면 약칭은 위로, 배지는 아래로 배치
@@ -12046,21 +12124,27 @@
                 e.preventDefault(); // 휠클릭 자동 스크롤 막기
                 drag = { x: e.clientX, y: e.clientY, button: e.button, moved: false };
                 wrapEl.classList.add('map-dragging');
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
             });
-            window.addEventListener('mousemove', e => {
+            // 창(window)에는 끄는 동안만 등록한다 — 지도 칸은 다시 그릴 때마다 새로 만들어져서, 늘 등록해 두면
+            // 버린 지도가 모두 메모리에 남았다 (성향을 수십 번 고치면 몇 GB가 되어 화면이 까맣게 꺼짐)
+            const onMove = e => {
                 if(!drag) return;
                 const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
                 if(dx || dy) drag.moved = true;
                 drag.x = e.clientX; drag.y = e.clientY;
                 mapPanBy(wrapEl, dx, dy);
-            });
-            window.addEventListener('mouseup', () => {
+            };
+            const onUp = () => {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
                 if(!drag) return;
                 // 왼쪽 버튼으로 끌어 옮긴 직후의 클릭은 지역구 선택 · 바탕 클릭으로 치지 않는다 (클릭은 mouseup 바로 뒤에 온다)
                 if(drag.button === 0 && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); }
                 drag = null;
                 wrapEl.classList.remove('map-dragging');
-            });
+            };
             wrapEl.addEventListener('click', e => { if(suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
         }
 
@@ -13491,7 +13575,7 @@
         // 노란색 선택 표시·편집 패널에 그대로 반영되고 그 반대도 마찬가지다
         function tendencySvgSelectDistrict(key) {
             selectedDistrictKey = key || null;
-            tendencyRenderMaps();
+            tendencyRenderMaps(true);
         }
 
         function tendencySetStrength(v) {
@@ -13933,12 +14017,40 @@
                 <div style="color:#555;font-size:0.72rem;margin-bottom:6px;line-height:1.5;">${escapeHtmlText(i18n('sim.district.50'))}${sum != null && sum > 0 ? escapeHtmlText((" " + i18n('sim.district.51', { sum: Math.round(sum * 10) / 10 }))) : ''}</div>`;
         }
 
-        function tendencySvgRenderMaps() {
+        // 지도 모양은 그대로이고 성향 값이나 고른 지역구만 바뀌었을 때 — 지도(종합 + 정당 수만큼)를 새로 만들지 않고 색 · 선택 표시만 고친다.
+        // 지역구 250곳 · 정당 20개면 도형 5천 개를 값 하나 고칠 때마다 새로 만들던 것. 조건이 조금이라도 다르면 false → 처음부터 그린다
+        let tendencyDrawn = null; // { chamber, map, partyKey, maps: [{ wrap, party, getFill, live, label }] }
+        const tendencyPartyKey = () => parties.map(p => p.id + p.color + p.name).join('|');
+        function tendencyQuickRepaint() {
+            const d = tendencyDrawn;
+            if(!d || tendencySvgMode === 'region' || d.chamber !== tendencySvgChamber || d.map !== districtSvgMapFor(tendencySvgChamber) || d.partyKey !== tendencyPartyKey()) return false;
+            // 미수복 · 종속국 표시처럼 다른 기능이 색을 바꿔 그린 지도면 처음부터
+            if(d.maps.some(m => !m.wrap.isConnected || !m.wrap._distDraw || m.wrap._distDraw.getFill !== m.getFill)) return false;
+            d.maps.forEach(m => {
+                const f = m.party ? tendencySvgBuildPartyFill(m.party) : tendencySvgBuildOverallFill(), { svg, shapeEls } = m.wrap._distDraw;
+                m.live.title = f.getTitle;
+                if(!m.party) {
+                    svg.querySelectorAll(':scope > pattern').forEach(x => x.remove());
+                    if(f.defs) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = f.defs; svg.prepend(...g.childNodes); }
+                }
+                svg.querySelectorAll(':scope > [data-selected]').forEach(x => x.remove());
+                shapeEls.forEach(({ s, el }) => {
+                    const c = f.getFill(s.key) || 'transparent';
+                    if(el.getAttribute('fill') !== c) el.setAttribute('fill', c);
+                    if(selectedDistrictKey && s.key === selectedDistrictKey) svg.insertBefore(districtSelectedOverlay(s, '1.5'), svg.querySelector(':scope > text'));
+                });
+                if(m.label) m.label.textContent = f.maxVal > 0 ? `${i18n('sim.district.54')} ${Math.round(f.maxVal * 10) / 10}%` : '';
+            });
+            return true;
+        }
+
+        function tendencySvgRenderMaps(quick) {
             const container = document.getElementById('tendencyMaps');
             const panel = document.getElementById('tendencySvgDistrictPanel');
             if(!container) return;
-            container.innerHTML = '';
             const tendencyMap = districtSvgMapFor(tendencySvgChamber);
+            const reuse = !!quick && tendencyQuickRepaint();
+            if(!reuse) { container.innerHTML = ''; tendencyDrawn = null; }
             if(!tendencyMap) {
                 container.innerHTML = `<div style="text-align:center;color:#444;font-size:0.85rem;padding:30px 10px;">${escapeHtmlText(i18n('sim.district.52'))}</div>`;
                 if(panel) panel.innerHTML = '';
@@ -13950,12 +14062,14 @@
             const regionOf = key => districtRegionMap[tendencySvgChamber]?.[key] ?? null;
             const onSelect = key => {
                 if(regionMode) { const rid = regionOf(key); if(rid != null) tendencyRegionSelected = rid; }
-                selectedDistrictKey = key; tendencyRenderMaps();
+                selectedDistrictKey = key; tendencyRenderMaps(true);
             };
             // 지도 바탕(지역구 아닌 곳)을 누르면 선택 해제
             const onDeselect = () => { if(selectedDistrictKey) clearSelectedDistrict(); };
 
-            const overall = tendencySvgBuildOverallFill();
+            if(!reuse) {
+            const drawn = { chamber: tendencySvgChamber, map: tendencyMap, partyKey: tendencyPartyKey(), maps: [] };
+            const overall = tendencySvgBuildOverallFill(), overallLive = { title: overall.getTitle };
             const overallWrap = document.createElement('div');
             overallWrap.style.cssText = 'margin-bottom:12px;';
             overallWrap.innerHTML = `<div style="color:#888;font-size:0.8rem;margin-bottom:4px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.district.53'))}</div>`;
@@ -13967,7 +14081,7 @@
                 zoomKey: 'tendency:overall:' + tendencySvgChamber,
                 clickable: true,
                 getFill: overall.getFill,
-                title: overall.getTitle,
+                title: k => overallLive.title(k),
                 defs: overall.defs,
                 groupOf: regionMode ? regionOf : undefined,
                 selectedKey: regionMode ? null : selectedDistrictKey,
@@ -13975,17 +14089,19 @@
                 onClickBackground: onDeselect
             });
 
+            drawn.maps.push({ wrap: overallMapDiv, party: null, getFill: overall.getFill, live: overallLive, label: null });
+
             const partyGroup = document.createElement('div');
             partyGroup.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
             container.appendChild(partyGroup);
             parties.forEach(p => {
-                const pf = tendencySvgBuildPartyFill(p);
+                const pf = tendencySvgBuildPartyFill(p), live = { title: pf.getTitle };
                 const pWrap = document.createElement('div');
                 pWrap.style.cssText = 'margin-bottom:12px;';
                 pWrap.innerHTML = `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
                     <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
                     <span style="color:#aaa;font-size:0.8rem;">${p.name}</span>
-                    ${pf.maxVal > 0 ? `<span style="color:#666;font-size:0.72rem;margin-left:auto;">${escapeHtmlText(i18n('sim.district.54'))} ${Math.round(pf.maxVal * 10) / 10}%</span>` : ''}
+                    <span data-max style="color:#666;font-size:0.72rem;margin-left:auto;">${pf.maxVal > 0 ? `${escapeHtmlText(i18n('sim.district.54'))} ${Math.round(pf.maxVal * 10) / 10}%` : ''}</span>
                 </div>`;
                 const pMapDiv = document.createElement('div');
                 pWrap.appendChild(pMapDiv);
@@ -13996,13 +14112,16 @@
                     clickable: true,
                     hideAbbr: true,
                     getFill: pf.getFill,
-                    title: pf.getTitle,
+                    title: k => live.title(k),
                     groupOf: regionMode ? regionOf : undefined,
                     selectedKey: regionMode ? null : selectedDistrictKey,
                     onClickKey: onSelect,
                     onClickBackground: onDeselect
                 });
+                drawn.maps.push({ wrap: pMapDiv, party: p, getFill: pf.getFill, live, label: pWrap.querySelector('[data-max]') });
             });
+            if(!regionMode) tendencyDrawn = drawn;
+            }
 
             if(!panel) return;
             const modeHtml = `<div class="sub-tab-container-3" style="margin-bottom:8px;">
@@ -14052,19 +14171,19 @@
                         </div>
                         <input type="number" min="0" max="100" value="${effT.source === 'region' ? '' : (districtSvgTendency[key]?.[tendencySvgChamber]?.[p.id]||0)}" ${effT.source === 'region' ? `placeholder="${Number(effT.values[p.id]) || 0}" data-region-fallback="1"` : ''}
                             style="width:100%;box-sizing:border-box;background:#000;border:1px solid #333;color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:6px 4px;text-align:center;"
-                            onchange="districtSvgSetTendency('${key}','${tendencySvgChamber}','${p.id}',this.value); tendencyRenderMaps();">
+                            onchange="districtSvgSetTendency('${key}','${tendencySvgChamber}','${p.id}',this.value); tendencyRenderMaps(true);">
                     </div>
                 `).join('')}
                 ${undecidedRowHtml(districtUndecided[key]?.[tendencySvgChamber] == null && effT.source === 'region'
-                    ? { value: '', placeholder: Number(regionUndecided[tendencySvgChamber]?.[effT.region.id]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps();` }
-                    : { value: Number(districtUndecided[key]?.[tendencySvgChamber]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps();` },
+                    ? { value: '', placeholder: Number(regionUndecided[tendencySvgChamber]?.[effT.region.id]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps(true);` }
+                    : { value: Number(districtUndecided[key]?.[tendencySvgChamber]) || 0, onchange: `districtSetUndecided('${key}','${tendencySvgChamber}',this.value); tendencyRenderMaps(true);` },
                     parties.reduce((a, p) => a + (Number(effT.values[p.id]) || 0), 0))}
             `;
         }
 
-        function tendencyRenderMaps() {
+        function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만 바뀜
             tendencyUpdateSvgChamberTabs();
-            if(districtMapMode === 'svg') { tendencySvgRenderMaps(); return; }
+            if(districtMapMode === 'svg') { tendencySvgRenderMaps(quick === true); return; }
             tendencyRenderViewButtons();
             const container = document.getElementById('tendencyMaps');
             if(!container) return;

@@ -169,7 +169,6 @@ html[data-theme-family="modern"] .seat-info-card:not(:where([style*="background"
 html[data-theme-family="modern"] .stat-block:not(:where([style*="background"])),
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="background"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style*="background"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style*="background"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style*="background"])),
 html[data-theme-family="modern"] .tag-badge:not(:where([style*="background"])),
 html[data-theme-family="modern"] .tno-header-strip:not(:where([style*="background"])),
@@ -189,8 +188,7 @@ html[data-theme-family="modern"] select:not(:where([style*="background"])) {
 }
 html[data-theme-family="modern"] .bill-status-badge.house-fail:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .bill-status-badge.senate-fail:not(:where([style*="border-bottom"])),
-html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-bottom"])),
-html[data-theme-family="modern"] .sub-tab-btn-danger:not(:where([style*="border-bottom"])) {
+html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-bottom"])) {
     border-bottom-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-bottom"])) {
@@ -235,8 +233,6 @@ html[data-theme-family="modern"] .stat-block:not(:where([style*="border-bottom"]
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style*="border-bottom"])),
-html[data-theme-family="modern"] .sub-tab-btn:hover:not(:where([style*="border-bottom"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .system-radio-btn:hover:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .verdict-pending:not(:where([style*="border-bottom"])),
@@ -270,8 +266,7 @@ html[data-theme-family="modern"] .log-tag.prer:not(:where([style*="border-bottom
 }
 html[data-theme-family="modern"] .bill-status-badge.house-fail:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .bill-status-badge.senate-fail:not(:where([style*="border-left"])),
-html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-left"])),
-html[data-theme-family="modern"] .sub-tab-btn-danger:not(:where([style*="border-left"])) {
+html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-left"])) {
     border-left-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-left"])) {
@@ -309,8 +304,6 @@ html[data-theme-family="modern"] .stat-block:not(:where([style*="border-left"]))
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style*="border-left"])),
-html[data-theme-family="modern"] .sub-tab-btn:hover:not(:where([style*="border-left"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .system-radio-btn:hover:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .verdict-pending:not(:where([style*="border-left"])),
@@ -342,8 +335,7 @@ html[data-theme-family="modern"] .log-tag.prer:not(:where([style*="border-left"]
 }
 html[data-theme-family="modern"] .bill-status-badge.house-fail:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .bill-status-badge.senate-fail:not(:where([style*="border-right"])),
-html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-right"])),
-html[data-theme-family="modern"] .sub-tab-btn-danger:not(:where([style*="border-right"])) {
+html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-right"])) {
     border-right-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-right"])) {
@@ -382,8 +374,6 @@ html[data-theme-family="modern"] .stat-block:not(:where([style*="border-right"])
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style*="border-right"])),
-html[data-theme-family="modern"] .sub-tab-btn:hover:not(:where([style*="border-right"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .system-radio-btn:hover:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .verdict-pending:not(:where([style*="border-right"])),
@@ -415,8 +405,7 @@ html[data-theme-family="modern"] .log-tag.prer:not(:where([style*="border-right"
 }
 html[data-theme-family="modern"] .bill-status-badge.house-fail:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .bill-status-badge.senate-fail:not(:where([style*="border-top"])),
-html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-top"])),
-html[data-theme-family="modern"] .sub-tab-btn-danger:not(:where([style*="border-top"])) {
+html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style*="border-top"])) {
     border-top-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-top"])) {
@@ -454,8 +443,6 @@ html[data-theme-family="modern"] .stat-block:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style*="border-top"])),
-html[data-theme-family="modern"] .sub-tab-btn:hover:not(:where([style*="border-top"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .system-radio-btn:hover:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .verdict-pending:not(:where([style*="border-top"])),
@@ -540,7 +527,6 @@ html[data-theme-family="modern"] .save-select-import-btn:not(:where([style^="col
 html[data-theme-family="modern"] .save-tab-new-input-wrap button:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .seat-info-card-header button:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .sub-tab-btn:hover:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .system-radio-btn:hover:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .system-radio-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .vote-ctrl-btn.clr:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
@@ -560,7 +546,6 @@ html[data-theme-family="modern"] .display-tab-btn:not(:where([style^="color"],[s
 html[data-theme-family="modern"] .dup-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .elec-record-toggle:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .log-sub:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .main-tab-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .maintenance-eta:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .rd-version-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .remove-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
@@ -574,7 +559,6 @@ html[data-theme-family="modern"] .save-tab:not(:where([style^="color"],[style*="
 html[data-theme-family="modern"] .settings-label:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .status-line:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .sub-tab-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .verdict-pending:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .vote-hint:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])) {
     color: var(--m-text-3) !important;
@@ -2187,54 +2171,7 @@ html[data-theme-family="modern"] .member-filter-popup {
     overflow: hidden;
 }
 
-/* ---- 탭: 1단(메인) = 세그먼트 컨트롤 / 2단 = 밑줄 탭 / 3단 = 작은 세그먼트 ---- */
-html[data-theme-family="modern"] .main-tab-container {
-    background: var(--m-surface-2);
-    border: none !important;
-    border-radius: 12px;
-    padding: 4px;
-    gap: 2px;
-}
-html[data-theme-family="modern"] .main-tab-btn {
-    border-radius: 9px !important;
-    color: var(--m-text-3) !important;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 4px;
-}
-html[data-theme-family="modern"] .main-tab-btn:hover { color: var(--m-text) !important; }
-html[data-theme-family="modern"] .main-tab-btn.active {
-    background: var(--m-surface) !important;
-    color: var(--m-text) !important;
-    box-shadow: var(--m-shadow-sm) !important;
-}
-
-html[data-theme-family="modern"] .sub-tab-container {
-    gap: 2px;
-    border-bottom: 1px solid var(--m-border) !important;
-    margin: 14px 0 16px;
-}
-html[data-theme-family="modern"] .sub-tab-btn {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 2px solid transparent !important;
-    border-radius: 0 !important;
-    margin-bottom: -1px;
-    color: var(--m-text-3) !important;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 8px 4px;
-}
-html[data-theme-family="modern"] .sub-tab-btn:hover { color: var(--m-text) !important; }
-html[data-theme-family="modern"] .sub-tab-btn.active {
-    color: var(--m-text) !important;
-    font-weight: 700;
-    border-bottom-color: var(--m-accent) !important;
-}
-html[data-theme-family="modern"] .sub-tab-btn-danger,
-html[data-theme-family="modern"] .sub-tab-btn-danger:hover { color: var(--m-danger) !important; }
-html[data-theme-family="modern"] .sub-tab-btn-danger.active { border-bottom-color: var(--m-danger) !important; color: var(--m-danger) !important; }
-
+/* ---- 3단 탭 = 작은 세그먼트 (1 · 2단은 사이드바) ---- */
 html[data-theme-family="modern"] .sub-tab-container-3,
 html[data-theme-family="modern"] .system-radio-group {
     background: var(--m-surface-2);

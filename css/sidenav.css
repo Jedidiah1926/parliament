@@ -1,7 +1,7 @@
 /* =====================================================================
    세로 탭 사이드바 (js/sidenav.js) — 공통 레이아웃 + 네온 모양
    ---------------------------------------------------------------------
-   모든 테마에 표시되고, 기존 가로 탭 줄(1·2단)은 숨긴다.
+   모든 테마에 표시된다.
    네온 모드는 패널 머리를 원래대로("MINISTRY OF INTERIOR" 띠 + 그 아래 짙은 회색 국가명 줄) 두고
    사이드바 머리엔 접기 버튼만 둔다. 라이트/다크에서만 국가명을 사이드바 머리로 옮기고
    패널 머리를 현재 위치(그룹 › 항목)로 바꾼다 (modern.css 6번 구역).
@@ -10,8 +10,6 @@
 
 /* ---- 표시/숨김 ---- */
 .side-nav, .mn-section-title { display: none; }
-html body.has-side-nav .main-tab-container,
-html body.has-side-nav .main-tab-content > .sub-tab-container { display: none !important; }
 
 /* ---- 레이아웃 (공통) ---- */
 /* nav는 자리만 (끝 폭으로 한 번에 바뀜), 보이는 판 .mn-panel이 그 위에 — 접기 · 펴기 때 판의 폭만 움직인다 (js/sidenav.js applyCollapsed) */
@@ -60,7 +58,7 @@ html body.has-side-nav.side-nav-collapsed .side-nav { flex-basis: 58px; }
 .mn-item { position: relative; display: flex; align-items: center; width: 100%; box-sizing: border-box; height: 32px; text-align: left; cursor: pointer; white-space: nowrap; }
 .mn-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 줄 높이를 숫자로 고정 — ⚠ 같은 기호는 다른(대체) 글꼴로 그려져 기본 줄 높이가 달라지므로, 모든 항목 높이를 똑같이 맞춘다 */
-.mn-item, .main-tab-content > .sub-tab-container > .sub-tab-btn { line-height: 1.4; }
+.mn-item { line-height: 1.4; }
 .mn-item:disabled { opacity: .45; cursor: not-allowed; }
 /* 글자 대신 아이콘만 있는 항목(⚠ 부정선거) — 다른 항목과 같은 줄 높이 안에서 세로 가운데 */
 .mn-item-icon { display: inline-flex; align-items: center; height: 1.4em; vertical-align: top; }

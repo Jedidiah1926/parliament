@@ -10,6 +10,7 @@
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 튜토리얼 · 프리셋 목록이 읽힐 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
+    <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
     <script src="js/savefile.js"></script>
     <script src="js/official.js"></script>
@@ -26,6 +27,7 @@
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
     <script src="js/tutorial.js"></script>
+    <script src="js/credits.js"></script>
 
     <script src="js/devmode.js"></script>
     <script src="js/challenge-data.js"></script>
@@ -127,7 +129,7 @@
             <div id="homeVersion">VERSION: v1.7.2 · v0.3.2 (OBT)</div>
             <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.2 · v0.3.2 (DEMO)';</script>
             <div>BUILD: 2026-12-22</div>
-            <div>&copy; 2025-2026 Pilcrow1926</div>
+            <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
 
         <!-- <div class="changelog">
@@ -715,6 +717,7 @@
                     <button type="button" class="home-lang-more" onclick="document.getElementById('langPackFileInput').click()">${i18n('home.lang.import')}</button>
                     ${window.HemiOfficial && window.HemiOfficial.playBlocked() ? '' : `<button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('kr')">${i18n('home.lang.templateKr')}</button>
                     <button type="button" class="home-lang-more" data-official-block onclick="downloadLangTemplate('en')">${i18n('home.lang.templateEn')}</button>`}
+                    <button type="button" class="home-lang-more" onclick="HemiCredits.open('join')">${i18n('credits.joinMenu')}</button>
                     ${window.hemicycleDesktop && window.hemicycleDesktop.openModsFolder ? `<button type="button" class="home-lang-more" onclick="window.hemicycleDesktop.openModsFolder()">${i18n('home.lang.modsFolder')}</button>` : ''}
                 </div>`;
         }
@@ -776,7 +779,14 @@
         document.addEventListener('keydown', e => { if(e.key === 'Escape') { const m = document.getElementById('homeLangMenu'); if(m) m.style.display = 'none'; } });
         renderHomeLangMenu();
         if(location.hash==='#saves')openSaveSelectModal();
+        if(location.hash==='#saves-continue')openSaveSelectModal('continue');
+        if(location.hash==='#credits')HemiCredits.open();
     </script>
-    <script src="js/hemi-bg.js"></script>
+    <script>
+        // 반원 배경은 첫 화면이 뜬 다음에 — 먼저 그리면 메뉴가 그만큼 늦게 보인다
+        window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => {
+            const s = document.createElement('script'); s.src = 'js/hemi-bg.js'; document.body.appendChild(s);
+        }, 0)));
+    </script>
 </body>
 </html>
