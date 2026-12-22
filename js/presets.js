@@ -95,7 +95,7 @@
         'presets/germany.js': 1116950,
         'presets/japan.en.js': 3487970,
         'presets/japan.js': 10430013,
-        'presets/korea.js': 6577067,
+        'presets/korea.js': 6553716,
         'presets/korea2024.js': 6720817,
         'presets/tutorial.en.js': 193542,
         'presets/tutorial.js': 193080,
