@@ -62,6 +62,8 @@ window.HemiLangPacks.kr = {
   "presets.korea.credit.b8": "전국 지지율 · 비례 봉쇄조항 · 상임위원회별 정당 배분",
   "presets.korea.date": "2026년 10월 31일",
   "presets.korea.title": "대한민국 2026",
+  "presets.korea2000.date": "2000년 5월 30일",
+  "presets.korea2000.title": "대한민국 2000",
   "presets.korea2024.date": "2024년 4월 10일",
   "presets.korea2024.title": "대한민국 2024",
   "presets.tutorial.date": "1983년 3월 29일",

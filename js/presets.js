@@ -79,6 +79,16 @@
             langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
         },
         {
+            id: 'builtin:korea2000',
+            badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
+            title: i18n('presets.korea2000.title'),
+            description: i18n('presets.by', { author: '사세공' }),
+            date: i18n('presets.korea2000.date'),
+            author: '사세공',
+            script: 'presets/korea2000.js',
+            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
+        },
+        {
             id: 'builtin:uk',
             badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
             title: i18n('presets.uk.title'),
@@ -96,6 +106,7 @@
         'presets/japan.en.js': 3487970,
         'presets/japan.js': 10430013,
         'presets/korea.js': 6553570,
+        'presets/korea2000.js': 1692872,
         'presets/korea2024.js': 6720779,
         'presets/tutorial.en.js': 193542,
         'presets/tutorial.js': 193080,

@@ -72,6 +72,8 @@ window.HemiLangPacks.en = {
   "presets.korea.credit.b8": "National party support, list threshold and committee seats by party",
   "presets.korea.date": "October 31, 2026",
   "presets.korea.title": "Republic of Korea 2026",
+  "presets.korea2000.date": "May 30, 2000",
+  "presets.korea2000.title": "Republic of Korea 2000",
   "presets.korea2024.date": "April 10, 2024",
   "presets.korea2024.title": "Republic of Korea 2024",
   "presets.tutorial.date": "March 29, 1983",
