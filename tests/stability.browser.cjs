@@ -3,6 +3,7 @@
 //   2) 색만 다시 칠한 지도(tendencyQuickRepaint)가 처음부터 그린 지도와 똑같다
 //   3) 실행 취소 기록이 다른 부분만 남기면서도 글자 하나 안 틀리게 되돌린다 (makeUndoHistory)
 //   4) 저장 공간이 가득 차 새 세이브를 못 만들면 빈 화면 대신 안내  5) 로딩 중 예전 가로 메뉴가 보이지 않는다  6) 크레딧
+//   7) 큰 프리셋 열기: 안 보이는 지도는 미루고 보이는 순간 제대로 그린다 · 첫 저장이 지금 상태와 같다
 //   python3 -m http.server 8000 & node tests/stability.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
@@ -75,6 +76,29 @@ const boot = async (ctx, preset) => {
         go(); await l.waitForSelector('#sideNav .mn-item', { state: 'attached' }); await l.close();
         // 모든 탭을 닫았을 때
         const e = await boot(c3, 'builtin:usa'); assert.equal(await e.locator('#emptyWorkspace').isVisible(), false); await e.evaluate(() => { saveOpenTabs([]); setNoOpenTab(true); }); assert.match(await e.locator('#emptyWorkspace').innerText(), /열린 세이브가 없습니다/); await e.close();
+
+        // ---------- 7) 큰 프리셋 열기 ----------
+        const c4 = await newCtx(), w = await boot(c4, 'builtin:korea2024');
+        const maps = () => w.evaluate(() => ['districtSvgWrap', 'tendencyMaps', 'districtListPanel'].map(id => document.getElementById(id).childElementCount));
+        assert.deepEqual(await maps(), [0, 0, 0], '닫힌 탭의 지도는 아직 안 그린다');
+        // 받아서 바로 읽은 데이터 = <script>로 읽은 데이터
+        assert.equal(await w.evaluate(async () => {
+            const pre = await HemiPresets.find('builtin:korea2024'), a = await HemiPresets.loadState(pre, () => {}), b = await HemiPresets.loadState(pre);
+            return JSON.stringify(a) === JSON.stringify(b) && a !== b && JSON.stringify(a).length > 1e6;
+        }), true);
+        // 첫 저장이 지금 상태 그대로고, 저장 안 된 변경이 없다고 나온다
+        const saved = await w.evaluate(() => { const s = loadSaveSlots(), cut = x => { const c = JSON.parse(JSON.stringify(x)); delete c.meta?.savedAt; return JSON.stringify(c); }; return { n: s.length, active: s[0].id === activeSlotId, same: cut(s[0].state) === cut(getAppState()) }; });
+        assert.deepEqual(saved, { n: 1, active: true, same: true });
+        // 탭을 열면 그려지고, 새로 그린 것과 같다
+        const same = id => w.evaluate(async id => { const el = document.getElementById(id), t = () => el.innerHTML.replace(/(id="|url\(#)[^")]+/g, '$1').replace(/ (title|data-hemi-tip)="[^"]*"/g, ''), a = t(), n = el.childElementCount; ({ districtSvgWrap: districtRenderMap, tendencyMaps: tendencyRenderMaps, districtListPanel: () => renderDistrictListPanel() })[id](); await new Promise(r => setTimeout(r, 500)); return [n > 0, a === t()]; }, id);
+        await w.evaluate(() => switchSubTab('nation', 'territory')); await w.waitForTimeout(900);
+        assert.deepEqual(await same('districtSvgWrap'), [true, true]); assert.deepEqual(await same('districtListPanel'), [true, true]);
+        assert.ok(await w.locator('#districtListPanel .people-cit').count() > 200, '지역구 목록에 시민 칸도 붙는다');
+        await w.evaluate(() => { switchMainTab('election'); elecSwitchSub('tendency'); }); await w.waitForTimeout(900);
+        assert.deepEqual(await same('tendencyMaps'), [true, true]);
+        // 지도를 본 뒤 같은 화면에서 다른 상태로 바꾸면 이전 지도가 남지 않는다
+        await w.evaluate(() => switchMainTab('setup')); await w.evaluate(() => applyStateFromScratch(null)); assert.equal(await w.evaluate(() => document.querySelectorAll('#districtSvgWrap svg, #tendencyMaps svg').length), 0);
+        assert.deepEqual(w.errors, []); await c4.close();
 
         // ---------- 6) 크레딧 ----------
         const h = await c3.newPage(); h.errors = []; h.on('pageerror', x => h.errors.push(x.message)); await h.goto(base + '/index.html'); await h.locator('#homeCreditsBtn').click();

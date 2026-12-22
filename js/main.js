@@ -5231,8 +5231,10 @@
         function freshAppState() { return FRESH_STATE_JSON ? JSON.parse(FRESH_STATE_JSON) : null; }
         function applyStateFromScratch(state) {
             const fresh = freshAppState();
-            if(fresh) setAppState(fresh);
-            if(state) setAppState(state);
+            withHiddenMapsLater(() => {
+                if(fresh) setAppState(fresh);
+                if(state) setAppState(state);
+            });
         }
         // 지금 버전이 저장한 세이브는 모든 값을 담고 있어 바로 적용하고(빠름), 빠진 값이 있는 기록만 기본 상태부터 적용
         function stateIsComplete(state) {
@@ -5240,7 +5242,7 @@
             return !!(e && e.elecStore && e.district && e.district.grid && e.tendency && e.tendency.data);
         }
         function applyStateSafely(state) {
-            if(stateIsComplete(state)) setAppState(state);
+            if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
             else applyStateFromScratch(state);
         }
         window.addEventListener('pagehide', () => { if(!suppressAutosaveOnUnload) flushSaveSoon(); });
@@ -5345,15 +5347,18 @@
                 // 화면 준비 — 단계 사이에 막대를 그릴 틈을 준다 (아직 어느 세이브도 열려 있지 않아 그 사이 저장될 것이 없다)
                 const bytes = HemiPresets.sizeOf(preset), t0 = performance.now();
                 const est = HemiLoad.guess(bytes);
-                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(80, est * .4);
+                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(90, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
-                HemiLoad.set(80); HemiLoad.creep(90, est * .3);
-                await HemiLoad.paint();
+                // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
                 HemiLoad.set(90, 'sim.load.save'); HemiLoad.creep(99, est * .3);
-                await HemiLoad.paint();
-                createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title));
+                // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
+                if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
+                const id = 'slot' + Date.now(), json = currentStateJSON();
+                try { if(window.HemiSlotStore && HemiSlotStore.prepack) await HemiSlotStore.prepack(LS_PREFIX + SAVE_SLOTS_KEY, id, json); }
+                catch(e) { /* 미리 못 해도 저장은 한다 */ }
+                createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title), id, json);
                 HemiLoad.learn(bytes, performance.now() - t0);
             } catch(e) {
                 showCustomAlert(i18n('sim.run.3'));
@@ -5987,6 +5992,19 @@
             }
             return slots;
         }
+        // 세이브 하나를 목록 끝에 더한다 — 상태 글자(json)를 그대로 넘겨 목록 전체를 풀고 다시 쓰지 않는다. 저장 공간이 모자라면 false
+        function addSaveSlot(id, name, json) {
+            const now = new Date().toISOString(), meta = { id, name, isAutosave: false, createdAt: now, savedAt: now };
+            loadSaveMetas(); // 예전 형식 고치기를 먼저 거치게
+            if(window.HemiSlotStore && HemiSlotStore.addSlot) {
+                let ok = null;
+                try { ok = HemiSlotStore.addSlot(LS_PREFIX + SAVE_SLOTS_KEY, meta, json); } catch(e) { return false; }
+                if(ok) return true;
+            }
+            const slots = loadSaveSlots();
+            slots.push({ ...meta, state: JSON.parse(json) });
+            return persistSaveSlots(slots);
+        }
         function persistSaveSlots(slots) { return safeLsSet(SAVE_SLOTS_KEY, JSON.stringify(slots)); }
         // 세이브 목록의 정보만 (이름 · 시각 · 색 등, 상태 빼고) — 목록 · 탭 바 · 지금 세이브 카드를 그릴 때.
         // 목록 전체를 읽으면 모든 세이브의 상태까지 풀어야 해서 큰 세이브에서 저장 · 탭 전환마다 화면이 멈췄다 (v1.7.1)
@@ -6345,14 +6363,12 @@
         }
 
         // 새 세이브 생성 흐름(index.html)에서 넘어온 이름으로, 방금 초기화된 현재 상태를 그대로 첫 저장으로 등록
-        function createNamedSlotFromCurrentState(name) {
+        // id · json: 미리 압축해 둔 것이 있으면 그 번호와 글자 (startFromPresetOnBoot)
+        function createNamedSlotFromCurrentState(name, id = 'slot'+Date.now(), json = null) {
             if(!localStorageAvailable || !name) return;
             if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
-            const slots = loadSaveSlots();
-            if(slots.some(s => !s.isAutosave && s.name === name)) return; // 이미 있으면 조용히 건너뜀
-            const id = 'slot'+Date.now();
-            slots.push({ id, name, isAutosave: false, createdAt: new Date().toISOString(), savedAt: new Date().toISOString(), state: getAppState() });
-            if(!persistSaveSlots(slots)) { warnStorageFull(name); return; }
+            if(loadSaveMetas().some(s => !s.isAutosave && s.name === name)) return; // 이미 있으면 조용히 건너뜀
+            if(!addSaveSlot(id, name, json || currentStateJSON())) { warnStorageFull(name); return; }
             setActiveSlotId(id);
             markSavedBaseline();
             renderSaveTabUI();
@@ -6795,12 +6811,8 @@
                 return;
             }
             simulate(); refreshUI();
-            const state = getAppState();
-            const slots = loadSaveSlots();
             const id = 'slot'+Date.now();
-            const now = new Date().toISOString();
-            slots.push({ id, name, isAutosave: false, createdAt: now, savedAt: now, state });
-            if(!persistSaveSlots(slots)) {
+            if(!addSaveSlot(id, name, currentStateJSON())) {
                 // 저장 공간이 없어 새 세이브를 만들지 못함 — 원래 탭으로 되돌린다
                 try { setAppState(prevState); simulate(); refreshUI(); } catch(e) { /* 되돌리기 실패 */ }
                 hideSaveTabNewInput();
@@ -7034,7 +7046,7 @@
         function applyHistorySnapshot(json) {
             isApplyingHistory = true;
             forgetUndoBase();
-            try { setAppState(JSON.parse(json)); setSaveDirty(true); }
+            try { withHiddenMapsLater(() => setAppState(JSON.parse(json))); setSaveDirty(true); }
             catch(e) { /* 손상된 스냅샷 — 조용히 무시 */ }
             finally { isApplyingHistory = false; forgetUndoBase(); }
         }
@@ -7629,7 +7641,26 @@
         const lazyListShown = id => { const el = document.getElementById(id); return !!el && el.getClientRects().length > 0; };
         function flushLazyLists() {
             if(!lazyListDirty.size) return;
-            LAZY_LISTS.forEach(([id, draw]) => { if(lazyListDirty.has(id) && lazyListShown(id)) { lazyListDirty.delete(id); draw(); } });
+            LAZY_LISTS.concat(LAZY_MAPS).forEach(([id, draw]) => { if(lazyListDirty.has(id) && lazyListShown(id)) { lazyListDirty.delete(id); draw(); } });
+        }
+        // 지역구 지도 · 성향 지도 · 지역구 목록 — 세이브를 통째로 바꿀 때(열기 · 실행 취소) 안 보이면 비워 두고, 보이는 순간 그린다.
+        // 지역구 250곳 · 정당 20개면 도형이 5천 개라, 닫힌 탭의 지도를 두 번씩 그리느라 여는 시간이 0.2초쯤 늘었다
+        const LAZY_MAPS = [
+            ['districtSvgWrap', () => districtRenderMap()],
+            ['tendencyMaps', () => tendencyRenderMaps()],
+            ['districtListPanel', () => renderDistrictListPanel()],
+        ];
+        let hiddenMapsLater = 0;
+        function withHiddenMapsLater(fn) {
+            hiddenMapsLater++;
+            try { return fn(); } finally { hiddenMapsLater--; }
+        }
+        // 그리기 함수 앞에서 — 지금 안 그려도 되면 비우고 적어 둔 뒤 true
+        function drawMapLater(id) {
+            if(!hiddenMapsLater || lazyListShown(id)) { lazyListDirty.delete(id); return false; }
+            document.getElementById(id)?.replaceChildren(); // 이전 세이브의 지도가 남지 않게
+            lazyListDirty.add(id);
+            return true;
         }
         function refreshUI() {
             noteStateTouched(); // 실행 취소 캐시 — 안 보이는 목록만 바뀌어 화면 변화가 없어도 "상태가 바뀌었을 수 있음"
@@ -7645,7 +7676,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             if(typeof IntersectionObserver !== 'function') return;
             const io = new IntersectionObserver(entries => { if(entries.some(e => e.isIntersecting)) flushLazyLists(); });
-            LAZY_LISTS.forEach(([id]) => { const el = document.getElementById(id); if(el) io.observe(el); });
+            LAZY_LISTS.concat(LAZY_MAPS).forEach(([id]) => { const el = document.getElementById(id); if(el) io.observe(el); });
         });
 
         function isValidHex(hex) { return /^#[0-9A-F]{6}$/i.test(hex); }
@@ -12174,6 +12205,7 @@
             const svgViewHint = document.getElementById('districtSvgViewHint');
             if(svgViewHint) svgViewHint.style.display = isSvg ? '' : 'none';
             if(isSvg) {
+                if(drawMapLater('districtSvgWrap')) return;
                 // SVG 지역구는 도형이 파일에서 이미 정해져 있으므로 추가/제거 모드가 없고, 클릭하면 항상 편집 패널이 열림
                 renderDistrictSvgInto(svgWrap, {
                     chamber: districtChamber,
@@ -13118,7 +13150,7 @@
 
         function renderDistrictListPanel() {
             const container = document.getElementById('districtListPanel');
-            if(!container) return;
+            if(!container || drawMapLater('districtListPanel')) return;
             container.innerHTML = '';
 
             const chambers = chamberList();
@@ -14183,7 +14215,7 @@
 
         function tendencyRenderMaps(quick) { // quick: 성향 값 · 고른 지역구만 바뀜
             tendencyUpdateSvgChamberTabs();
-            if(districtMapMode === 'svg') { tendencySvgRenderMaps(quick === true); return; }
+            if(districtMapMode === 'svg') { if(!drawMapLater('tendencyMaps')) tendencySvgRenderMaps(quick === true); return; }
             tendencyRenderViewButtons();
             const container = document.getElementById('tendencyMaps');
             if(!container) return;
