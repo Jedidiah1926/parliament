@@ -5330,13 +5330,24 @@
             let preset = null;
             try {
                 preset = await HemiPresets.find(presetId);
-                const state = await HemiPresets.loadState(preset);
+                HemiLoad.begin(name || (preset && preset.title));
+                const state = await HemiPresets.loadState(preset, HemiLoad.download);
+                // 화면 준비 — 단계 사이에 막대를 그릴 틈을 준다 (아직 어느 세이브도 열려 있지 않아 그 사이 저장될 것이 없다)
+                const bytes = HemiPresets.sizeOf(preset), t0 = performance.now();
+                const est = HemiLoad.guess(bytes);
+                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(80, est * .4);
+                await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
+                HemiLoad.set(80); HemiLoad.creep(90, est * .3);
+                await HemiLoad.paint();
                 simulate(); refreshUI();
+                HemiLoad.set(90, 'sim.load.save'); HemiLoad.creep(99, est * .3);
+                await HemiLoad.paint();
                 createNamedSlotFromCurrentState(uniqueSaveName(name || preset.title));
+                HemiLoad.learn(bytes, performance.now() - t0);
             } catch(e) {
                 showCustomAlert(i18n('sim.run.3'));
-            }
+            } finally { HemiLoad.done(); }
             try {
                 // 프리셋을 못 불러왔거나 세이브를 만들지 못했으면 빈 화면 (아무 세이브에도 저장하지 않음)
                 if(!activeSlotId) setNoOpenTab(true);
@@ -5868,6 +5879,10 @@
             // Steam 데모: 저장 파일 불러오기는 정식판에서 (정식판 세이브 · 다른 프리셋을 들여와 제한을 우회하지 않게)
             if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { showCustomAlert(i18n('sim.districtPreset.5')); return; }
             const text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
+            HemiLoad.begin(String(file.name || '').replace(/\.(hemi|json)$/i, ''));
+            HemiLoad.set(40, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
+            await HemiLoad.paint();
+            setTimeout(HemiLoad.done, 0); // 아래가 끝나면(오류가 나도) 사라진다
             const obj = JSON.parse(text);
             if(isDistrictPreset(obj)) { showCustomAlert(i18n('sim.districtPreset.6')); return; }
             const parl = obj && (obj.parliament || obj.data);
@@ -6739,8 +6754,13 @@
             if(presetId) {
                 try {
                     presetMeta = await HemiPresets.find(presetId);
-                    presetState = await HemiPresets.loadState(presetMeta);
-                } catch(e) { showCustomAlert(i18n('sim.run.3')); return; }
+                    HemiLoad.begin(name);
+                    presetState = await HemiPresets.loadState(presetMeta, HemiLoad.download);
+                } catch(e) { HemiLoad.done(); showCustomAlert(i18n('sim.run.3')); return; }
+                // 여기서만 틈을 준다 — 아래는 새 세이브가 생길 때까지 이어서 해야 지금 세이브에 섞이지 않는다
+                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
+                await HemiLoad.paint();
+                setTimeout(HemiLoad.done, 0); // 아래 준비가 끝나면(어디서 끝나든) 사라진다
             }
 
             autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)

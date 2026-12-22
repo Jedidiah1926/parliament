@@ -41,3 +41,4 @@ const date = c.nationDateYear
 console.log(`${out} 생성 완료 (${(fs.statSync(out).size / 1024 / 1024).toFixed(2)} MB)`);
 console.log(`국가: ${c.nationName || '-'} · 게임 속 날짜: ${date}`);
 console.log(`js/presets.js의 '${id}' 항목: date: '${date}', comingSoon 줄 삭제`);
+console.log(`js/presets.js의 SCRIPT_BYTES: 'presets/${path.basename(out)}': ${fs.statSync(out).size},`);
