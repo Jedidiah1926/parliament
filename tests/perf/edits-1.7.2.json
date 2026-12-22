@@ -1,0 +1,253 @@
+{
+ "at": "2026-12-22T11:22:07.046Z",
+ "stages": [
+  "S0",
+  "S6",
+  "1.7.2",
+  "S7"
+ ],
+ "edits": {
+  "builtin:korea2024": {
+   "S0": {
+    "saveAfterChange": 824.7,
+    "before": {
+     "nodes": 114437,
+     "heapMB": 54
+    },
+    "edit": 554.3,
+    "editMax": 1675.8,
+    "after": {
+     "nodes": 346410,
+     "heapMB": 382
+    }
+   },
+   "S6": {
+    "saveAfterChange": 375.4,
+    "before": {
+     "nodes": 62090,
+     "heapMB": 82
+    },
+    "edit": 522.8,
+    "editMax": 986.2,
+    "after": {
+     "nodes": 294063,
+     "heapMB": 410
+    }
+   },
+   "1.7.2": {
+    "saveAfterChange": 326.5,
+    "before": {
+     "nodes": 62354,
+     "heapMB": 82
+    },
+    "edit": 495.5,
+    "editMax": 971.4,
+    "after": {
+     "nodes": 294327,
+     "heapMB": 410
+    }
+   },
+   "S7": {
+    "saveAfterChange": 325.8,
+    "before": {
+     "nodes": 45089,
+     "heapMB": 77
+    },
+    "edit": 98.9,
+    "editMax": 192.5,
+    "after": {
+     "nodes": 45533,
+     "heapMB": 90
+    }
+   }
+  },
+  "builtin:japan": {
+   "S0": {
+    "saveAfterChange": 1189.1,
+    "before": {
+     "nodes": 84833,
+     "heapMB": 246
+    },
+    "edit": 453.3,
+    "editMax": 1711.4,
+    "after": {
+     "nodes": 258675,
+     "heapMB": 556
+    }
+   },
+   "S6": {
+    "saveAfterChange": 515.8,
+    "before": {
+     "nodes": 56198,
+     "heapMB": 118
+    },
+    "edit": 321.5,
+    "editMax": 489.9,
+    "after": {
+     "nodes": 230207,
+     "heapMB": 572
+    }
+   },
+   "1.7.2": {
+    "saveAfterChange": 537.4,
+    "before": {
+     "nodes": 56462,
+     "heapMB": 120
+    },
+    "edit": 348.7,
+    "editMax": 606,
+    "after": {
+     "nodes": 230471,
+     "heapMB": 574
+    }
+   },
+   "S7": {
+    "saveAfterChange": 546.9,
+    "before": {
+     "nodes": 43501,
+     "heapMB": 115
+    },
+    "edit": 130.5,
+    "editMax": 232.2,
+    "after": {
+     "nodes": 43804,
+     "heapMB": 135
+    }
+   }
+  }
+ },
+ "loads": {
+  "light main.html": {
+   "S0": {
+    "fcp": 204,
+    "load": 409.1,
+    "theme": "modern"
+   },
+   "S6": {
+    "fcp": 208,
+    "load": 376.6,
+    "theme": "modern"
+   },
+   "1.7.2": {
+    "fcp": 276,
+    "load": 443.7,
+    "theme": "modern"
+   },
+   "S7": {
+    "fcp": 224,
+    "load": 415.9,
+    "theme": "modern"
+   }
+  },
+  "light index.html": {
+   "S0": {
+    "fcp": 132,
+    "load": 232.7,
+    "theme": "modern"
+   },
+   "S6": {
+    "fcp": 148,
+    "load": 239.3,
+    "theme": "modern"
+   },
+   "1.7.2": {
+    "fcp": 176,
+    "load": 262.7,
+    "theme": "modern"
+   },
+   "S7": {
+    "fcp": 148,
+    "load": 246.9,
+    "theme": "modern"
+   }
+  },
+  "light scenario.html": {
+   "S0": {
+    "fcp": 128,
+    "load": 233.2,
+    "theme": "modern"
+   },
+   "S6": {
+    "fcp": 144,
+    "load": 239.1,
+    "theme": "modern"
+   },
+   "1.7.2": {
+    "fcp": 168,
+    "load": 264.1,
+    "theme": "modern"
+   },
+   "S7": {
+    "fcp": 148,
+    "load": 255.7,
+    "theme": "modern"
+   }
+  },
+  "tno main.html": {
+   "S0": {
+    "fcp": 236,
+    "load": 405.4,
+    "theme": "tno"
+   },
+   "S6": {
+    "fcp": 232,
+    "load": 427.5,
+    "theme": "tno"
+   },
+   "1.7.2": {
+    "fcp": 304,
+    "load": 475.7,
+    "theme": "tno"
+   },
+   "S7": {
+    "fcp": 244,
+    "load": 413.6,
+    "theme": "tno"
+   }
+  },
+  "tno index.html": {
+   "S0": {
+    "fcp": 184,
+    "load": 178.9,
+    "theme": "tno"
+   },
+   "S6": {
+    "fcp": 188,
+    "load": 186.6,
+    "theme": "tno"
+   },
+   "1.7.2": {
+    "fcp": 216,
+    "load": 221.6,
+    "theme": "tno"
+   },
+   "S7": {
+    "fcp": 180,
+    "load": 181.3,
+    "theme": "tno"
+   }
+  },
+  "tno scenario.html": {
+   "S0": {
+    "fcp": 116,
+    "load": 141.3,
+    "theme": "tno"
+   },
+   "S6": {
+    "fcp": 124,
+    "load": 141.1,
+    "theme": "tno"
+   },
+   "1.7.2": {
+    "fcp": 160,
+    "load": 171.5,
+    "theme": "tno"
+   },
+   "S7": {
+    "fcp": 140,
+    "load": 155.2,
+    "theme": "tno"
+   }
+  }
+ }
+}
