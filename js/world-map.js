@@ -105,13 +105,14 @@
         else $('weRegion').textContent=i18n('sim.worldMap.31');
         renderFound();
     }
-    // 고른 경제권의 통계 — 구역 수와 소유 국가 분포. 구역별 인구 · 생산 같은 지역 경제 자료는 게임에 아직 없으므로 "자료 없음"으로 적는다
+    // 고른 경제권의 통계 — 구역 수와 소유 국가 분포. 인구 · 생산 자료와 정책 · 투자 · 물류는 바로 아래(js/econ-zones.js)에서 다루고, 여기서는 자료가 있는 구역 수만 적는다
     // (나라 전체 지표를 구역 수로 나눈 값을 지역 통계처럼 보여 주지 않는다)
     function renderZoneStats(){
         const box=$('weStats');if(!box)return;const z=zoneById(zone);if(!z){box.textContent='';return;}
+        window.HemiEconZones?.changed();const dc=window.HemiEconZones?.dataCount(z.id);
         const by=new Map();let total=0;
         if(S)for(const sh of S.preset.district.svgMap.shapes){if(zoneOf(sh.key)!==z.id)continue;total++;const r=countryOf(ownerOf(sh.key)),label=r?name(r):i18n('sim.worldMap.43');by.set(label,(by.get(label)||0)+1);}
-        box.innerHTML=`<div><b>${esc(i18n('sim.worldMap.48'))}</b> ${total}${esc(i18n('sim.worldMap.49'))}</div><div><b>${esc(i18n('sim.worldMap.50'))}</b> ${total?[...by].sort((a,b)=>b[1]-a[1]).map(([label,c])=>`${esc(label)} ${c}`).join(' · '):'—'}</div><div><b>${esc(i18n('sim.worldMap.51'))}</b> ${esc(i18n('sim.worldMap.52'))} <span class="wm-dim">${esc(i18n('sim.worldMap.53'))}</span></div>`;
+        box.innerHTML=`<div><b>${esc(i18n('sim.worldMap.48'))}</b> ${total}${esc(i18n('sim.worldMap.49'))}</div><div><b>${esc(i18n('sim.worldMap.50'))}</b> ${total?[...by].sort((a,b)=>b[1]-a[1]).map(([label,c])=>`${esc(label)} ${c}`).join(' · '):'—'}</div><div><b>${esc(i18n('sim.worldMap.51'))}</b> ${dc&&dc[0]?esc(i18n('sim.ez.cover',{n:dc[0],total:dc[1]})):`${esc(i18n('sim.worldMap.52'))} <span class="wm-dim">${esc(i18n('sim.worldMap.53'))}</span>`}</div>`;
     }
     function renderZoneEdit(){
         const box=$('weEdit'),z=zoneById(zone),zw=lockWhy('economicRegions');box.dataset.zone=z?z.id:'';box.dataset.locked=String(!!zw);
@@ -127,10 +128,10 @@
         $('weDesc').oninput=e=>{z.desc=e.target.value.slice(0,2000);save();};
         $('weColor').oninput=e=>{if(D.color(e.target.value)){z.color=e.target.value;if(layer==='zones')for(const k of nodes.keys())if(zoneOf(k)===z.id)styleRegion(k);legend();}};$('weColor').onchange=save;
         $('weId').onchange=e=>{const next=e.target.value.trim();if(next===z.id)return;if(!D.zoneId(next)||zoneById(next)){e.target.value=z.id;HemiUI.alert(i18n('sim.worldMap.62'));return;}
-            for(const k of Object.keys(E.regions))if(E.regions[k]===z.id)E.regions[k]=next;z.id=next;zone=next;zPast=[];zFuture=[];renderZoneEdit();updateControls();save();notify('manual',null,'zones');};
+            for(const k of Object.keys(E.regions))if(E.regions[k]===z.id)E.regions[k]=next;window.HemiEconZones?.renameZone(z.id,next);z.id=next;zone=next;zPast=[];zFuture=[];renderZoneEdit();updateControls();save();notify('manual',null,'zones');};
         $('weDelete').onclick=async()=>{const token=revision,count=Object.values(E.regions).filter(id=>id===z.id).length;
             if(!await HemiUI.confirm(i18n('sim.worldMap.63', { z: zoneLabel(z), count, z2: z.id }))||token!==revision)return;
-            const keys=Object.keys(E.regions).filter(k=>E.regions[k]===z.id);for(const k of keys)delete E.regions[k];E.zones=E.zones.filter(x=>x!==z);zone='';zPast=[];zFuture=[];
+            const keys=Object.keys(E.regions).filter(k=>E.regions[k]===z.id);for(const k of keys)delete E.regions[k];E.zones=E.zones.filter(x=>x!==z);window.HemiEconZones?.removeZone(z.id);zone='';zPast=[];zFuture=[];
             if(layer==='zones')keys.forEach(styleRegion);renderZoneEdit();updateControls();save();notify('manual',keys,'zones');};
         renderZoneStats();
     }
@@ -283,5 +284,5 @@
         draw();return r;};
     // 시나리오가 붙거나 바뀌면 잠금 표시를 다시 맞춘다
     window.addEventListener('hemi-campaign-changed',()=>setTimeout(updateControls,0));
-    window.HemiWorldMap={get state(){return S;},get economic(){return E;},get layer(){return layer;},importData,show,fit,applyOwners,applyZones,context};draw();
+    window.HemiWorldMap={get state(){return S;},get economic(){return E;},get layer(){return layer;},importData,show,fit,applyOwners,applyZones,context,zoneStats:renderZoneStats};draw();
 })();
