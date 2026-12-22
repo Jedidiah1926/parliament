@@ -63,7 +63,7 @@
             // 함께 만든 프리셋 — 목록에서 이름에 밑줄, 마우스를 올리면 그 사람이 만든 부분
             credits: [
                 { name: '왕조명', work: [i18n('presets.korea.credit.a1'), i18n('presets.korea.credit.a2'), i18n('presets.korea.credit.a3'), i18n('presets.korea.credit.a4'), i18n('presets.korea.credit.a5')] },
-                { name: 'ttorri', work: [i18n('presets.korea.credit.b1'), i18n('presets.korea.credit.b2'), i18n('presets.korea.credit.b3'), i18n('presets.korea.credit.b4'), i18n('presets.korea.credit.b5'), i18n('presets.korea.credit.b6')] },
+                { name: 'ttorri', work: [i18n('presets.korea.credit.b1'), i18n('presets.korea.credit.b2'), i18n('presets.korea.credit.b3'), i18n('presets.korea.credit.b4'), i18n('presets.korea.credit.b5'), i18n('presets.korea.credit.b6'), i18n('presets.korea.credit.b7'), i18n('presets.korea.credit.b8')] },
             ],
             script: 'presets/korea.js',
             langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
@@ -79,6 +79,16 @@
             langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
         },
         {
+            id: 'builtin:korea2000',
+            badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
+            title: i18n('presets.korea2000.title'),
+            description: i18n('presets.by', { author: '사세공' }),
+            date: i18n('presets.korea2000.date'),
+            author: '사세공',
+            script: 'presets/korea2000.js',
+            langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
+        },
+        {
             id: 'builtin:uk',
             badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
             title: i18n('presets.uk.title'),
@@ -89,6 +99,21 @@
             langs: {}, // 영어 데이터 파일은 아직 없음 — 한국어 데이터로 열림
         },
     ];
+    // 파일 크기(바이트) — 받는 동안 몇 %인지 보여 주려고. 서버가 압축해 보내면 전체 크기를 알 수 없어서 적어 둔다
+    // (프리셋을 새로 만들면 tools/make-preset.js가 알려 주는 값으로 — 어긋나면 tests/preset-sizes.test.cjs가 알린다)
+    const SCRIPT_BYTES = {
+        'presets/germany.js': 1116950,
+        'presets/japan.en.js': 3487970,
+        'presets/japan.js': 10430013,
+        'presets/korea.js': 6553570,
+        'presets/korea2000.js': 1722818,
+        'presets/korea2024.js': 6720779,
+        'presets/tutorial.en.js': 193542,
+        'presets/tutorial.js': 193080,
+        'presets/uk.js': 5803473,
+        'presets/usa.en.js': 1717118,
+        'presets/usa.js': 1750936,
+    };
     let listCache = null;
 
     function modPresets() {
@@ -159,10 +184,34 @@
         return scriptLoads[src];
     }
 
+    // 웹(http)에서는 받은 양을 세며 받아서 실행한다. 앱(file://)이나 안 되는 환경이면 보통 <script>로
+    async function loadScriptWithProgress(src, onProgress) {
+        const total = SCRIPT_BYTES[src] || 0;
+        if (!onProgress || !total || scriptLoads[src] || !/^https?:$/.test(location.protocol)) return loadScriptOnce(src);
+        let url = null;
+        try {
+            const res = await fetch(src);
+            if (!res.ok || !res.body) throw new Error('fetch ' + res.status);
+            const reader = res.body.getReader(), parts = [];
+            let loaded = 0;
+            onProgress({ loaded, total });
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                parts.push(value); loaded += value.length;
+                onProgress({ loaded: Math.min(loaded, total), total });
+            }
+            url = URL.createObjectURL(new Blob(parts, { type: 'text/javascript' }));
+            await loadScriptOnce(url);
+            scriptLoads[src] = Promise.resolve();
+        } catch (e) { await loadScriptOnce(src); }
+        finally { if (url) { delete scriptLoads[url]; URL.revokeObjectURL(url); } }
+    }
+
     // 파일 하나 읽기 — src: { script, id } | { key }
-    async function readSource(src, dataId) {
+    async function readSource(src, dataId, onProgress) {
         if (src.script) {
-            await loadScriptOnce(src.script);
+            await loadScriptWithProgress(src.script, onProgress);
             return window.HEMI_PRESET_DATA && window.HEMI_PRESET_DATA[dataId];
         }
         if (src.key || src.modKey) {
@@ -174,15 +223,16 @@
 
     // 프리셋 상태(getAppState()와 같은 형태)를 불러와 복사본으로 돌려준다 — 원본을 건드리지 않게.
     // 지금 언어의 파일이 있으면 그 파일, 없거나 읽지 못하면 기본(한국어) 파일
-    async function loadState(preset) {
+    // onProgress({ loaded, total }): 받는 동안 (웹에서만)
+    async function loadState(preset, onProgress) {
         if (!preset) throw new Error('preset not found');
         let state = null, lang = null;
         const v = langVariant(preset);
         if (v) {
-            try { state = await readSource(v, preset.id + '@' + currentLang()); lang = currentLang(); }
+            try { state = await readSource(v, preset.id + '@' + currentLang(), onProgress); lang = currentLang(); }
             catch (e) { state = null; } // 언어 파일이 깨졌으면 기본 파일로
         }
-        if (!state) state = await readSource(preset, preset.id);
+        if (!state) state = await readSource(preset, preset.id, onProgress);
         if (!state) throw new Error('preset data missing');
         const copy = JSON.parse(JSON.stringify(state));
         // 데이터 언어 표시 — 언어 파일이면 그 언어, 기본 파일이면 파일에 적힌 언어(없으면 한국어). 화면 번역으로 데이터를 바꾸지 않게
@@ -190,5 +240,8 @@
         return copy;
     }
 
-    window.HemiPresets = { list, find, loadState };
+    // 이 프리셋 파일의 크기 (모르면 0) — 화면 준비 시간 어림
+    const sizeOf = preset => SCRIPT_BYTES[(langVariant(preset) || preset || {}).script] || SCRIPT_BYTES[(preset || {}).script] || 0;
+
+    window.HemiPresets = { list, find, loadState, sizeOf, scriptBytes: SCRIPT_BYTES };
 })();

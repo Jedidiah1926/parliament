@@ -88,6 +88,17 @@
         const ns = String(k).slice(0, -SLOTS.length);
         // 세이브 하나의 상태만 바뀐 저장(js/slotstore.js updateSlot)이면 그 파일 하나만 쓰게 한다 — 안 되면(이름 바뀜 · 예전 앱 등) 아래 전체 쓰기로
         const one = api.writeSlot && window.HemiSlotStore && window.HemiSlotStore.updating && window.HemiSlotStore.updating(String(k), v);
+        if (one && one.meta && typeof one.json === 'string' && api.writeSlotAsync) {
+            // 논블로킹 (v1.7.2) — 압축 · 파일 쓰기는 앱이 뒤에서 한다. 게임은 기다리지 않고 바로 이어진다.
+            // 그 파일 하나로 안 되는 경우(fallback)는 그때의 최신 목록으로 전체 쓰기를 한다
+            const key = String(k);
+            const fallback = () => { let cur = null; try { cur = ls.getItem(key); } catch (e) { /* 없음 */ } if (cur != null) push(ns, cur); };
+            api.writeSlotAsync(ns, JSON.stringify(one.meta), one.json).then(r => {
+                if (r && r.ok) { lastError = null; notified = ''; return; }
+                fallback();
+            }, fallback);
+            return;
+        }
         if (one && one.meta && typeof one.json === 'string') {
             let r = null;
             try { r = api.writeSlot(ns, JSON.stringify(one.meta), one.json); } catch (e) { r = null; }

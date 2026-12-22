@@ -5,6 +5,8 @@
 // - 여론 › 국정 지지율: 대통령 · 총리(또는 집단지도체제 의장) · 내각 지지율, 날짜별 기록,
 //   자동 여론 변동(켜기 · 끄기 — 끄면 지금처럼 손으로만): 경제지표 · 기준값 회귀 · 여당 지지율 연동 · 총선 뒤 허니문.
 // - 오른쪽 시각 화면 "여론 · 기사": 신문 1면(발행한 기사)과 여론 추이 그래프(정당 지지율 · 국정 지지율 · 기사 시점), 사진으로 저장.
+// - 언론사 · 여론조사 (1.7.2, js/media.js — window.HemiMedia): 등록한 언론사의 기사는 그 언론사의 영향력 · 선호도만큼 효과가 달라지고(a.adj),
+//   활동 금지 · 폐쇄된 언론사나 검열에 걸린 기사는 발행이 막힌다(a.censored). 여기서는 있을 때만 부른다.
 // 세이브의 news 칸에 저장된다. 다른 파일 · 스크립트 모드는 window.HemiNews로.
 /* global getAppState, setAppState, parties, coalitions, elecStore, chamberList, chamberDisplayName, govType, president, pm, collectiveChair,
    effRoleLabel, bills, districtSvgTendency, districtSvgMapFor, districtNames, districtMapMode, regions, districtRegionMap,
@@ -174,21 +176,29 @@
         if (l.k === 'prob') { const cur = elecStore?.[l.ch]?.[l.pid]; if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) - l.d)); return; }
         if (l.k === 'tend') { const row = districtSvgTendency?.[l.key]?.[l.ch]; if (row && l.pid in row) row[l.pid] = r1(clamp((Number(row[l.pid]) || 0) - l.d)); }
     }
-    function publish(a, quiet) {
-        if (!a || a.status === 'published') return;
-        const log = [];
-        (a.effects || []).forEach(ef => applyEffect(ef, a.scope, log));
+    const media = () => window.HemiMedia || null;
+    // force: 이미 발행됐던 기사를 고쳐 다시 넣을 때 · 검열 예외 — 언론사 상태 · 검열을 보지 않는다
+    function publish(a, quiet, force) {
+        if (!a || a.status === 'published') return false;
+        const md = media(), stop = md && !force ? md.gate(a) : '';
+        if (stop) { if (!quiet) showCustomAlert(stop); refresh(); return false; }
+        const log = [], eff = md ? md.adjust(a) : (a.effects || []);
+        eff.forEach(ef => applyEffect(ef, a.scope, log));
+        if (md && JSON.stringify(eff) !== JSON.stringify(a.effects || [])) a.adj = eff; else delete a.adj;
+        delete a.censored;
         a.applied = log;
         a.status = 'published';
         if (!a.date) a.date = todayStr();
         snapshot();
         afterChange();
         if (!quiet) toast(i18n('sim.news.9', { title: a.title || i18n('sim.news.8') }));
+        return true;
     }
     function unpublish(a) {
         if (!a || a.status !== 'published') return;
         (a.applied || []).slice().reverse().forEach(revert);
         a.applied = [];
+        delete a.adj;
         a.status = 'draft';
         snapshot();
         afterChange();
@@ -271,7 +281,18 @@
         wrap.appendChild(el(`<div id="elecSubArticles" class="sub-tab-content"></div>`));
         wrap.appendChild(el(`<div id="elecSubApproval" class="sub-tab-content"></div>`));
     })();
-    const MY_SUBS = ['articles', 'approval'];
+    // 하위 탭 → 그리는 함수. 언론사 · 여론조사(js/media.js)는 HemiNews.addSub로 더한다
+    const SUBS = { articles: () => renderArticles(), approval: () => renderApproval() };
+    const MY_SUBS = Object.keys(SUBS);
+    function addSub(key, label, render, view) {
+        const wrap = document.getElementById('mainContentElection'), bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
+        if (!bar) return;
+        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTab${cap(key)}" onclick="elecSwitchSub('${key}')">${esc(label)}</button>`));
+        wrap.appendChild(el(`<div id="elecSub${cap(key)}" class="sub-tab-content"></div>`));
+        SUBS[key] = render; MY_SUBS.push(key);
+        if (view) SUB_VIEW[key] = view;
+    }
+    const SUB_VIEW = {}; // 하위 탭을 열 때 오른쪽 화면의 보기
     const origSwitch = window.elecSwitchSub;
     window.elecSwitchSub = function (sub) {
         const mine = MY_SUBS.includes(sub);
@@ -288,6 +309,7 @@
         } catch (e) { /* 화면 없음 */ }
         if (sub === 'approval') ui.view = 'trend';
         if (sub === 'articles' && ui.view !== 'trend') ui.view = 'paper';
+        if (SUB_VIEW[sub]) ui.view = SUB_VIEW[sub];
         renderLeft();
         showDisp();
     };
@@ -304,8 +326,7 @@
     // ---------------------------------------------------------------
     function renderLeft() {
         const s = activeSub();
-        if (s === 'articles') renderArticles();
-        if (s === 'approval') renderApproval();
+        if (s) SUBS[s]();
     }
     const newId = () => 'art_' + Date.now().toString(36) + '_' + (++N.seq);
     function blank() {
@@ -314,7 +335,7 @@
             links: { parties: [], people: [], gov: false, bills: [] }, effects: [], scope: { kind: 'national', ch: 'house', keys: [] }, status: 'draft', applied: [] };
     }
     function effectText(a) {
-        return (a.effects || []).filter(ef => Number(ef.delta)).map(ef => {
+        return ((a.status === 'published' && a.adj) || a.effects || []).filter(ef => Number(ef.delta)).map(ef => {
             const d = Number(ef.delta), sign = d > 0 ? '+' : '';
             if (ef.target === 'approval') return i18n('sim.news.12', { which: targetLabel(ef.which), sign, v: d });
             const p = partyById(ef.partyId);
@@ -348,14 +369,14 @@
                     ${a.photo ? `<img class="nw-thumb" src="${esc(a.photo)}" alt="">` : ''}
                     <div class="nw-card-main">
                         <div class="nw-card-top"><span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10')))}</span>
-                            <span class="nw-status">${a.status === 'published' ? esc(i18n('sim.news.21')) : esc(i18n('sim.news.18'))}</span><span class="nw-dim">${esc(labelOf(keyOf(a.date)))}</span></div>
+                            <span class="nw-status">${a.status === 'published' ? esc(i18n('sim.news.21')) : esc(i18n('sim.news.18'))}</span><span class="nw-dim">${esc(labelOf(keyOf(a.date)))}</span>${media() ? media().badges(a) : ''}</div>
                         <div class="nw-card-title">${esc(a.title || esc(i18n('sim.news.8')))}</div>
                         ${a.subtitle ? `<div class="nw-card-sub">${esc(a.subtitle)}</div>` : ''}
                         <div class="nw-dim">${esc([a.outlet, a.reporter && a.reporter + esc((" " + i18n('sim.news.22')))].filter(Boolean).join(' · '))}</div>
                         ${effectText(a) ? `<div class="nw-eff">📈 ${esc(effectText(a))} <span class="nw-dim">· ${esc(scopeText(a.scope))}</span></div>` : ''}
                         <div class="nw-row">
                             <button type="button" class="nw-btn" data-edit>${esc(i18n('sim.news.23'))}</button>
-                            ${a.status === 'published' ? `<button type="button" class="nw-btn" data-unpub>${esc(i18n('sim.news.24'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub>${esc(i18n('sim.news.17'))}</button>`}
+                            ${a.status === 'published' ? `<button type="button" class="nw-btn" data-unpub>${esc(i18n('sim.news.24'))}</button>` : `<button type="button" class="nw-btn nw-primary" data-pub>${esc(i18n('sim.news.17'))}</button>${a.censored ? `<button type="button" class="nw-btn" data-exempt>${esc(i18n('sim.media.exempt'))}</button>` : ''}`}
                             <button type="button" class="nw-btn" data-read>${esc(i18n('sim.news.25'))}</button>
                             <button type="button" class="nw-btn nw-danger" data-del>${esc(i18n('common.delete'))}</button>
                         </div>
@@ -371,6 +392,7 @@
             const a = N.articles.find(x => x.id === card.dataset.id); if (!a) return;
             card.querySelector('[data-edit]').onclick = () => { ui.editing = { draft: JSON.parse(JSON.stringify(a)), isNew: false }; renderArticles(); };
             card.querySelector('[data-pub]')?.addEventListener('click', () => publish(a));
+            card.querySelector('[data-exempt]')?.addEventListener('click', () => { publish(a, false, true); media()?.log(a, 'exempt'); });
             card.querySelector('[data-unpub]')?.addEventListener('click', () => showCustomConfirm(i18n('sim.news.28', { title: a.title || i18n('sim.news.8') }), () => unpublish(a)));
             card.querySelector('[data-read]').onclick = () => readArticle(a);
             card.querySelector('[data-del]').onclick = () => showCustomConfirm(i18n('sim.news.30', { title: a.title || i18n('sim.news.8'), published: a.status === 'published' ? ("\n" + i18n('sim.news.29')) : '' }), () => {
@@ -388,7 +410,7 @@
         const plist = realParties();
         const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
         const billList = (typeof bills !== 'undefined' ? bills : []);
-        const outlets = [...new Set(N.articles.map(x => x.outlet).filter(Boolean))];
+        const outlets = [...new Set([...(media() ? media().names() : []), ...N.articles.map(x => x.outlet).filter(Boolean)])];
         const reporters = [...new Set(N.articles.map(x => x.reporter).filter(Boolean))];
         const tg = targets();
         const scopeItems = sc.kind === 'region' ? regionList(sc.ch || 'house') : sc.kind === 'district' ? districtList(sc.ch || 'house') : [];
@@ -437,6 +459,7 @@
                 <button type="button" class="nw-x" data-eff-del title="${esc(i18n('sim.coup.71'))}">×</button></div>`).join('')}
             <div class="nw-row"><button type="button" class="nw-btn" data-eff-add>${esc(i18n('sim.news.55'))}</button>
                 ${a.links.parties.length ? `<button type="button" class="nw-btn" data-eff-fromlinks>${esc(i18n('sim.news.56'))}</button>` : ''}</div>
+            <div data-media-note></div>
             <label class="nw-lab">${esc(i18n('sim.news.57'))}</label>
             <div class="nw-types">
                 <button type="button" class="nw-chip ${sc.kind === 'national' ? 'on' : ''}" data-scope="national">${esc(i18n('sim.news.13'))}</button>
@@ -458,7 +481,9 @@
         const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
         const keepScroll = fn => { const sc2 = host.closest('.controls-content') || document.scrollingElement; const top = sc2 ? sc2.scrollTop : 0; fn(); if (sc2) sc2.scrollTop = top; };
         const rer = () => keepScroll(() => renderEditor(host));
-        $$('[data-f]').forEach(inp => { inp.oninput = () => { a[inp.dataset.f] = inp.value; }; });
+        const note = () => { const box = $('[data-media-note]'); if (box && media()) box.innerHTML = media().editorNote(a); };
+        note();
+        $$('[data-f]').forEach(inp => { inp.oninput = () => { a[inp.dataset.f] = inp.value; if (inp.dataset.f === 'outlet') note(); }; });
         $$('[data-type]').forEach(b => { b.onclick = () => { a.type = b.dataset.type; rer(); }; });
         const pf = $('[data-photo-file]');
         $('[data-photo]').onclick = () => pf.click();
@@ -482,8 +507,9 @@
                 const [k, v] = e.target.value.split(':');
                 if (k === 'approval') { ef.target = 'approval'; ef.which = v; delete ef.partyId; }
                 else { ef.target = 'party'; ef.partyId = partyById(v)?.id ?? v; delete ef.which; }
+                note();
             };
-            row.querySelector('[data-eff-delta]').oninput = e => { ef.delta = Number(e.target.value) || 0; };
+            row.querySelector('[data-eff-delta]').oninput = e => { ef.delta = Number(e.target.value) || 0; note(); };
             row.querySelector('[data-eff-del]').onclick = () => { a.effects.splice(+row.dataset.eff, 1); rer(); };
         });
         $('[data-eff-add]').onclick = () => { const p = partyById(a.links.parties[0]) || plist[0]; a.effects.push(p ? { target: 'party', partyId: p.id, delta: 1 } : { target: 'approval', which: 'cabinet', delta: 1 }); rer(); };
@@ -519,7 +545,7 @@
                     a.status = 'draft'; a.applied = [];
                     N.articles[i] = a;
                     ui.editing = null;
-                    publish(a, true);
+                    publish(a, true, true);
                     toast(i18n('sim.news.69'));
                     return;
                 }
@@ -662,13 +688,14 @@
         const bar = document.getElementById('nwDispBar'), box = document.getElementById('nwDisp');
         if (!bar || !box) return;
         const outlets = [...new Set(N.articles.filter(a => a.status === 'published').map(a => a.outlet).filter(Boolean))];
-        bar.innerHTML = `<div class="nw-seg"><button type="button" data-view="paper" class="${ui.view === 'paper' ? 'on' : ''}">${esc(i18n('sim.news.92'))}</button><button type="button" data-view="trend" class="${ui.view === 'trend' ? 'on' : ''}">${esc(i18n('sim.news.93'))}</button></div>
+        bar.innerHTML = `<div class="nw-seg"><button type="button" data-view="paper" class="${ui.view === 'paper' ? 'on' : ''}">${esc(i18n('sim.news.92'))}</button><button type="button" data-view="trend" class="${ui.view === 'trend' ? 'on' : ''}">${esc(i18n('sim.news.93'))}</button>${media() ? `<button type="button" data-view="polls" class="${ui.view === 'polls' ? 'on' : ''}">${esc(i18n('sim.media.polls'))}</button>` : ''}</div>
             ${ui.view === 'paper' && outlets.length > 1 ? `<select class="nw-in" data-outlet><option value="">${esc(i18n('sim.news.94'))}</option>${outlets.map(o => `<option ${ui.outlet === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
             <span class="nw-grow"></span><button type="button" class="nw-btn" data-png>📷 <span>${esc(i18n('sim.news.95'))}</span></button>`;
         bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
         bar.querySelector('[data-outlet]')?.addEventListener('change', e => { ui.outlet = e.target.value; renderDisp(); });
-        bar.querySelector('[data-png]').onclick = () => (ui.view === 'trend' ? exportTrend() : exportPaper());
+        bar.querySelector('[data-png]').onclick = () => (ui.view === 'trend' ? exportTrend() : ui.view === 'polls' ? media().exportPoll() : exportPaper());
         if (ui.view === 'trend') { box.innerHTML = trendHtml(); bindTrend(box); }
+        else if (ui.view === 'polls' && media()) media().renderDisp(box);
         else { box.innerHTML = paperHtml(); box.querySelectorAll('[data-read]').forEach(x => { x.onclick = () => { const a = N.articles.find(y => y.id === x.dataset.read); if (a) readArticle(a); }; }); }
     }
 
@@ -875,10 +902,14 @@
                 else if (ef.party != null) { const p = (partyRef && partyRef(ef.party)) || partyById(ef.party); if (p) a.effects.push({ target: 'party', partyId: p.id, delta: Number(ef.add) || 0 }); }
             });
             N.articles.push(a);
-            publish(a, true);
+            publish(a, true); // 언론사가 막혔거나 검열에 걸리면 초안으로 남는다
             return a.id;
         },
         publish: id => publish(N.articles.find(a => a.id === id)), unpublish: id => unpublish(N.articles.find(a => a.id === id)),
+        // js/media.js가 함께 쓰는 것
+        addSub, setView(v) { ui.view = v; showDisp(); },
+        compose(seed) { const a = Object.assign(blank(), seed || {}); ui.editing = { draft: a, isNew: true }; elecSwitchSub('articles'); return a; },
+        util: { esc, el, r1, clamp, today, todayStr, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, targets, chambers, chName, districtList, shrinkImage, readArticle, getPal, download, fileBase, effectText, TYPES, TYPE_LABEL, TYPE_COLOR },
         snapshot, showDisp, refresh, targets, chartSvg: (w, h) => trendSvg(w || 760, h || 340, getPal()),
     };
 

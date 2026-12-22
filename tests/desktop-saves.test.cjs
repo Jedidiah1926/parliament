@@ -80,3 +80,72 @@ test('큰 세이브(빠른 압축)도 무손실 — 읽으면 그대로', () => 
         assert.ok(buf[0] === 0x1f && buf[1] === 0x8b && buf.length < JSON.stringify(big).length); // gzip 그대로 · 원본보다 작다
     } finally { done(); }
 });
+
+test('논블로킹 쓰기 — 동기 쓰기와 같은 파일 내용, 끝나면 임시 파일이 남지 않는다', async () => {
+    const { saves, dir, done } = fresh();
+    try {
+        const slot = { id: 'a', name: '가', createdAt: 'c', savedAt: 's1', state: state(1) };
+        saves.write('', JSON.stringify([slot]));
+        const next = { ...slot, savedAt: 's2', state: state(2) };
+        const job = saves.writeSlotAsync('', JSON.stringify(metaOf(next)), JSON.stringify(next.state));
+        assert.equal(saves.pendingCount(), 1);
+        assert.deepEqual(await job, { ok: true, written: 1 });
+        await saves.idle();
+        assert.equal(saves.pendingCount(), 0);
+        const got = saves.read('').slots[0];
+        assert.equal(got.savedAt, 's2');
+        assert.equal(JSON.stringify(got.state), JSON.stringify(next.state));
+        assert.deepEqual(fs.readdirSync(dir).filter(f => f.includes('.tmp')), []);
+        // 모르는 세이브 · 바뀐 이름은 전체 쓰기로 넘긴다
+        assert.equal((await saves.writeSlotAsync('', JSON.stringify({ ...metaOf(next), name: '나' }), JSON.stringify(next.state))).fallback, true);
+    } finally { done(); }
+});
+
+test('논블로킹 쓰기 — 늦게 끝난 예전 쓰기가 더 새 쓰기를 덮지 않는다', async () => {
+    const { saves, dir, done } = fresh();
+    try {
+        const slot = { id: 'a', name: '가', createdAt: 'c', savedAt: 's0', state: state(1) };
+        saves.write('', JSON.stringify([slot]));
+        const put = (savedAt, n) => [JSON.stringify({ ...metaOf(slot), savedAt }), JSON.stringify(state(n))];
+        const old = saves.writeSlotAsync('', ...put('old', 2));
+        assert.equal(saves.writeSlot('', ...put('sync', 3)).ok, true);
+        await old; await saves.idle();
+        assert.equal(saves.read('').slots[0].savedAt, 'sync');
+        await Promise.all(['a1', 'a2', 'a3'].map((t, i) => saves.writeSlotAsync('', ...put(t, i + 4))));
+        assert.equal(saves.read('').slots[0].savedAt, 'a3');
+        assert.deepEqual(fs.readdirSync(dir).filter(f => f.includes('.tmp')), []);
+    } finally { done(); }
+});
+
+test('논블로킹 쓰기가 실패하면 다음 전체 쓰기가 그 세이브를 다시 쓴다', async () => {
+    const { saves, done } = fresh();
+    const real = fs.promises.writeFile;
+    try {
+        const slot = { id: 'a', name: '가', createdAt: 'c', savedAt: 's0', state: state(1) };
+        saves.write('', JSON.stringify([slot]));
+        const next = { ...slot, savedAt: 's1', state: state(2) };
+        fs.promises.writeFile = async () => { throw Object.assign(new Error('full'), { code: 'ENOSPC' }); };
+        await assert.rejects(saves.writeSlotAsync('', JSON.stringify(metaOf(next)), JSON.stringify(next.state)), { code: 'ENOSPC' });
+        fs.promises.writeFile = real;
+        assert.equal(saves.write('', JSON.stringify([next])).ok, true);
+        assert.equal(saves.read('').slots[0].savedAt, 's1');
+    } finally { fs.promises.writeFile = real; done(); }
+});
+
+test('뒤에서 쓰는 중에 폴더를 읽으면 새 내용이 보이고, 지운 세이브는 되살아나지 않는다', async () => {
+    const { saves, dir, done } = fresh();
+    try {
+        const slot = { id: 'a', name: '가', createdAt: 'c', savedAt: 's0', state: state(1) };
+        saves.write('', JSON.stringify([slot]));
+        const next = { ...slot, savedAt: 's1', state: state(2) };
+        const job = saves.writeSlotAsync('', JSON.stringify(metaOf(next)), JSON.stringify(next.state));
+        assert.equal(saves.read('').slots[0].savedAt, 's1'); // 저장하자마자 다른 화면으로
+        await job; await saves.idle();
+        assert.equal(saves.read('').slots[0].savedAt, 's1');
+        const job2 = saves.writeSlotAsync('', JSON.stringify({ ...metaOf(next), savedAt: 's2' }), JSON.stringify(state(3)));
+        saves.write('', '[]'); // 저장하자마자 지우기
+        await job2; await saves.idle();
+        assert.deepEqual(saves.read('').slots, []);
+        assert.deepEqual(fs.readdirSync(dir).filter(f => /\.(hemi|tmp)$/.test(f)), []);
+    } finally { done(); }
+});
