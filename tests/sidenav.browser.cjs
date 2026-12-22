@@ -32,13 +32,22 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.equal(open.search, open.icons[0], `${theme}: 검색 돋보기가 아이콘 열에`);
 
             // ---- 접기: 움직이는 동안 본문은 이미 끝 자리 + 미끄러짐, 판은 폭이 줄어드는 중 ----
-            await p.click('#mnCollapseBtn');
-            await p.waitForTimeout(110);
-            const mid = await p.evaluate(() => ({
-                panel: document.querySelector('#sideNav .mn-panel').getBoundingClientRect().width,
-                navW: document.getElementById('sideNav').getBoundingClientRect().width,
-                slide: document.querySelector('.controls').getAnimations().some(a => a.effect && a.effect.getKeyframes().some(k => /translateX/.test(k.transform || ''))),
-                textOpacity: +getComputedStyle(document.querySelector('#sideNav .mn-group.active .mn-text')).opacity,
+            // 느린 컴퓨터에서도 중간 순간을 놓치지 않게 — 화면 안에서 누르고, 프레임마다 재서 판이 줄어드는 중인 때를 고른다
+            const mid = await p.evaluate(() => new Promise(done => {
+                const panelEl = document.querySelector('#sideNav .mn-panel'), full = panelEl.getBoundingClientRect().width, t0 = performance.now();
+                let best = null;
+                const look = () => {
+                    const m = {
+                        panel: panelEl.getBoundingClientRect().width,
+                        navW: document.getElementById('sideNav').getBoundingClientRect().width,
+                        slide: document.querySelector('.controls').getAnimations().some(a => a.effect && a.effect.getKeyframes().some(k => /translateX/.test(k.transform || ''))),
+                        textOpacity: +getComputedStyle(document.querySelector('#sideNav .mn-group.active .mn-text')).opacity,
+                    };
+                    if (!best || (m.panel < full - 1 && m.panel > m.navW + 20 && m.textOpacity < 0.5 && !(best.panel < full - 1 && best.textOpacity < 0.5))) best = m;
+                    if (performance.now() - t0 < 400) requestAnimationFrame(look); else done(best);
+                };
+                document.getElementById('mnCollapseBtn').click();
+                requestAnimationFrame(look);
             }));
             assert.ok(mid.navW < 70, `${theme}: nav 자리는 끝 폭으로 한 번에 (${mid.navW})`);
             assert.ok(mid.panel > mid.navW + 20, `${theme}: 판은 아직 줄어드는 중 (${mid.panel})`);

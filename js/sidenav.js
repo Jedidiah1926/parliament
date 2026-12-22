@@ -373,6 +373,8 @@
         subTabRegions: ['권역', '권역 지도'], subTabNationSettings: ['날짜', '연호', '회기', '다음 회기', '지역구 이름 표시'], subTabPeople: ['사람', '인물', '후보', '지역구 후보'],
         subTabUnrecovered: ['미수복', '영토 통일'], subTabVassals: ['종속국', '합병', '해방'], subTabRanking: ['국가 순위', '냉전'], subTabBlocs: ['진영'],
         elecSubTabArticles: ['기사', '신문', '언론', '보도', '뉴스'],
+        elecSubTabOutlets: ['언론사', '방송사', '통신사', '폐간', '언론 자유', '검열', '언론 통제', '정치 성향'],
+        elecSubTabPolls: ['여론조사', '조사 기관', '표본', '오차범위', '후보 지지율'],
         elecSubTabApproval: ['국정 지지율', '대통령 지지율', '총리 지지율', '내각 지지율', '여론 추이', '허니문'],
         subTabDecisions: ['결정', '이벤트', '모드', '스크립트 모드', '창작마당', '모딩', 'mod'],
     };

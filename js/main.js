@@ -8609,6 +8609,7 @@
             if(elecLastResult && !elecLastResult.applied) pruneResult(elecLastResult);
             // 국민투표 입장 · 지방선거 당선자
             try { window.PopVote?.forgetParty?.(pid); } catch(e) { /* 지방선거 모듈 없음 */ }
+            try { window.HemiMedia?.forgetParty(pid); } catch(e) { /* 언론사 모듈 없음 */ }
             simulate(); refreshUI();
         }
 
@@ -8905,6 +8906,7 @@
             });
 
             // 정당 목록에서 합쳐진 정당 제거, 새 정당은 첫 번째로 합쳐진 정당 자리에
+            try { window.HemiMedia?.mergeParties([...srcIds], target.id); } catch(e) { /* 언론사 모듈 없음 */ }
             const firstIdx = parties.findIndex(p => srcIds.has(p.id));
             for(let i = parties.length - 1; i >= 0; i--) if(srcIds.has(parties[i].id)) parties.splice(i, 1);
             if(isNewParty) parties.splice(firstIdx < 0 ? parties.length : Math.min(firstIdx, parties.length), 0, target);

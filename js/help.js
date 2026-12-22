@@ -265,6 +265,15 @@
                         [i18n('sim.district.95'), i18n('sim.help.102')],
                     ],
                 },
+                {
+                    btn: 'elecSubTabOutlets', open: goElec('outlets'),
+                    desc: i18n('sim.help.outlets'),
+                    inner: [[i18n('sim.help.outletsCalc'), i18n('sim.help.outletsCalcText')]],
+                },
+                {
+                    btn: 'elecSubTabPolls', open: goElec('polls'),
+                    desc: i18n('sim.help.polls'),
+                },
             ],
         },
         cabinet: {
