@@ -106,7 +106,7 @@
         'presets/japan.en.js': 3487970,
         'presets/japan.js': 10430013,
         'presets/korea.js': 6553570,
-        'presets/korea2000.js': 1692872,
+        'presets/korea2000.js': 1722818,
         'presets/korea2024.js': 6720779,
         'presets/tutorial.en.js': 193542,
         'presets/tutorial.js': 193080,
