@@ -103,6 +103,7 @@ const boot = async (ctx, preset) => {
         // ---------- 6) 크레딧 ----------
         const h = await c3.newPage(); h.errors = []; h.on('pageerror', x => h.errors.push(x.message)); await h.goto(base + '/index.html'); await h.locator('#homeCreditsBtn').click();
         const t = await h.locator('.credits-modal').innerText(); for (const w of ['Pilcrow1926', '사세공', '스노든', 'ttorri', '첫 번째 기여자']) assert.ok(t.includes(w), w);
+        assert.equal(await h.locator('.credits-btns a').getAttribute('href'), 'https://forms.gle/RukfKjvj6YkCtdNZ6');
         const dl = h.waitForEvent('download'); await h.locator('[data-tpl="kr"]').click(); assert.equal((await dl).suggestedFilename(), 'hemicycle-lang-template-ko.json');
         await h.keyboard.press('Escape'); assert.equal(await h.locator('.credits-modal').count(), 0);
         await h.locator('#homeLangBtn').click(); await h.locator('.home-lang-more', { hasText: '참여' }).click(); assert.equal(await h.locator('#creditsJoin').isVisible(), true);

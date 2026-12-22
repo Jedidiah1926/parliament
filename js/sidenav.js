@@ -27,6 +27,8 @@
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
         ],
         items: [
+            // 미리보기는 개발자 모드에서만 보인다 (누르면 teaser73.html로)
+            ...(window.HemiDev && HemiDev.isOn() ? [{ main: 'setup', id: 'subTabPartypol', label: i18n('sim.pp.tab'), ver: '1.7.3', after: 'subTabParty' }] : []),
             { main: 'setup', id: 'subTabTimeline', label: i18n('sim.history.196'), ver: '1.6.5', after: 'subTabList' },
             { main: 'setup', id: 'subTabWikibox', label: i18n('sim.history.198'), ver: '1.6.5', after: 'subTabTimeline' },
             { main: 'law', id: 'subTabSiege', label: i18n('sim.siege.54'), ver: '1.6.4', after: 'subTabVote' },
@@ -45,7 +47,7 @@
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver) {
-        const page = {}[ver]; // 미리보기 화면이 있는 버전 → 번호 (지금은 없음)
+        const page = { '1.7.3': '73' }[ver]; // 미리보기 화면이 있는 버전 → 번호
         const msg = i18n('sim.sidenav.7', { label, ver });
         const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
         if (dev) {
