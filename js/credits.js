@@ -11,7 +11,7 @@
         { author: '델리델리델리만쥬', ko: '2024 대한민국 총선', en: '2024 South Korean legislative election' },
         { author: '사세공', ko: '2000 대한민국 총선', en: '2000 South Korean legislative election' },
     ];
-    const CHANNEL = 'https://www.youtube.com/@Hemicycles';
+    const FORM = 'https://forms.gle/RukfKjvj6YkCtdNZ6'; // 프리셋 · 지도 · 언어 팩 보내기 (구글 폼)
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const T = key => esc(i18n(key));
     let box = null, back = null;
@@ -62,7 +62,7 @@
                     <ol><li>${T('credits.step1')}</li><li>${T('credits.step2')}</li><li>${T('credits.step3')}</li><li>${T('credits.step4')}</li></ol>
                     <p class="credits-dim">${T('credits.terms')}</p>
                     <div class="credits-btns">${canTemplate ? `<button type="button" data-tpl="kr">${T('credits.tplKo')}</button><button type="button" data-tpl="en">${T('credits.tplEn')}</button>` : ''}
-                        <a href="${CHANNEL}" target="_blank" rel="noopener noreferrer">${T('credits.channel')}</a></div>
+                        <a href="${FORM}" target="_blank" rel="noopener noreferrer">${T('credits.form')}</a></div>
                 </section>
             </div></div>`;
         document.body.appendChild(box);
