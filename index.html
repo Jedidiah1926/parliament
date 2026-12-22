@@ -10,6 +10,7 @@
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 튜토리얼 · 프리셋 목록이 읽힐 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
+    <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
     <script src="js/savefile.js"></script>
     <script src="js/official.js"></script>
@@ -781,6 +782,11 @@
         if(location.hash==='#saves-continue')openSaveSelectModal('continue');
         if(location.hash==='#credits')HemiCredits.open();
     </script>
-    <script src="js/hemi-bg.js"></script>
+    <script>
+        // 반원 배경은 첫 화면이 뜬 다음에 — 먼저 그리면 메뉴가 그만큼 늦게 보인다
+        window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => {
+            const s = document.createElement('script'); s.src = 'js/hemi-bg.js'; document.body.appendChild(s);
+        }, 0)));
+    </script>
 </body>
 </html>

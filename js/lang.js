@@ -114,13 +114,13 @@
     function normalizeKeys(raw, trusted) {
         const out = {};
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-        const clean = trusted ? (s => s) : safeText;
+        if (trusted) return raw; // 기본 제공 팩은 tools/i18n-check.js가 미리 검사한다 — 페이지마다 6천 개를 다시 훑지 않게 그대로 쓴다
         for (const [k, v] of Object.entries(raw)) {
             if (!KEY_NAME.test(k)) continue;
-            if (typeof v === 'string') { out[k] = clean(v); continue; }
+            if (typeof v === 'string') { out[k] = safeText(v); continue; }
             if (v && typeof v === 'object' && !Array.isArray(v) && typeof v.other === 'string') {
                 const forms = {};
-                PLURAL_CATS.forEach(c => { if (typeof v[c] === 'string') forms[c] = clean(v[c]); });
+                PLURAL_CATS.forEach(c => { if (typeof v[c] === 'string') forms[c] = safeText(v[c]); });
                 out[k] = forms;
             }
         }

@@ -328,6 +328,8 @@
         ['mousedown', 'focusin', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {
             const sel = e.target && e.target.closest ? e.target.closest('select[data-member-picker]') : null;
             if(sel) fillMemberPicker(sel);
+            const cab = e.target.closest && e.target.closest('select[data-cab-link]');
+            if(cab) fillCabinetPicker(cab);
         }, { capture: true, passive: true }));
 
         function parseMemberPickerValue(val) {
@@ -4679,10 +4681,18 @@
             const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
             const esc = escapeHtmlText;
             const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" onclick="unlinkPostFromSeat('${esc(x.id)}')">×</button></span>`).join(' ')}</div>` : '';
+            return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
+        }
+        // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
+        function fillCabinetPicker(sel) {
+            const link = parseMemberPickerValue(sel.dataset.cabLink), esc = escapeHtmlText;
+            sel.removeAttribute('data-cab-link');
+            const posts = cabinetPostList();
+            const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
             const opts = posts.filter(x => !held.includes(x)).map(x => `<option value="${esc(x.id)}">${esc(x.label)}${postHolderName(x.post) ? (" " + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })) : (" " + i18n('sim.export.18'))}</option>`).join('')
                 + (govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
                 + `<option value="cm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('cabinetMember'))}</option>`;
-            return `<div class="seat-cab" ${attrs}>${heldHtml}<select onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option>${opts}</select></div>`;
+            sel.insertAdjacentHTML('beforeend', opts);
         }
 
         function closeSeatInfoCard() {
