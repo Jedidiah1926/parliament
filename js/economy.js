@@ -373,6 +373,8 @@
         itemDefs().forEach(d => { out[d.id] = Math.max(0, S2.spend[d.id] ?? d.s0); });
         return out;
     }
+    // 세계 › 경제권의 정책 · 투자 · 물류 (js/econ-zones.js) — 쓰지 않으면 null이고 계산은 그대로다
+    const zoneFx = () => { const Z = window.HemiEconZones; return Z && Z.active() ? Z.effects() : null; };
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
     function budgetOf(S2, nat, keys) {
         const taxes = effTaxes(S2), spend = effSpend(S2), defs = taxDefs();
@@ -386,6 +388,7 @@
         }
         const N = nationalFromDist(S2, keys);
         const mand = { interest: S2.nat.debt * S2.nat.yield / 100, pension: N.old * 25, unemp: nat.unemp * 0.15 };
+        const zf = zoneFx(); if (zf && zf.cost) mand.zones = zf.cost; // 경제권 정책 · 투자 · 물류
         return { rev, spend, mand, totalRev: sum(Object.values(rev)), totalSpend: sum(Object.values(spend)) + sum(Object.values(mand)) };
     }
     function recomputeBudget(S2) {
@@ -475,6 +478,7 @@
         const NN = nationalFromDist(S2, keys);
         const spend = effSpend(S2), G = sum(Object.values(spend));
         const b0 = budgetOf(S2, N, keys);
+        const zf = zoneFx(), zoneG = k => (zf ? (zf.all + (zf.by[k] || 0)) * dt : 0), zNat = zf ? zf.nat * dt : 0;
         // 1. 잠재성장
         const pot = 1.6 + assetEffect(S2, 'growth') + 0.8 * (sys - 0.5) - (N.conf < 25 ? 1 : 0);
         // 2. 수요 충격 (그 턴 GDP 수준 변화 %)
@@ -504,12 +508,12 @@
             const fs = (d.ind[0] * FX_SENS[0] + d.ind[1] * FX_SENS[1] + d.ind[2] * FX_SENS[2]) / 0.7;
             const fis = 1 + 0.1 * (3 - d.income);
             const local = r ? gauss(r) * 0.15 * Math.sqrt(dt) : 0;
-            const dln = pot * dt + fiscal * fis + monetary * rs + money + fx * fs + taxSide + noise + local + hyperDrag + evG;
+            const dln = pot * dt + fiscal * fis + monetary * rs + money + fx * fs + taxSide + noise + local + hyperDrag + evG + zoneG(k);
             dlnBy[k] = dln;
             d.gdp *= Math.exp(dln / 100);
             // 실업 — 오쿤의 법칙 + 자연실업률로 수렴 (농업보조는 농업 지역 일자리에 더 크게)
             const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-            d.unemp = clamp(d.unemp - 0.4 * (dln - pot * dt) + (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), 0.5, 60);
+            d.unemp = clamp(d.unemp - 0.4 * (dln - pot * dt - 0.8 * zoneG(k)) + (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), 0.5, 60);
         });
         const after = sum(keys.map(k => S2.dist[k].gdp));
         const dlnNat = Math.log(after / before) * 100;
@@ -524,7 +528,7 @@
         while (buf.length > 2 && buf[1].y <= yAgo + 1e-9) buf.shift();
         const [p0, p1] = buf, Lthen = p0.y >= yAgo - 1e-9 || p1.y === p0.y ? p0.L : p0.L + (p1.L - p0.L) * (yAgo - p0.y) / (p1.y - p0.y);
         N.growth = p0.y > yAgo + 1e-9 ? (Lnow - p0.L) / (S2.clock - p0.y) : Lnow - Lthen;
-        N.gap = clamp(N.gap * Math.exp(-1.2 * dt) + (dlnNat - pot * dt), -15, 15);
+        N.gap = clamp(N.gap * Math.exp(-1.2 * dt) + (dlnNat - pot * dt - 0.8 * zNat), -15, 15);
         // 성장 흐름 — 최근 약 3년 성장률의 지수 평균 (인플레이션 안전 범위 · 변동성의 기준)
         N.gTrend = Number.isFinite(N.gTrend) ? N.gTrend + (N.growth - N.gTrend) * (1 - Math.exp(-dt / 3)) : N.growth;
         const N2 = nationalFromDist(S2, keys);
@@ -537,7 +541,7 @@
         // 수요 견인(총수요) — 산출 갭(경기 과열)이 클수록 더 가파르게: 과열 쪽은 볼록 (총수요가 공급 능력을 넘으면 물가가 급히 오름)
         const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
         const pTax = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0))) + assetEffect(S2, 'infl');
-        let target = inflE + pGap + pMoney + pImport + pTax + ev.i;
+        let target = inflE + pGap + pMoney + pImport + pTax + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
         if (m > 40) target *= 1 + (m - 40) / 40;
         const k = 1 - Math.exp(-2.5 * dt);
         const inflPrev = N.infl;
@@ -593,7 +597,7 @@
                 if (s.moodLow) tax += dlt * s.moodLow * Math.max(0, (3.5 - d.income) / 2);
             });
             const Mstar = 55 - 1.5 * (d.unemp - 5) - 0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX) + 0.8 * clamp(gA, -10, 10)
-                + moodItems + moodWelfare * incW + assetMood + tax - (shutdown ? 5 : 0);
+                + moodItems + moodWelfare * incW + assetMood + tax + (zf ? zf.moodAll + (zf.mood[kk] || 0) : 0) - (shutdown ? 5 : 0);
             d.mood = clamp(d.mood + (clamp(Mstar, 0, 100) - d.mood) * (1 - Math.exp(-1.6 * dt)), 0, 100);
             d.income = clamp(d.income + (0.03 * (gA - 1.5) - 0.02 * Math.max(0, d.unemp - 7) + (welfareGap > 0 ? 0.01 * welfareGap : 0)) * dt, 1, 5);
         });
@@ -603,8 +607,8 @@
         S2.pkgUsed = 0;
         return {
             dec: {
-                g: { pot: pot + hyperDrag / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, event: evG / dt },
-                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, other: pTax + ev.i, adj: N.infl - target, prev: inflPrev },
+                g: { pot: pot + hyperDrag / dt + zNat / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, event: evG / dt },
+                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
             },
             bud: { rev: b.rev, spend: b.spend, mand: b.mand, disc, shutdown },
             realRate, m, dlnBy,
@@ -749,6 +753,7 @@
             const seed = hash(`${E.turn}:${E.nat.gdp.toFixed(3)}:${Date.now()}`);
             const rec = step(E, rng(seed));
             E.turn++;
+            window.HemiEconZones?.afterTurn(DT[E.unit] || 0.25);
             (E.sched || []).forEach(e => {
                 if (e.fired === E.turn && !e.told) { e.told = true; addEvent(evBad(e) ? 'crisis' : 'policy', `${evName(e)} — ${fxText(evFx(e), e.power ?? 1)}`); }
                 if (e.ended === E.turn && e.fired !== E.turn && !e.toldEnd) { e.toldEnd = true; addEvent('policy', i18n.ref('econ.turn.8', { evName: evName(e) })); }
@@ -1358,7 +1363,7 @@
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.153'))} <span class="econ-dim">${esc(i18n('econ.ui.154'))}</span></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.155'))}</span><b>${pct(b.mand.interest)} · ${money(b.mand.interest)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.156'))}</span><b>${pct(b.mand.pension)} · ${money(b.mand.pension)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.157'))}</span><b>${pct(b.mand.unemp)} · ${money(b.mand.unemp)}</b></div></div>
+                <div class="econ-kv"><span>${esc(i18n('econ.ui.157'))}</span><b>${pct(b.mand.unemp)} · ${money(b.mand.unemp)}</b></div>${b.mand.zones ? `<div class="econ-kv"><span>${esc(i18n('sim.ez.budget'))}</span><b>${pct(b.mand.zones, 2)} · ${money(b.mand.zones)}</b></div>` : ''}</div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.forecast.11'))} <span class="econ-dim">${esc(i18n('econ.ui.158'))}</span></div>
                 ${taxDefs().map(t => { const lk = lockOf('taxes.' + t.id); const v = V.taxes[t.id] ?? t.rate0; return `<div class="econ-slider">
                     <div class="econ-slider-h"><span>${esc(t.name)} <em class="econ-dim">${esc(i18n('econ.ui.159'))} ${pct(taxRevenue(t, v))} · ${money(taxRevenue(t, v))}</em></span><b data-out="taxes.${t.id}">${r2(v)}%</b></div>
@@ -1401,6 +1406,7 @@
         const P = sum(keys.map(k => E.dist[k].pop)) || 1, G = E.nat.gdp;
         box.innerHTML = `
             <div class="econ-intro">${esc(i18n('econ.ui.182'))}</div>
+            ${window.HemiEconZones?.summary() ? `<div class="econ-dim">${esc(window.HemiEconZones.summary())} <button type="button" class="econ-btn" onclick="switchMainTab('world');switchSubTab('world','econblocs')">${esc(i18n('sim.ez.goZones'))}</button></div>` : ''}
             <label class="econ-row">${esc(i18n('econ.ui.183'))} <select data-path="ui.mapBy">${Object.entries(MAP_BY).map(([k, v]) => `<option value="${k}" ${E.ui.mapBy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
             ${keys[0] === '__nation' ? `<div class="econ-dim">${esc(i18n('econ.ui.184'))}</div>` : ''}
             <div class="econ-dlist">${keys.map(k => { const d = E.dist[k], pc = d.gdp / G / (d.pop / P) * 100; return `<details class="econ-dist" data-key="${esc(k)}">
@@ -2106,6 +2112,7 @@
         itemDefs().forEach(d => { const g = d.group || i18n('econ.ui.117'); groups[g] = (groups[g] || 0) + (b.spend[d.id] || 0); });
         const spend = Object.entries(groups).map(([g, v]) => ({ label: groupLabel(g), value: v * G }));
         spend.push({ label: i18n('econ.disp.69'), value: b.mand.interest * G }, { label: i18n('econ.disp.70'), value: (b.mand.pension + b.mand.unemp) * G });
+        if (b.mand.zones) spend.push({ label: i18n('sim.ez.budget'), value: b.mand.zones * G });
         spend.forEach((s, i) => { s.color = SLOT(i); });
         const tnames = Object.fromEntries(taxDefs().map(t => [t.id, t.name]));
         let rev = Object.entries(b.rev).map(([id, v]) => ({ label: tnames[id] || (id === '_tribute' ? i18n('econ.ui.162') : i18n('econ.disp.71')), value: v * G })).sort((a, b2) => b2.value - a.value);
@@ -2238,7 +2245,7 @@
         if (surplus > 0) col2.push({ id: 'g_res', label: i18n('econ.disp.125'), value: surplus, color: 'var(--good)' });
         const col3 = [];
         gEntries.forEach(([g, ds], i) => ds.forEach(d => { const v = (b.spend[d.id] || 0) * G; if (v > 0) col3.push({ id: 'i_' + d.id, label: d.name, value: v, color: SLOT(i), g: 'g_' + g }); }));
-        [['interest', i18n('econ.disp.69')], ['pension', i18n('econ.disp.126')], ['unemp', i18n('econ.disp.127')]].forEach(([k, l]) => { const v = (b.mand[k] || 0) * G; if (v > 0) col3.push({ id: 'm_' + k, label: l, value: v, color: SLOT(gEntries.length), g: 'g_mand' }); });
+        [['interest', i18n('econ.disp.69')], ['pension', i18n('econ.disp.126')], ['unemp', i18n('econ.disp.127')], ['zones', i18n('sim.ez.budget')]].forEach(([k, l]) => { const v = (b.mand[k] || 0) * G; if (v > 0) col3.push({ id: 'm_' + k, label: l, value: v, color: SLOT(gEntries.length), g: 'g_mand' }); });
         const links = col0.map(n => ({ from: n.id, to: 'treasury', value: n.value, color: n.color }))
             .concat(col2.map(n => ({ from: 'treasury', to: n.id, value: n.value, color: n.color })))
             .concat(col3.map(n => ({ from: n.g, to: n.id, value: n.value, color: n.color })));
@@ -2546,7 +2553,7 @@
     };
 
     window.HemiEconomy = {
-        get state() { return E; }, ensureInit, runTurns, nextTurn, step, forecast, sensitivity, predictVotes, submitBudget, checkBudgetBill, fillPredicted,
+        get state() { return E; }, get ready() { return inited && E.hist.length > 0; }, ensureInit, districts: distList, recompute: () => { if (inited) recomputeBudget(E); }, amount: v => `${amountText(v)} ${curText()}`.trim(), unit: unitText, runTurns, nextTurn, step, forecast, sensitivity, predictVotes, submitBudget, checkBudgetBill, fillPredicted,
         newEconomy: id => { newEconomy(id); inited = true; refreshAll(); }, usePackage, ratingOf: () => ratingOf(E), statusOf, signals: () => signals(E), budget: () => budgetOf(E, E.nat, distList()),
         setValue, showDisp, toggleFull, refresh: refreshAll,
     };
