@@ -87,7 +87,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         if (!overlay) return;
         const en = isEn();
         grid.innerHTML = maps.map((m, i) => `<button type="button" class="hemi-mp-card" data-i="${i}">
-            <svg class="hemi-mp-thumb" viewBox="${esc(m.viewBox)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${m.districts.map(d => `<path d="${d.d}"/>`).join('')}</svg>
+            <svg class="hemi-mp-thumb" viewBox="${esc(m.viewBox)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${m.districts.map(d => `<path d="${d.d}"${Object.entries(d.attrs || {}).map(([k, v]) => ` ${k}="${esc(v)}"`).join('')}/>`).join('')}</svg>
             <span class="hemi-mp-name">${esc(en ? m.name.en : m.name.ko)}</span>
             <span class="hemi-mp-desc">${esc(en ? m.desc.en : m.desc.ko)} · ${m.count}${en ? '' : i18n('sim.mappresets.5')}</span>${m.author ? `
             <span class="hemi-mp-author">${esc(t(i18n('sim.mappresets.6')))}: ${esc(m.author)}</span>` : ''}</button>`).join('');
@@ -98,7 +98,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
     function choose(map) {
         const apply = () => {
             const en = isEn();
-            const shapes = map.districts.map(d => ({ key: d.key, tag: 'path', attrs: { d: d.d } }));
+            const shapes = map.districts.map(d => ({ key: d.key, tag: 'path', attrs: { d: d.d, ...(d.attrs || {}) } })); // attrs: 도형의 위치 · 확대(transform) 등
             const labels = Object.fromEntries(map.districts.map(d => [d.key, { name: en ? d.en : d.ko, abbr: d.abbr }]));
             close();
             if (typeof window.districtApplyMapData !== 'function') return;

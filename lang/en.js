@@ -68,6 +68,8 @@ window.HemiLangPacks.en = {
   "presets.korea.credit.b4": "Politician roster (People tab) and district candidates",
   "presets.korea.credit.b5": "Military leadership",
   "presets.korea.credit.b6": "Party support and undecided voters by district",
+  "presets.korea.credit.b7": "Constitution and Minister of Planning and Budget",
+  "presets.korea.credit.b8": "National party support, list threshold and committee seats by party",
   "presets.korea.date": "October 31, 2026",
   "presets.korea.title": "Republic of Korea 2026",
   "presets.korea2024.date": "April 10, 2024",

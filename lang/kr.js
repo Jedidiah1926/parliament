@@ -58,6 +58,8 @@ window.HemiLangPacks.kr = {
   "presets.korea.credit.b4": "정치인 명단 (인물 탭)과 지역구 후보",
   "presets.korea.credit.b5": "군부 지휘부",
   "presets.korea.credit.b6": "지역구별 정당 지지율 · 무당층",
+  "presets.korea.credit.b7": "대한민국 헌법 · 기획예산처장관",
+  "presets.korea.credit.b8": "전국 지지율 · 비례 봉쇄조항 · 상임위원회별 정당 배분",
   "presets.korea.date": "2026년 10월 31일",
   "presets.korea.title": "대한민국 2026",
   "presets.korea2024.date": "2024년 4월 10일",
