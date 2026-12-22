@@ -228,13 +228,21 @@
             return out;
         }
         const postHolderName = post => { const r = post.linkedSeat ? resolveLinkedSeat(post.linkedSeat) : null; return r ? r.name : post.name; };
+        // 의원 연결 정보 → "의원에서 불러오기"와 같은 글자 (parseMemberPickerValue로 되돌림)
+        const seatLinkValue = l => l.type === 'district' ? `district:${l.chamber}:${l.key}` : l.type === 'list' ? `list:${l.chamber}:${l.partyId}:${l.memberId}` : `independent:${l.memberId}`;
+        // 의원 · 비례 탭 카드의 내각 칸 — 임명하거나 끊으면 보이는 카드의 이 칸만 고친다 (다른 의원이 맡던 자리를 넘겨받을 수 있어 모두)
+        function memberCabinetHtml(link) { return linkCabinetHtml(link, `data-seat-link="${escapeHtmlText(seatLinkValue(link)).replace(/"/g, '&quot;')}"`, `appointLinkToPost(parseMemberPickerValue(this.closest('.seat-cab').dataset.seatLink),this.value)`); }
+        function refreshMemberCabinetChips() {
+            document.querySelectorAll('.seat-cab[data-seat-link]').forEach(el => { el.outerHTML = memberCabinetHtml(parseMemberPickerValue(el.dataset.seatLink)); });
+        }
         function rerenderCabinetEditors() {
+            refreshMemberCabinetChips();
             [renderPresidentSection, renderChairSection, renderPmSection, renderDeputyPmsList, renderCabinetMembersList].forEach(fn => { try { fn(); } catch(e) { /* 그 자리 화면 없음 */ } });
             renderCabinetDisplay();
         }
         // 좌석 정보 카드의 "내각에 임명" — 그 자리를 이 의원과 연결 (같은 의원이 다른 자리에 있어도 그대로 둠)
-        function appointSeatToPost(ch, i, postId) {
-            const link = seatLinkFromSeat(ch, i);
+        function appointSeatToPost(ch, i, postId) { appointLinkToPost(seatLinkFromSeat(ch, i), postId); }
+        function appointLinkToPost(link, postId) {
             if(!link || !postId) return;
             let post = null;
             if(postId === 'dpm:new') { addDeputyPm(); post = deputyPms[deputyPms.length - 1]; }
@@ -4663,7 +4671,9 @@
 
         // 좌석 정보 카드 아래 — 이 의원이 맡은 내각 자리 (끊기 ×) · "내각에 임명" 고르기
         function seatCabinetHtml(chamber, hit) {
-            const link = seatLinkFromSeat(chamber, hit);
+            return linkCabinetHtml(seatLinkFromSeat(chamber, hit), '', `appointSeatToPost('${chamber}',${hit},this.value)`);
+        }
+        function linkCabinetHtml(link, attrs, appointCall) {
             if(!link || !resolveLinkedSeat(link)) return '';
             const posts = cabinetPostList();
             const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
@@ -4672,7 +4682,7 @@
             const opts = posts.filter(x => !held.includes(x)).map(x => `<option value="${esc(x.id)}">${esc(x.label)}${postHolderName(x.post) ? (" " + i18n('sim.export.17', { post: esc(postHolderName(x.post)) })) : (" " + i18n('sim.export.18'))}</option>`).join('')
                 + (govType !== 'collective' ? `<option value="dpm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('deputyPm'))}</option>` : '')
                 + `<option value="cm:new">${escapeHtmlText(i18n('sim.export.19'))} ${esc(effRoleLabel('cabinetMember'))}</option>`;
-            return `<div class="seat-cab">${heldHtml}<select onchange="appointSeatToPost('${chamber}',${hit},this.value)"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option>${opts}</select></div>`;
+            return `<div class="seat-cab" ${attrs}>${heldHtml}<select onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option>${opts}</select></div>`;
         }
 
         function closeSeatInfoCard() {
@@ -10137,7 +10147,7 @@
                             }
                         </div>`;
                     const topLabelHtml = `<div style="color:#888;font-size:0.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${key}">${name}${member.vacant?` <span style="color:#cc3333;">${escapeHtmlText(i18n('sim.member.5'))}</span>`:''}</div>`;
-                    div.innerHTML = buildIndependentCardBody(ind, { seatNo, topLabelHtml, disabled: member.vacant, extraHtml: vacantHtml });
+                    div.innerHTML = buildIndependentCardBody(ind, { seatNo, topLabelHtml, disabled: member.vacant, extraHtml: memberCabinetHtml({ type:'district', chamber: ch, key }) + vacantHtml });
                 } else {
                     div.className = 'card-item dyn-row';
                     div.style.cssText = `display:flex;gap:10px;align-items:stretch;border-left-color:${member.vacant?'#663333':(party?.color||'#666')};margin-bottom:8px;${member.vacant?'opacity:0.6;':''}`;
@@ -10168,6 +10178,7 @@
                             </select>`:''}
                             ${(member.photo && !member.vacant)?`<button onclick="removeDistrictMemberPhoto('${ch}','${key}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
                             ${(!member.vacant && !isPartyLeaderMatch(member.partyId, member.name, member.photo))?`<button onclick="designatePartyLeaderFromDistrictSeat('${ch}','${key}')" style="background:transparent;border:1px solid #443300;color:#c9a227;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.indep.9'))}</button>`:''}
+                            ${memberCabinetHtml({ type:'district', chamber: ch, key })}
                             <div style="display:flex;gap:6px;">
                                 ${member.vacant
                                     ? `<button onclick="fillVacantSeat('${ch}','${key}')" style="flex:1;background:transparent;border:1px solid #00cc66;color:#00cc66;font-family:inherit;font-size:0.8rem;padding:5px;cursor:pointer;">${escapeHtmlText(i18n('sim.member.3'))}</button>`
@@ -10266,22 +10277,28 @@
             const oldParty = parties.find(p=>String(p.id)===String(oldPartyId));
             const newParty = parties.find(p=>String(p.id)===String(newPartyId));
             if(!newParty || String(newParty.id)===String(oldPartyId)) return;
+            // 이 의원이 맡은 내각 자리 — 옮긴 뒤 새 자리로 다시 잇는다 (정당이 바뀌면 연결 정보가 달라져 끊어졌다)
+            const heldPosts = cabinetPostList().map(x => x.post).filter(o => sameSeatLink(o.linkedSeat, { type:'list', chamber: ch, partyId: oldPartyId, memberId }));
+            heldPosts.forEach(o => { o.linkedSeat = null; });
             arr.splice(idx, 1);
             const seatKey = seatKeyFor(ch);
             if(oldParty) oldParty[seatKey] = Math.max(0, (oldParty[seatKey]||0) - 1);
             newParty[seatKey] = (newParty[seatKey]||0) + 1;
             simulate();
             refreshUI();
-            if(movedName || movedPhoto) {
+            if(movedName || movedPhoto || heldPosts.length) {
+                let newLink = null;
                 if(newParty.ideologyId === IND_IDEOLOGY_ID) {
                     const freeInd = independents.find(x=>x.chamber===ch && !x.districtKey && !x.name && !x.photo);
-                    if(freeInd) { if(movedName) freeInd.name = movedName; if(movedPhoto) freeInd.photo = movedPhoto; }
+                    if(freeInd) { if(movedName) freeInd.name = movedName; if(movedPhoto) freeInd.photo = movedPhoto; newLink = { type:'independent', memberId: freeInd.id }; }
                 } else {
                     const newArr = listMembers[ch]?.[newParty.id] || [];
                     const target = [...newArr].reverse().find(x => !x.name && !x.photo);
-                    if(target) { if(movedName) target.name = movedName; if(movedPhoto) target.photo = movedPhoto; }
+                    if(target) { if(movedName) target.name = movedName; if(movedPhoto) target.photo = movedPhoto; newLink = { type:'list', chamber: ch, partyId: newParty.id, memberId: target.id }; }
                 }
+                if(newLink) heldPosts.forEach(o => { o.linkedSeat = { ...newLink }; });
                 renderListMemberList();
+                if(heldPosts.length) rerenderCabinetEditors();
             }
         }
 
@@ -10367,7 +10384,7 @@
                     div.className = 'card-item dyn-row drag-card-indmember';
                     div.dataset.indId = ind.id;
                     div.style.cssText = 'display:flex;gap:10px;align-items:stretch;border-left-color:#999;margin-bottom:8px;';
-                    div.innerHTML = `<span class="drag-handle" style="align-self:center;">⋮⋮</span>` + buildIndependentCardBody(ind, { seatNo: e.seatNo });
+                    div.innerHTML = `<span class="drag-handle" style="align-self:center;">⋮⋮</span>` + buildIndependentCardBody(ind, { seatNo: e.seatNo, extraHtml: memberCabinetHtml({ type:'independent', memberId: ind.id }) });
                     startIndependentDragReorder(div.querySelector('.drag-handle'), 'listMemberList', '.drag-card-indmember', ch, renderListMemberList);
                 } else {
                     const m = e.member;
@@ -10397,6 +10414,7 @@
                                 <option value="">${escapeHtmlText(i18n('sim.member.7'))}</option>
                                 ${party.factions.map(f=>`<option value="${f.id}" ${m.factionId===f.id?'selected':''}>${f.name}</option>`).join('')}
                             </select>`:''}
+                            ${memberCabinetHtml({ type:'list', chamber: ch, partyId: e.partyId, memberId: m.id })}
                             ${m.photo?`<button onclick="removeListMemberPhoto('${ch}','${e.partyId}','${m.id}')" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
                             ${!isPartyLeaderMatch(e.partyId, m.name, m.photo)?`<button onclick="designatePartyLeaderFromListSeat('${ch}','${e.partyId}','${m.id}')" style="background:transparent;border:1px solid #443300;color:#c9a227;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.indep.9'))}</button>`:''}
                         </div>

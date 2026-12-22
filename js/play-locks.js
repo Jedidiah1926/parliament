@@ -39,7 +39,7 @@
             fns: ['setGovType', 'setVetoHolder', 'setEmergencyHolder', 'toggleEmergencyActive', 'setRuling', 'setNoRuling', 'addCoalition', 'removeCoalition', 'updateCoalition', 'moveCoalition', 'toggleCoalitionMember',
                 'toggleCoalitionExternalSupport', 'updateCoalitionColorText', 'updateCoalitionColorPicker', 'updateIndCoalitionMembership', 'updatePresidentField', 'updatePmField', 'updatePmNomineeField', 'updateChairField',
                 'addCabinetMember', 'removeCabinetMember', 'updateCabinetMember', 'updateCabinetRoleLabel', 'addDeputyPm', 'removeDeputyPm', 'updateDeputyPm', 'linkPresidentToMember', 'linkPmToMember', 'linkPmNomineeToMember',
-                'linkChairToMember', 'linkCabinetMemberToSeat', 'linkDeputyPmToSeat', 'unlinkPresident', 'unlinkPm', 'unlinkPmNominee', 'unlinkChair', 'unlinkCabinetMember', 'unlinkDeputyPm', 'appointSeatToPost',
+                'linkChairToMember', 'linkCabinetMemberToSeat', 'linkDeputyPmToSeat', 'unlinkPresident', 'unlinkPm', 'unlinkPmNominee', 'unlinkChair', 'unlinkCabinetMember', 'unlinkDeputyPm', 'appointSeatToPost', 'appointLinkToPost',
                 'unlinkPostFromSeat', 'setSplitDissolutionHolders', 'setConstructiveNoConfidence', 'setDissolutionScope', 'setMartialLawSuspendParliament', 'lockPmMajority', 'unlockPmMajority'],
         },
         opinion: {
