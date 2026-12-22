@@ -184,35 +184,37 @@
         return scriptLoads[src];
     }
 
-    // 웹(http)에서는 받은 양을 세며 받아서 실행한다. 앱(file://)이나 안 되는 환경이면 보통 <script>로
-    async function loadScriptWithProgress(src, onProgress) {
+    // 웹(http)에서는 받은 양을 세며 받아, 데이터 부분(JSON)만 바로 읽는다 — <script>로 실행하고 복사하는 것보다 빠르다.
+    // 앱(file://)이나 안 되는 환경 · 형식이 다르면 null → 보통 <script>로
+    async function fetchData(src, dataId, onProgress) {
         const total = SCRIPT_BYTES[src] || 0;
-        if (!onProgress || !total || scriptLoads[src] || !/^https?:$/.test(location.protocol)) return loadScriptOnce(src);
-        let url = null;
+        if (!onProgress || !total || scriptLoads[src] || !/^https?:$/.test(location.protocol)) return null;
         try {
             const res = await fetch(src);
             if (!res.ok || !res.body) throw new Error('fetch ' + res.status);
-            const reader = res.body.getReader(), parts = [];
-            let loaded = 0;
+            const reader = res.body.getReader(), dec = new TextDecoder();
+            let loaded = 0, text = '';
             onProgress({ loaded, total });
             for (;;) {
                 const { done, value } = await reader.read();
                 if (done) break;
-                parts.push(value); loaded += value.length;
+                text += dec.decode(value, { stream: true }); loaded += value.length;
                 onProgress({ loaded: Math.min(loaded, total), total });
             }
-            url = URL.createObjectURL(new Blob(parts, { type: 'text/javascript' }));
-            await loadScriptOnce(url);
-            scriptLoads[src] = Promise.resolve();
-        } catch (e) { await loadScriptOnce(src); }
-        finally { if (url) { delete scriptLoads[url]; URL.revokeObjectURL(url); } }
+            text += dec.decode();
+            const mark = `window.HEMI_PRESET_DATA['${dataId}'] = `, i = text.indexOf(mark); // tools/make-preset.js가 만드는 꼴
+            return i < 0 ? null : JSON.parse(text.slice(i + mark.length, text.lastIndexOf(';')));
+        } catch (e) { return null; }
     }
 
     // 파일 하나 읽기 — src: { script, id } | { key }
     async function readSource(src, dataId, onProgress) {
         if (src.script) {
-            await loadScriptWithProgress(src.script, onProgress);
-            return window.HEMI_PRESET_DATA && window.HEMI_PRESET_DATA[dataId];
+            const data = await fetchData(src.script, dataId, onProgress);
+            if (data) return data;
+            await loadScriptOnce(src.script);
+            const kept = window.HEMI_PRESET_DATA && window.HEMI_PRESET_DATA[dataId];
+            return kept && JSON.parse(JSON.stringify(kept)); // 원본을 건드리지 않게 복사
         }
         if (src.key || src.modKey) {
             if (!window.hemicycleDesktop || !window.hemicycleDesktop.loadModPreset) throw new Error('mod presets need the desktop app');
@@ -234,10 +236,9 @@
         }
         if (!state) state = await readSource(preset, preset.id, onProgress);
         if (!state) throw new Error('preset data missing');
-        const copy = JSON.parse(JSON.stringify(state));
         // 데이터 언어 표시 — 언어 파일이면 그 언어, 기본 파일이면 파일에 적힌 언어(없으면 한국어). 화면 번역으로 데이터를 바꾸지 않게
-        copy.meta = { ...(copy.meta || {}), dataLang: lang || (copy.meta && copy.meta.dataLang) || 'kr' };
-        return copy;
+        state.meta = { ...(state.meta || {}), dataLang: lang || (state.meta && state.meta.dataLang) || 'kr' };
+        return state;
     }
 
     // 이 프리셋 파일의 크기 (모르면 0) — 화면 준비 시간 어림

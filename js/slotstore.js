@@ -355,6 +355,17 @@
         try { ls.setItem(key, value); } finally { hint = null; }
         return 'ok';
     }
+    // 세이브 하나를 목록 끝에 더해 저장 (상태는 JSON 글자로). true · null(이 방식으로 못 함) — 저장 공간이 모자라면 오류를 던진다
+    function addSlot(key, meta, stateJson) {
+        key = String(key);
+        const t = tableFor(key);
+        if (!t || typeof stateJson !== 'string') return null;
+        const rows = [...t.rows, { meta: { ...meta }, json: stateJson }];
+        const value = '[' + rows.map(r => (r.plain != null ? r.plain : joinSlot(r.meta, 'state', r.json))).join(',') + ']';
+        hint = { key, value, rows, row: null }; // row가 없으면 js/desktopsaves.js는 목록 전체를 폴더와 맞춘다 (새 파일)
+        try { ls.setItem(key, value); } finally { hint = null; }
+        return true;
+    }
     // 지금 쓰는 중인 목록이 updateSlot의 "세이브 하나 바꾸기"면 그 세이브의 { meta, json } — js/desktopsaves.js가 그 파일 하나만 쓰게
     const updating = (key, value) => (hint && hint.key === key && hint.value === value ? hint.row : null);
     // 저장하기 전에 미리 압축해 두기 (브라우저 내장 압축 — 화면이 멈추지 않음). 바로 뒤 updateSlot이 이 압축본을 그대로 쓴다
@@ -424,6 +435,6 @@
     window.HemiSlotStore = {
         // 저장소에 실제로 쓰인 글자 수 (압축 뒤)
         storedLength: key => { try { const r = origGet.call(ls, key); return r ? r.length : 0; } catch (e) { return 0; } },
-        unzipText, zipText, inflate, deflateSync, metas, updateSlot, updating, prepack,
+        unzipText, zipText, inflate, deflateSync, metas, addSlot, updateSlot, updating, prepack,
     };
 })();
