@@ -316,10 +316,16 @@ ipcMain.on('saves:write-slot', (event, ns, meta, state) => {
     try { event.returnValue = saves.writeSlot(String(ns || ''), String(meta || ''), String(state || '')); }
     catch (e) { console.error('saves write-slot failed:', e); event.returnValue = { ok: false, fallback: true, code: saves.codeOf(e), error: String(e && e.message || e) }; }
 });
+// 같은 일을 논블로킹으로 (v1.7.2) — 압축 · 쓰기를 뒤에서 해서 저장하는 동안 창이 멈추지 않는다. 앱을 끌 때는 아래 before-quit가 끝나기를 기다린다
+ipcMain.handle('saves:write-slot-async', async (event, ns, meta, state) => {
+    try { return await saves.writeSlotAsync(String(ns || ''), String(meta || ''), String(state || '')); }
+    catch (e) { console.error('saves write-slot (async) failed:', e); return { ok: false, fallback: true, code: saves.codeOf(e), error: String(e && e.message || e) }; }
+});
 ipcMain.on('saves:dir-sync', event => { event.returnValue = saves.getDir(); });
 const savesInfo = () => ({ dir: saves.getDir(), isDefault: saves.isDefault(), defaultDir: saves.defaultDir() });
 // 저장 위치를 바꾸면 세이브를 새 폴더로 옮기고, 열린 화면을 다시 불러와 새 폴더를 읽게 한다
-function switchSaveDir(dir) {
+async function switchSaveDir(dir) {
+    await saves.idle(); // 뒤에서 쓰던 세이브가 예전 폴더에 다 써진 뒤에 옮긴다
     let r;
     try { r = saves.moveTo(dir); }
     catch (e) { console.error('saves move failed:', e); return { ...savesInfo(), ok: false, code: 'moveFailed', cause: saves.codeOf(e), error: String(e && e.message || e) }; }
@@ -375,11 +381,20 @@ app.whenReady().then(() => {
         // 설치하려고 다시 시작하기 전에 열린 화면마다 지금 세이브를 저장하고, "저장하지 않은 변경" 확인 창이 끄기를 막지 않게 한다
         beforeInstall: () => Promise.all(BrowserWindow.getAllWindows().map(w => w.isDestroyed() ? null : w.webContents.executeJavaScript(
             "try { if (typeof saveActiveNow === 'function') saveActiveNow(true); } catch (e) {} try { suppressAutosaveOnUnload = true; } catch (e) {} true;", true
-        ).catch(() => null))),
+        ).catch(() => null))).then(() => saves.idle()), // 뒤에서 쓰는 세이브까지 다 쓴 뒤에
     });
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+});
+
+// 끄기 전에 뒤에서 쓰던 세이브(saves:write-slot-async)를 마저 쓴다 — 창을 닫자마자 앱이 꺼져도 마지막 저장이 남게
+let quitAfterSaves = false;
+app.on('before-quit', e => {
+    if (quitAfterSaves || !saves.pendingCount()) return;
+    e.preventDefault();
+    quitAfterSaves = true;
+    saves.idle().finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {

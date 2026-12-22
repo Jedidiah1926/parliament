@@ -53,12 +53,49 @@ function fileJson(slot) {
     const { state, ...meta } = slot;
     return JSON.stringify({ ...(state && typeof state === 'object' ? state : {}), __hemiSlot: meta });
 }
+// 무손실. 작은 세이브는 가장 작게, 큰 세이브(대부분 사진 — 더 줄지 않음)는 빠르게: 6.7MB 세이브에서 9단계 450ms → 1단계 134ms, 파일은 3.6% 커짐 (v1.7.1 측정)
+const gzipLevel = json => ({ level: json.length > BIG_SAVE_CHARS ? 1 : 9 });
+// 파일마다 마지막으로 부탁받은 쓰기 번호 — 늦게 끝난 예전 쓰기(비동기)가 새 내용을 덮지 않게 한다
+let writeSeq = 0;
+const latestWrite = new Map();
 function writeAtomic(file, json) {
+    latestWrite.set(file, ++writeSeq);
+    pendingJson.delete(file);
     const tmp = file + '.tmp';
-    // 무손실. 작은 세이브는 가장 작게, 큰 세이브(대부분 사진 — 더 줄지 않음)는 빠르게: 6.7MB 세이브에서 9단계 450ms → 1단계 134ms, 파일은 3.6% 커짐 (v1.7.1 측정)
-    fs.writeFileSync(tmp, zlib.gzipSync(Buffer.from(json, 'utf8'), { level: json.length > BIG_SAVE_CHARS ? 1 : 9 }));
+    fs.writeFileSync(tmp, zlib.gzipSync(Buffer.from(json, 'utf8'), gzipLevel(json)));
     fs.renameSync(tmp, file);
 }
+// 논블로킹 쓰기 (v1.7.2) — 압축 · 파일 쓰기를 Node의 백그라운드 스레드에서 해서 메인 프로세스(모든 창)가 멈추지 않는다.
+// 끝나기 전에 같은 파일에 더 새 쓰기가 들어오면(동기든 비동기든) 이 쓰기는 버린다. 마지막 이름 바꾸기만 동기로 —
+// 확인과 바꾸기 사이에 다른 쓰기가 끼어들 수 없게.
+const gzipAsync = (buf, opts) => new Promise((res, rej) => zlib.gzip(buf, opts, (e, out) => (e ? rej(e) : res(out))));
+const pending = new Set();
+const pendingJson = new Map(); // 파일 → 아직 다 못 쓴 내용
+function writeAtomicAsync(file, json) {
+    const seq = ++writeSeq;
+    latestWrite.set(file, seq);
+    pendingJson.set(file, json);
+    const tmp = `${file}.${seq}.tmp`;
+    const job = (async () => {
+        const gz = await gzipAsync(Buffer.from(json, 'utf8'), gzipLevel(json));
+        if (latestWrite.get(file) !== seq) return false; // 그사이 더 새 쓰기가 들어옴
+        await fs.promises.writeFile(tmp, gz);
+        if (latestWrite.get(file) !== seq) { fs.promises.unlink(tmp).catch(() => {}); return false; }
+        fs.renameSync(tmp, file);
+        return true;
+    })();
+    const done = job.catch(e => { fs.promises.unlink(tmp).catch(() => {}); throw e; }).finally(() => { pending.delete(done); if (latestWrite.get(file) === seq) pendingJson.delete(file); });
+    pending.add(done);
+    return done;
+}
+// 뒤에서 쓰던 것을 그 자리에서 마저 쓴다 — 폴더를 읽거나(저장 직후 다른 화면으로 가면 예전 내용을 읽음) 파일을 지우고 이름을 바꾸기
+// (지운 세이브가 늦게 끝난 쓰기로 되살아남) 전에. 뒤의 쓰기는 번호가 밀려 버려진다
+function flushPending() {
+    for (const [file, json] of [...pendingJson]) writeAtomic(file, json);
+}
+// 끝나지 않은 비동기 쓰기를 모두 기다린다 — 앱을 끄기 전(electron/main.js before-quit)
+const idle = () => Promise.allSettled([...pending]);
+const pendingCount = () => pending.size;
 function readText(file) {
     const buf = fs.readFileSync(file);
     return buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8');
@@ -66,6 +103,7 @@ function readText(file) {
 
 // 폴더의 세이브 읽기 → { initialized, slots }
 function read(ns) {
+    flushPending();
     const dir = nsDir(ns);
     const c = new Map();
     cache.set(ns, c);
@@ -98,6 +136,7 @@ function read(ns) {
 
 // 페이지가 세이브 목록(JSON 글자)을 저장할 때 — 바뀐 세이브만 파일로 쓰고, 이름이 바뀌면 파일 이름도, 없어진 세이브는 휴지통으로
 function write(ns, text) {
+    flushPending();
     const slots = JSON.parse(text || '[]');
     if (!Array.isArray(slots)) throw failure('badList', 'not a save list');
     const dir = nsDir(ns);
@@ -147,6 +186,24 @@ function writeSlot(ns, metaJson, stateJson) {
     c.set(meta.id, { file: prev.file, sig: sha1(json), name: meta.name });
     return { ok: true, written: 1 };
 }
+// writeSlot의 논블로킹 판 — 확인은 그 자리에서, 압축 · 쓰기는 뒤에서. 쓰기가 실패하면 기억해 둔 내용(sig)을 지워
+// 다음 전체 쓰기(write)가 이 파일을 다시 쓰게 한다
+async function writeSlotAsync(ns, metaJson, stateJson) {
+    const meta = JSON.parse(metaJson);
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta) || !meta.id) return { ok: false, fallback: true };
+    if (typeof stateJson !== 'string' || stateJson.length < 3 || stateJson[0] !== '{' || stateJson[stateJson.length - 1] !== '}') return { ok: false, fallback: true };
+    if ('state' in meta || stateJson.includes('"__hemiSlot":')) return { ok: false, fallback: true };
+    const c = cache.get(ns), prev = c && c.get(meta.id);
+    if (!prev || prev.name !== meta.name || !prev.file.endsWith(SAVE_EXT)) return { ok: false, fallback: true };
+    const dir = nsDir(ns);
+    if (!fs.existsSync(path.join(dir, MARKER))) return { ok: false, fallback: true };
+    const json = `${stateJson.slice(0, -1)},"__hemiSlot":${JSON.stringify(meta)}}`;
+    const entry = { file: prev.file, sig: sha1(json), name: meta.name };
+    c.set(meta.id, entry);
+    try { await writeAtomicAsync(path.join(dir, prev.file), json); }
+    catch (e) { if (c.get(meta.id) === entry) c.set(meta.id, { ...entry, sig: '' }); throw e; }
+    return { ok: true, written: 1 };
+}
 
 // 저장 폴더를 쓸 수 있는지 (Program Files처럼 관리자 권한이 필요한 곳은 보통 안 됨)
 function writable(dir) {
@@ -159,6 +216,7 @@ function writable(dir) {
 }
 // 저장 폴더 바꾸기 — 지금 폴더의 세이브(본 게임 · 하위 폴더)를 새 폴더로 옮긴다 (이름이 겹치면 " (2)")
 function moveTo(next) {
+    flushPending();
     next = path.resolve(next);
     if (!writable(next)) return { ok: false, code: 'notWritable', error: 'folder is not writable: ' + next };
     const prev = base;
@@ -206,4 +264,4 @@ function codeOf(e) {
     return 'failed';
 }
 
-module.exports = { codeOf, init, read, write, writeSlot, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };
+module.exports = { codeOf, init, read, write, writeSlot, writeSlotAsync, idle, pendingCount, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };
