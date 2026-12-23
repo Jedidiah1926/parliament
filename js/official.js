@@ -182,14 +182,14 @@ window.HEMI_OFFICIAL = Object.freeze({
     css.textContent = `
         .hemi-off-overlay { position: fixed; inset: 0; z-index: 2147483000; background: rgba(8,10,14,.82) !important; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: system-ui, "Malgun Gothic", sans-serif; }
         .hemi-off-gate { background: rgba(8,10,14,.94) !important; }
-        .hemi-off-box { width: 100%; max-width: 480px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; gap: 10px; background: #14171d !important; color: #e8eaed !important; border: 1px solid #2f3540 !important; border-radius: 12px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.5); box-sizing: border-box; }
+        .hemi-off-box { width: 100%; max-width: 480px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; gap: 10px; background: #14171d !important; color: #e8eaed !important; border: 1px solid #2f3540 !important; border-radius: var(--m-radius-lg, 12px); padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.5); box-sizing: border-box; }
         .hemi-off-title { font-size: 18px; font-weight: 700; }
         .hemi-off-desc { font-size: 13.5px; line-height: 1.6; color: #c4c9d1 !important; }
         #hemiExportModal label, #hemiExportModal .hemi-off-name, #hemiExportModal .hemi-off-fmt span { color: #e8eaed !important; opacity: 1 !important; }
         .hemi-off-box input { accent-color: #3b82f6; }
         .hemi-off-dim { color: #8a93a0 !important; font-size: 12px; }
         .hemi-off-all { font-size: 13px; display: flex; align-items: center; gap: 6px; }
-        .hemi-off-list { overflow: auto; border: 1px solid #2a2f38 !important; border-radius: 8px; min-height: 60px; }
+        .hemi-off-list { overflow: auto; border: 1px solid #2a2f38 !important; border-radius: var(--m-radius-sm, 8px); min-height: 60px; }
         .hemi-off-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #22262e !important; font-size: 13.5px; cursor: pointer; }
         .hemi-off-item:last-child { border-bottom: 0 !important; }
         .hemi-off-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -197,7 +197,7 @@ window.HEMI_OFFICIAL = Object.freeze({
         .hemi-off-fmt label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
         .hemi-off-empty { font-size: 13px; color: #8a93a0 !important; padding: 12px 0; }
         .hemi-off-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
-        .hemi-off-btn { cursor: pointer; font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1px solid #3a414d !important; background: transparent !important; color: #e8eaed !important; text-decoration: none; display: inline-flex; align-items: center; }
+        .hemi-off-btn { cursor: pointer; font: inherit; font-size: 13px; padding: 8px 14px; border-radius: var(--m-radius-sm, 8px); border: 1px solid #3a414d !important; background: transparent !important; color: #e8eaed !important; text-decoration: none; display: inline-flex; align-items: center; }
         .hemi-off-btn.primary { background: #3b82f6 !important; border-color: #3b82f6 !important; color: #fff !important; }
         .hemi-off-btn.disabled { opacity: .55; cursor: default; }
         .hemi-off-btn:disabled { opacity: .6; cursor: default; }

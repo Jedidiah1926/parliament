@@ -766,7 +766,7 @@
         const frame = S.wiki.frame || '#2b3a67', ffg = fgFor(frame);
         const B = "'''";
         const { notes, mark, smallMark } = wikiNotes(d);
-        const chip = (bg, fg, txt) => `{{{#!wiki style="display:inline-block; background:${bg}; color:${fg}; padding:0 6px; border-radius:4px"\n${B}${txt}${B}}}}`;
+        const chip = (bg, fg, txt) => `{{{#!wiki style="display:inline-block; background:${bg}; color:${fg}; padding:0 6px; border-radius:var(--m-radius-sm, 4px)"\n${B}${txt}${B}}}}`;
         const badge = (arr, c) => {
             const light = fgFor(c) !== '#fff', ink = light ? '#333' : c;
             return arr.length < 2 ? chip('#fff', ink, i18n('sim.history.77', { arr: arr[0] })) : chip(light ? '#555' : c, '#fff', i18n('sim.history.77', { arr: arr[0] })) + chip('#fff', ink, i18n('sim.history.77', { arr: arr[1] }));
@@ -784,7 +784,7 @@
                     const sup = mark.get(p.id) ? `[* ${notes[mark.get(p.id) - 1]}]` : '';
                     // 로고가 있으면 위키에 "정당 이름 로고.png"로 올린 그림을 쓴다
                     const file = i18n('sim.history.97', { name: p.name });
-                    const logo = p.logoPhoto ? (p.logoBg === 'white' ? `{{{#!wiki style="display:inline-block; background:#fff; padding:4px 10px; border-radius:6px"\n${file}}}}[br]` : `${file}[br]`) : '';
+                    const logo = p.logoPhoto ? (p.logoBg === 'white' ? `{{{#!wiki style="display:inline-block; background:#fff; padding:4px 10px; border-radius:var(--m-radius-sm, 6px)"\n${file}}}}[br]` : `${file}[br]`) : '';
                     return `||<-${6 / row.length}><bgcolor=${c}> ${logo}{{{${fg} {{{+1 ${B}${p.name}${B}}}}}}}${sup}[br]${badge(d.seats(p), c)} `;
                 }).join('') + '||');
             });
@@ -1649,8 +1649,8 @@
         .hist-re-me { grid-area: del; justify-self: center; font-size: .9rem; color: var(--hist-acc); cursor: help; }
         .hist-re-meta { grid-area: meta; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
         .hist-re-meta select { min-width: 0; box-sizing: border-box; font-size: .8rem; }
-        html[data-theme-family="modern"] .hist-re-score { border-radius: 8px; overflow: hidden; }
-        html[data-theme-family="modern"] .hist-re-flag { border-radius: 6px; }
+        html[data-theme-family="modern"] .hist-re-score { border-radius: var(--m-radius-sm, 8px); overflow: hidden; }
+        html[data-theme-family="modern"] .hist-re-flag { border-radius: var(--m-radius-sm, 6px); }
         .hist-hist { display: block; }
         .hist-h-hit { cursor: pointer; }
         .hist-h-hit:hover { filter: brightness(1.15); }
@@ -1723,14 +1723,14 @@
         .nbx2 .nb-party.k1, .nbx2 .nb-party.k2 { min-height: 128px; }
         .nbx2 .nb-logo { max-height: 46px; max-width: 80%; display: block; }
         /* 흰 바탕 로고: 카드 폭을 정해 둬야 크기 정보가 없는 SVG(예: 녹색당)도 줄어들지 않는다 */
-        .nbx2 .nb-logo-card { display: block; width: 72%; background: #fff; border-radius: 6px; padding: 5px 10px; box-sizing: border-box; }
+        .nbx2 .nb-logo-card { display: block; width: 72%; background: #fff; border-radius: var(--m-radius-sm, 6px); padding: 5px 10px; box-sizing: border-box; }
         .nbx2 .nb-logo-card .nb-logo { width: 100%; height: 46px; max-width: none; max-height: none; object-fit: contain; }
         .nbx2 .nb-party.k1 .nb-logo-card .nb-logo, .nbx2 .nb-party.k2 .nb-logo-card .nb-logo { height: 58px; }
         .nbx2 .nb-party.k1 .nb-logo, .nbx2 .nb-party.k2 .nb-logo { max-height: 58px; }
         .nbx2 .nb-pname { font-weight: 800; font-size: 17px; line-height: 1.2; word-break: keep-all; }
         .nbx2 .nb-party.k1 .nb-pname, .nbx2 .nb-party.k2 .nb-pname { font-size: 20px; }
         .nbx2 sup { font-size: .6em; margin-left: 1px; }
-        .nbx2 .nb-seat { display: inline-block; background: #fff; border-radius: 5px; padding: 1px 7px; font-weight: 800; font-size: 15px; line-height: 1.45; white-space: nowrap; }
+        .nbx2 .nb-seat { display: inline-block; background: #fff; border-radius: var(--m-radius-sm, 5px); padding: 1px 7px; font-weight: 800; font-size: 15px; line-height: 1.45; white-space: nowrap; }
         .nbx2 .nb-seat.split { padding: 0; display: inline-flex; overflow: hidden; border: 1.5px solid #fff; background: #fff; }
         .nbx2 .nb-seat.split > span { padding: 1px 6px; }
         .nbx2 .nb-seat.split .a { color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); padding-right: 9px; }
@@ -1754,7 +1754,7 @@
         .nbx-out .nb-ocell + .nb-ocell { border-left: 1px solid #e3e3e3; }
         .nbx-out .nb-oempty { background: #f4f4f4; }
         .nbx-out .nb-ologo { max-height: 52px; max-width: 86%; display: block; object-fit: contain; }
-        .nbx-out .nb-ocard { display: block; width: 72%; border-radius: 6px; padding: 5px 8px; box-sizing: border-box; }
+        .nbx-out .nb-ocard { display: block; width: 72%; border-radius: var(--m-radius-sm, 6px); padding: 5px 8px; box-sizing: border-box; }
         .nbx-out .nb-ocard .nb-ologo { width: 100%; height: 44px; max-width: none; max-height: none; }
         .nbx-out .nb-oname { font-size: 17px; font-weight: 800; word-break: keep-all; }
         .nbx-out .nb-oabbr { font-size: 16px; font-weight: 800; }
@@ -1795,8 +1795,8 @@
         .hist-ichip { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; padding: 3px 4px 3px 9px; border: 1px solid var(--bloc); color: var(--hist-text); }
         .hist-ichip small { color: var(--hist-dim); }
         .hist-ichip button { cursor: pointer; border: none; background: transparent; color: var(--hist-dim); font-family: inherit; padding: 0 3px; }
-        html[data-theme-family="modern"] .hist-bloc { border-radius: 12px; }
-        html[data-theme-family="modern"] .hist-ichip { border-radius: 999px; }
+        html[data-theme-family="modern"] .hist-bloc { border-radius: var(--m-radius-lg, 12px); }
+        html[data-theme-family="modern"] .hist-ichip { border-radius: var(--m-radius-lg, 999px); }
         .hist-rk-edit { display: grid; grid-template-columns: 3em minmax(0, 1fr) minmax(0, 1fr) 3.8em; grid-template-areas: "flag name name del" "flag bloc ideo score"; gap: 5px 6px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--hist-line); }
         .hist-rk-edit > .hist-rk-e-flag { grid-area: flag; height: 100%; min-height: 30px; }
         .hist-rk-edit > .hist-rk-e-name { grid-area: name; }
@@ -1805,12 +1805,12 @@
         .hist-rk-edit > .hist-rk-e-score { grid-area: score; }
         .hist-rk-edit > .hist-x, .hist-rk-edit > .hist-x-ph { grid-area: del; justify-self: end; }
         .hist-rk-edit input, .hist-rk-edit select { min-width: 0; box-sizing: border-box; }
-        html[data-theme-family="modern"] .hist-btn, html[data-theme-family="modern"] .hist-x { border-radius: 8px; }
+        html[data-theme-family="modern"] .hist-btn, html[data-theme-family="modern"] .hist-x { border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .hist-btn.primary { background: var(--m-accent); color: var(--m-on-accent); border-color: var(--m-accent); }
-        html[data-theme-family="modern"] .hist-card, html[data-theme-family="modern"] .hist-fold, html[data-theme-family="modern"] .hist-rk, html[data-theme-family="modern"] .hist-empty { border-radius: 12px; }
-        html[data-theme-family="modern"] .hist-seg { border-radius: 999px; overflow: hidden; }
+        html[data-theme-family="modern"] .hist-card, html[data-theme-family="modern"] .hist-fold, html[data-theme-family="modern"] .hist-rk, html[data-theme-family="modern"] .hist-empty { border-radius: var(--m-radius-lg, 12px); }
+        html[data-theme-family="modern"] .hist-seg { border-radius: var(--m-radius-lg, 999px); overflow: hidden; }
         html[data-theme-family="modern"] .hist-seg button.on { color: var(--m-on-accent); }
-        html[data-theme-family="modern"] .hist-rk-name em { border-radius: 999px; }
+        html[data-theme-family="modern"] .hist-rk-name em { border-radius: var(--m-radius-lg, 999px); }
     `;
     document.head.appendChild(style);
     window.addEventListener('load', () => setTimeout(refresh, 0));

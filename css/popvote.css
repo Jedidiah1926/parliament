@@ -47,24 +47,24 @@
 
 html[data-theme-family="modern"] .pv-label { color: var(--m-text-3); font-size: 12px; font-weight: 600; }
 html[data-theme-family="modern"] .pv-dim { color: var(--m-text-3); }
-html[data-theme-family="modern"] .pv-note { background: var(--m-surface-2); border: none; border-radius: 10px; color: var(--m-text-2); font-size: 12px; }
-html[data-theme-family="modern"] .pv-run { background: var(--m-accent); color: var(--m-on-accent); box-shadow: none; border-radius: 12px; font-size: 15px; letter-spacing: 0; }
-html[data-theme-family="modern"] .pv-stance { background: var(--m-surface-2); border: none; border-radius: 9px; }
+html[data-theme-family="modern"] .pv-note { background: var(--m-surface-2); border: none; border-radius: var(--m-radius, 10px); color: var(--m-text-2); font-size: 12px; }
+html[data-theme-family="modern"] .pv-run { background: var(--m-accent); color: var(--m-on-accent); box-shadow: none; border-radius: var(--m-radius-lg, 12px); font-size: 15px; letter-spacing: 0; }
+html[data-theme-family="modern"] .pv-stance { background: var(--m-surface-2); border: none; border-radius: var(--m-radius, 9px); }
 html[data-theme-family="modern"] .pv-stance-name { color: var(--m-text); }
-html[data-theme-family="modern"] .pv-result { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; }
+html[data-theme-family="modern"] .pv-result { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 14px); }
 html[data-theme-family="modern"] .pv-result-title { color: var(--m-text); font-weight: 700; font-size: 15px; }
 html[data-theme-family="modern"] .pv-table th { color: var(--m-text-3); border-bottom-color: var(--m-border); font-size: 12px; }
 html[data-theme-family="modern"] .pv-table td { color: var(--m-text); border-bottom-color: var(--m-border); }
 html[data-theme-family="modern"] .pv-details summary { color: var(--m-text-2); }
-html[data-theme-family="modern"] .pv-view-toggle { border: none; background: var(--m-surface-2); border-radius: 9px; padding: 2px; }
-html[data-theme-family="modern"] .pv-view-toggle button { color: var(--m-text-2); border-radius: 7px; font-size: 12px; }
+html[data-theme-family="modern"] .pv-view-toggle { border: none; background: var(--m-surface-2); border-radius: var(--m-radius, 9px); padding: 2px; }
+html[data-theme-family="modern"] .pv-view-toggle button { color: var(--m-text-2); border-radius: var(--m-radius-sm, 7px); font-size: 12px; }
 html[data-theme-family="modern"] .pv-view-toggle button.active { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-sm); font-weight: 600; }
-html[data-theme-family="modern"] .pv-unit { background: var(--m-surface-2); color: var(--m-text); border-radius: 0 8px 8px 0; }
-html[data-theme-family="modern"] .pv-bar { background: var(--m-surface-3); border-radius: 7px; }
+html[data-theme-family="modern"] .pv-unit { background: var(--m-surface-2); color: var(--m-text); border-radius: 0 var(--m-radius-sm, 8px) var(--m-radius-sm, 8px) 0; }
+html[data-theme-family="modern"] .pv-bar { background: var(--m-surface-3); border-radius: var(--m-radius-sm, 7px); }
 html[data-theme-family="modern"] .pv-ref-nums { color: var(--m-text); }
 html[data-theme-family="modern"] .pv-records { border-top-color: var(--m-border); }
-html[data-theme-family="modern"] .pv-record-open { border: none; border-radius: 8px; background: var(--m-surface-2); color: var(--m-text); }
-html[data-theme-family="modern"] .pv-record-del { border: none; border-radius: 8px; background: transparent; color: var(--m-danger); }
+html[data-theme-family="modern"] .pv-record-open { border: none; border-radius: var(--m-radius-sm, 8px); background: var(--m-surface-2); color: var(--m-text); }
+html[data-theme-family="modern"] .pv-record-del { border: none; border-radius: var(--m-radius-sm, 8px); background: transparent; color: var(--m-danger); }
 
 /* 현직 단체장 */
 .pv-apply { width: 100%; margin: 8px 0 4px; padding: 9px; cursor: pointer; font-family: inherit; font-size: .9rem; background: var(--tno-neon); color: #000; border: none; }
@@ -87,13 +87,13 @@ html[data-theme-family="modern"] .pv-record-del { border: none; border-radius: 8
 .pv-holder-card-main { display: flex; flex-direction: column; min-width: 0; font-size: .85rem; color: #ccc; }
 .pv-holder-card-main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-html[data-theme-family="modern"] .pv-apply { background: var(--m-accent); color: var(--m-on-accent); border-radius: 10px; font-weight: 600; }
+html[data-theme-family="modern"] .pv-apply { background: var(--m-accent); color: var(--m-on-accent); border-radius: var(--m-radius, 10px); font-weight: 600; }
 html[data-theme-family="modern"] .pv-applied { color: var(--m-success); font-weight: 600; font-size: 13px; }
-html[data-theme-family="modern"] .pv-holders-map { border: none; border-radius: 10px; background: var(--m-surface-2); color: var(--m-text); font-weight: 600; }
-html[data-theme-family="modern"] .pv-holder, html[data-theme-family="modern"] .pv-holder-card { background: var(--m-surface-2); border-radius: 0 10px 10px 0; }
-html[data-theme-family="modern"] .pv-holder-photo { background: var(--m-surface-3); border: none; border-radius: 8px; }
+html[data-theme-family="modern"] .pv-holders-map { border: none; border-radius: var(--m-radius, 10px); background: var(--m-surface-2); color: var(--m-text); font-weight: 600; }
+html[data-theme-family="modern"] .pv-holder, html[data-theme-family="modern"] .pv-holder-card { background: var(--m-surface-2); border-radius: 0 var(--m-radius, 10px) var(--m-radius, 10px) 0; }
+html[data-theme-family="modern"] .pv-holder-photo { background: var(--m-surface-3); border: none; border-radius: var(--m-radius-sm, 8px); }
 html[data-theme-family="modern"] .pv-holder-unit, html[data-theme-family="modern"] .pv-holder-card-main { color: var(--m-text); }
-html[data-theme-family="modern"] .pv-count-chip { border: none; border-radius: 999px; background: var(--m-surface-2); color: var(--m-text); padding: 3px 10px; }
+html[data-theme-family="modern"] .pv-count-chip { border: none; border-radius: var(--m-radius-lg, 999px); background: var(--m-surface-2); color: var(--m-text); padding: 3px 10px; }
 
 /* 뽑는 자리 (권역 · 지역구) */
 .pv-offices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -133,15 +133,15 @@ html[data-theme-family="modern"] .pv-office { color: var(--m-text-2); font-size:
 html[data-theme-family="modern"] .pv-level-head { color: var(--m-text); font-weight: 700; font-size: 13px; }
 html[data-theme-family="modern"] .pv-holder-group, html[data-theme-family="modern"] .pv-hgroup { border-top-color: var(--m-border); }
 html[data-theme-family="modern"] .pv-holder-sub summary, html[data-theme-family="modern"] .pv-holder-nogroup { color: var(--m-text-3); }
-html[data-theme-family="modern"] .pv-hcard { background: var(--m-surface-2); border-radius: 0 10px 10px 0; }
+html[data-theme-family="modern"] .pv-hcard { background: var(--m-surface-2); border-radius: 0 var(--m-radius, 10px) var(--m-radius, 10px) 0; }
 html[data-theme-family="modern"] .pv-hcard-office, html[data-theme-family="modern"] .pv-hcard-party { color: var(--m-text-3); font-size: 12px; }
 html[data-theme-family="modern"] .pv-hcard-name { color: var(--m-text); font-weight: 600; font-size: 14px; }
 html[data-theme-family="modern"] .pv-hcard-name-input:hover { border-color: var(--m-border); }
-html[data-theme-family="modern"] .pv-hcard-name-input:focus { border-color: var(--m-accent, var(--m-border-strong)); background: var(--m-surface); border-radius: 6px; }
+html[data-theme-family="modern"] .pv-hcard-name-input:focus { border-color: var(--m-accent, var(--m-border-strong)); background: var(--m-surface); border-radius: var(--m-radius-sm, 6px); }
 html[data-theme-family="modern"] .pv-hcard-big .pv-hcard-name { color: var(--m-text); font-size: 17px; font-weight: 700; }
 /* 권역 · 지역구마다 따로 정하는 직책 칸 (비우면 기본 직책이 흐리게 보임) */
 .pv-holder-unit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pv-holder .pv-holder-office { width: 8em; flex: 0 0 auto; min-width: 0; font-family: inherit; font-size: .75rem; padding: 1px 5px; background: transparent; color: #bbb; border: 1px dashed #333; }
 .pv-holder .pv-holder-office:focus { border-style: solid; border-color: var(--tno-neon); outline: none; }
-html[data-theme-family="modern"] .pv-holder .pv-holder-office { width: 8em; padding: 2px 6px; font-size: 12px; color: var(--m-text-2); border: 1px dashed var(--m-border-strong); border-radius: 6px; }
+html[data-theme-family="modern"] .pv-holder .pv-holder-office { width: 8em; padding: 2px 6px; font-size: 12px; color: var(--m-text-2); border: 1px dashed var(--m-border-strong); border-radius: var(--m-radius-sm, 6px); }
 html[data-theme-family="modern"] .pv-holder .pv-holder-office:focus { border: 1px solid var(--m-accent); }

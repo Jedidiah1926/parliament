@@ -680,18 +680,18 @@
         .vassal-libs { margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
         .vassal-lib { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: .8rem; }
         .vassal-lib .vassal-dim { margin-right: auto; font-size: .72rem; }
-        html[data-theme-family="modern"] .vassal-summary { border: 1px dashed var(--m-border-strong); border-radius: 12px; background: var(--m-surface-2); color: var(--m-text); }
+        html[data-theme-family="modern"] .vassal-summary { border: 1px dashed var(--m-border-strong); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); color: var(--m-text); }
         html[data-theme-family="modern"] .vassal-dim { color: var(--m-text-3); }
         html[data-theme-family="modern"] .vassal-toggle { color: var(--m-text); font-weight: 600; }
-        html[data-theme-family="modern"] .vassal-card { border: 1px solid var(--m-border); border-radius: 10px; background: var(--m-surface); }
+        html[data-theme-family="modern"] .vassal-card { border: 1px solid var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface); }
         html[data-theme-family="modern"] .vassal-card.painting { border-color: var(--m-accent); box-shadow: none; }
         html[data-theme-family="modern"] .vassal-name { border-bottom-color: var(--m-border-strong); }
-        html[data-theme-family="modern"] .vassal-add-name, html[data-theme-family="modern"] .vassal-in { border: 1px solid var(--m-border-strong); border-radius: 6px; background: var(--m-surface); }
-        html[data-theme-family="modern"] .vassal-chip { border: 1px solid var(--m-border); border-radius: 999px; color: var(--m-text-2); background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .vassal-add-name, html[data-theme-family="modern"] .vassal-in { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 6px); background: var(--m-surface); }
+        html[data-theme-family="modern"] .vassal-chip { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 999px); color: var(--m-text-2); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .vassal-sel, html[data-theme-family="modern"] .vassal-parl, html[data-theme-family="modern"] .vassal-libs { border-top-color: var(--m-border); }
-        html[data-theme-family="modern"] .vassal-btn { border: 1px solid var(--m-border-strong); border-radius: 8px; color: var(--m-text-2); }
+        html[data-theme-family="modern"] .vassal-btn { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 8px); color: var(--m-text-2); }
         html[data-theme-family="modern"] .vassal-btn.active, html[data-theme-family="modern"] .vassal-btn.vassal-strong { background: var(--m-accent); color: var(--m-on-accent); border-color: var(--m-accent); }
-        html[data-theme-family="modern"] .vassal-select { background: var(--m-surface); border: 1px solid var(--m-border-strong); border-radius: 6px; }
+        html[data-theme-family="modern"] .vassal-select { background: var(--m-surface); border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 6px); }
     `;
     document.head.appendChild(style);
     window.addEventListener('load', () => setTimeout(refreshUI, 0));
@@ -868,10 +868,10 @@
         .la-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
         .la-del, .la-add { cursor: pointer; font-family: inherit; background: transparent; border: 1px solid #555; color: #ccc; padding: 4px 10px; font-size: .8rem; }
         .la-add { width: 100%; margin-top: 4px; }
-        html[data-theme-family="modern"] .la-box { border: 1px dashed var(--m-border-strong); border-radius: 12px; }
+        html[data-theme-family="modern"] .la-box { border: 1px dashed var(--m-border-strong); border-radius: var(--m-radius-lg, 12px); }
         html[data-theme-family="modern"] .la-head { color: var(--m-text); font-weight: 600; }
-        html[data-theme-family="modern"] .la-card { border: 1px solid var(--m-border); border-radius: 10px; background: var(--m-surface-2); }
-        html[data-theme-family="modern"] .la-del, html[data-theme-family="modern"] .la-add { border: 1px solid var(--m-border-strong); border-radius: 8px; color: var(--m-text); }
+        html[data-theme-family="modern"] .la-card { border: 1px solid var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .la-del, html[data-theme-family="modern"] .la-add { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 8px); color: var(--m-text); }
     `;
     document.head.appendChild(style);
 })();

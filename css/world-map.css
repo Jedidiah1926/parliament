@@ -31,7 +31,7 @@
 /* 경제권 (세계 › 경제권) — 지도 화면의 조작 모양을 그대로 쓴다 */
 .wm-lock {margin:8px 0;padding:8px 10px;border:1px solid var(--tno-gold);color:var(--tno-gold);font-size:.8rem;line-height:1.6;}
 .wm-lock[hidden] {display:none;}
-html[data-theme-family="modern"] .wm-lock {border-color:var(--m-border);color:var(--m-text);background:var(--m-surface-2);border-radius:7px;}
+html[data-theme-family="modern"] .wm-lock {border-color:var(--m-border);color:var(--m-text);background:var(--m-surface-2);border-radius:var(--m-radius-sm, 7px);}
 .wm-seg {display:inline-flex;gap:0;margin-left:10px;}
 .wm-seg .wm-btn {padding:3px 9px;font-size:.75rem;}
 .wm-seg .wm-btn + .wm-btn {border-left:0;}
@@ -52,17 +52,17 @@ html[data-theme-family="modern"] .wm-lock {border-color:var(--m-border);color:va
 .we-found {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;max-height:220px;overflow:auto;}
 #weLegend {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;}
 #weLegend small {color:#8a94a3;}
-html[data-theme-family="modern"] .we-edit {border-color:var(--m-border);border-radius:8px;background:var(--m-surface);}
+html[data-theme-family="modern"] .we-edit {border-color:var(--m-border);border-radius:var(--m-radius-sm, 8px);background:var(--m-surface);}
 html[data-theme-family="modern"] .we-stats b {color:var(--m-text-2,var(--m-text));font-weight:600;}
 html[data-theme-family="modern"] #weColor {border-color:var(--m-border);}
-html[data-theme-family="modern"] #weDesc {background:var(--m-surface);color:var(--m-text);border-color:var(--m-border);border-radius:7px;}
+html[data-theme-family="modern"] #weDesc {background:var(--m-surface);color:var(--m-text);border-color:var(--m-border);border-radius:var(--m-radius-sm, 7px);}
 html[data-theme-family="modern"] #weDesc:focus {border-color:var(--m-accent);}
 html[data-theme-family="modern"] .we-danger {color:#c0392b;border-color:#e3b3ad;}
 html[data-theme-family="modern"] .wm-controls {color:var(--m-text);}
 html[data-theme-family="modern"] .wm-controls h3,html[data-theme-family="modern"] .wm-controls h4 {color:var(--m-text);}
-html[data-theme-family="modern"] .wm-board {background:var(--m-surface-2);border-color:var(--m-border);border-radius:10px;}
-html[data-theme-family="modern"] .wm-region,html[data-theme-family="modern"] .wm-btn {background:var(--m-surface);border-color:var(--m-border);color:var(--m-text);border-radius:7px;}
+html[data-theme-family="modern"] .wm-board {background:var(--m-surface-2);border-color:var(--m-border);border-radius:var(--m-radius, 10px);}
+html[data-theme-family="modern"] .wm-region,html[data-theme-family="modern"] .wm-btn {background:var(--m-surface);border-color:var(--m-border);color:var(--m-text);border-radius:var(--m-radius-sm, 7px);}
 html[data-theme-family="modern"] .wm-btn[aria-pressed="true"],html[data-theme-family="modern"] .wm-country.on {border-color:var(--m-accent);}
-html[data-theme-family="modern"] .wm-country {color:var(--m-text);border-radius:6px;}
+html[data-theme-family="modern"] .wm-country {color:var(--m-text);border-radius:var(--m-radius-sm, 6px);}
 html[data-theme-family="modern"] .wm-dim {color:var(--m-text-3);}
 @media(max-width:600px){.wm-board{height:65vh;min-height:360px;}.wm-toolbar{gap:5px;}.wm-btn{padding:6px;font-size:.75rem;}}

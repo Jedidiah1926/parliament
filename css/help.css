@@ -43,14 +43,14 @@ html[data-theme-family="modern"] .help-intro { color: var(--m-text-3); font-size
 html[data-theme-family="modern"] .help-card {
     background: var(--m-surface-2);
     border: none;
-    border-radius: 12px;
+    border-radius: var(--m-radius-lg, 12px);
     padding: 12px 14px;
 }
 html[data-theme-family="modern"] .help-card-path { color: var(--m-text-4); font-size: 12px; font-weight: 600; }
 html[data-theme-family="modern"] .help-card-title { color: var(--m-text); font-size: 15px; font-weight: 700; text-shadow: none; }
 html[data-theme-family="modern"] .help-open {
     border: none;
-    border-radius: 8px;
+    border-radius: var(--m-radius-sm, 8px);
     background: var(--m-surface);
     color: var(--m-text-2);
     font-size: 12px;

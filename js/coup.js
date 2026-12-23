@@ -638,19 +638,19 @@
         .coup-btn { cursor: pointer; font-family: inherit; font-size: .85rem; padding: 6px 12px; background: transparent; border: 1px solid #555; color: #ccc; }
         .coup-btn:disabled { opacity: .4; cursor: default; }
         .coup-banner { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--tno-alert); color: var(--tno-alert); font-size: .9rem; background: rgba(60,0,0,.3); letter-spacing: 1px; }
-        html[data-theme-family="modern"] .coup-branches { border-color: var(--m-border); border-radius: 10px; }
-        html[data-theme-family="modern"] .coup-branch-tag { border-radius: 4px; }
+        html[data-theme-family="modern"] .coup-branches { border-color: var(--m-border); border-radius: var(--m-radius, 10px); }
+        html[data-theme-family="modern"] .coup-branch-tag { border-radius: var(--m-radius-sm, 4px); }
         html[data-theme-family="modern"] .coup-intro, html[data-theme-family="modern"] .coup-dim { color: var(--m-text-3); }
         html[data-theme-family="modern"] .coup-summary { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .coup-chance { border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .coup-chance { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .coup-chance-head { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .coup-bar { background: var(--m-border); border-radius: 4px; overflow: hidden; }
+        html[data-theme-family="modern"] .coup-bar { background: var(--m-border); border-radius: var(--m-radius-sm, 4px); overflow: hidden; }
         html[data-theme-family="modern"] .coup-factor { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .coup-go { border-radius: 12px; font-weight: 600; letter-spacing: 0; }
-        html[data-theme-family="modern"] .coup-result { border: 1px solid var(--m-border); border-left-width: 4px; border-radius: 10px; background: var(--m-surface); }
+        html[data-theme-family="modern"] .coup-go { border-radius: var(--m-radius-lg, 12px); font-weight: 600; letter-spacing: 0; }
+        html[data-theme-family="modern"] .coup-result { border: 1px solid var(--m-border); border-left-width: 4px; border-radius: var(--m-radius, 10px); background: var(--m-surface); }
         html[data-theme-family="modern"] .coup-result ul { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .coup-junta, html[data-theme-family="modern"] .coup-banner { border-radius: 12px; background: color-mix(in srgb, var(--tno-alert) 8%, var(--m-surface)); }
-        html[data-theme-family="modern"] .coup-btn, html[data-theme-family="modern"] .coup-x { border: 1px solid var(--m-border-strong); border-radius: 8px; color: var(--m-text); }
+        html[data-theme-family="modern"] .coup-junta, html[data-theme-family="modern"] .coup-banner { border-radius: var(--m-radius-lg, 12px); background: color-mix(in srgb, var(--tno-alert) 8%, var(--m-surface)); }
+        html[data-theme-family="modern"] .coup-btn, html[data-theme-family="modern"] .coup-x { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 8px); color: var(--m-text); }
         html[data-theme-family="modern"] .coup-log-row { color: var(--m-text-2); border-bottom-color: var(--m-border); }
     `;
     document.head.appendChild(style);

@@ -12,6 +12,8 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
  await page.locator('#homeMakerHub').click();await page.waitForSelector('.maker-empty');
  assert.equal(await page.locator('[data-new]').count(),3);assert.match(await page.locator('#makerStatus').innerText(),/0개/);
  console.log('PASS: home has separate save and maker hubs, with all three maker entry points');
+ // 자동 저장 스크립트가 늦게 켜져도(느린 컴퓨터) 그 전에 고치고 나간 지도가 저장된다
+ const late=async r=>{await new Promise(f=>setTimeout(f,900));await r.continue();};await context.route('**/js/map-projects.js*',late);
  await page.locator('[data-new="map"]').click();
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><g transform="translate(1 2)"><path id="a" d="M0 0H40V80H0ZM50 0H90V80H50Z" fill="red"/><path id="b" d="M100 0H190V80H100Z" fill="blue"/></g></svg>';
  await page.locator('#fileInput').setInputFiles({name:'test-map.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
@@ -20,6 +22,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
  await page.locator('#elementsList .item>input[type="text"]').first().fill('지역 갑');
  await page.locator('.mm-abbr').first().fill('갑');await page.locator('.mm-seats').first().fill('3');await page.locator('.mm-pop').first().fill('240000');
  await page.locator('#mapMakerBack').click();await page.waitForSelector('.maker-project[data-kind="map"]');
+ await context.unroute('**/js/map-projects.js*',late);
  assert.match(await page.locator('.maker-project').innerText(),/서울 지역구/);
  await page.locator('.maker-project [data-edit]').click();await page.waitForFunction(()=>document.querySelector('#mapSaveStatus')?.textContent.includes('불러옴'));
  assert.equal(await page.locator('#elementsList .item>input[type="text"]').first().inputValue(),'지역 갑');assert.equal(await page.locator('.mm-abbr').first().inputValue(),'갑');assert.equal(await page.locator('.mm-seats').first().inputValue(),'3');assert.equal(await page.locator('.mm-pop').first().inputValue(),'240000');

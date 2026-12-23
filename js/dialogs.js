@@ -37,7 +37,7 @@
 .hemi-tip[data-side="right"]::before { left: -6px; top: calc(var(--hemi-tip-ay, 50%) - 4px); border-top: none; border-right: none; }
 .hemi-tip[data-side="left"]::before { right: -5px; top: calc(var(--hemi-tip-ay, 50%) - 4px); border-bottom: none; border-left: none; }
 html[data-theme-family="modern"] .hemi-tip {
-    background: var(--m-text, #18181b); color: var(--m-surface, #fff); border: none; border-radius: 8px; padding: 6px 10px;
+    background: var(--m-text, #18181b); color: var(--m-surface, #fff); border: none; border-radius: var(--m-radius-sm, 8px); padding: 6px 10px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, .18); font-family: var(--m-font, inherit); font-weight: 500; font-size: 0.78rem;
 }
 html[data-theme-family="modern"] .hemi-tip-sub { color: inherit; opacity: .72; font-weight: 400; }
@@ -69,14 +69,14 @@ html[data-theme-family="modern"] .hemi-dialog-overlay { background: rgba(0, 0, 0
 html[data-theme-family="modern"] .hemi-dialog {
     --hemi-dlg-c: var(--m-accent, #18181b);
     background: var(--m-surface, #fff); color: var(--m-text, #18181b); border: 1px solid var(--m-border, #e4e4e7);
-    border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); font-family: var(--m-font, inherit); padding: 22px;
+    border-radius: var(--m-radius-lg, 16px); box-shadow: 0 20px 50px rgba(0, 0, 0, .25); font-family: var(--m-font, inherit); padding: 22px;
 }
 html[data-theme-family="modern"] .hemi-dialog.tone-warn { --hemi-dlg-c: var(--m-gold, #d97706); }
 html[data-theme-family="modern"] .hemi-dialog.tone-danger { --hemi-dlg-c: var(--m-danger, #dc2626); }
 html[data-theme-family="modern"] .hemi-dialog-title { color: var(--m-text, #18181b); font-weight: 700; letter-spacing: 0; }
 html[data-theme-family="modern"] .hemi-dialog-msg { color: var(--m-text-2, #52525b); }
 html[data-theme-family="modern"] .hemi-dialog-btn {
-    border: none; border-radius: 10px; font-weight: 600; background: var(--hemi-dlg-c); color: var(--m-surface, #fff);
+    border: none; border-radius: var(--m-radius, 10px); font-weight: 600; background: var(--hemi-dlg-c); color: var(--m-surface, #fff);
 }
 html[data-theme-family="modern"] .hemi-dialog-btn:hover, html[data-theme-family="modern"] .hemi-dialog-btn:focus-visible { filter: brightness(1.12); background: var(--hemi-dlg-c); }
 html[data-theme-family="modern"] .hemi-dialog-btn.cancel { background: var(--m-surface-2, #f4f4f5); color: var(--m-text, #18181b); }

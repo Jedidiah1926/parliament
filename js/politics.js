@@ -187,11 +187,11 @@
         html[data-theme-family="modern"] .jg-box { border-top-color: var(--m-border); }
         html[data-theme-family="modern"] .jg-head { color: var(--m-text); font-weight: 600; }
         html[data-theme-family="modern"] .jg-dim { color: var(--m-text-3); }
-        html[data-theme-family="modern"] .jg-card { border: 1px solid var(--m-border); border-left: 3px solid var(--m-border-strong); border-radius: 10px; background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .jg-card { border: 1px solid var(--m-border); border-left: 3px solid var(--m-border-strong); border-radius: var(--m-radius, 10px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .jg-card.jg-ok { border-left-color: #2e9e64; }
         html[data-theme-family="modern"] .jg-status, html[data-theme-family="modern"] .jg-line, html[data-theme-family="modern"] .jg-sum-title { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .jg-btn, html[data-theme-family="modern"] .jg-add { border: 1px solid var(--m-border-strong); border-radius: 8px; color: var(--m-text); }
-        html[data-theme-family="modern"] .jg-sum { border: 1px solid var(--m-border); border-radius: 10px; background: var(--m-surface); }
+        html[data-theme-family="modern"] .jg-btn, html[data-theme-family="modern"] .jg-add { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 8px); color: var(--m-text); }
+        html[data-theme-family="modern"] .jg-sum { border: 1px solid var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface); }
     `;
     document.head.appendChild(style);
     window.addEventListener('load', () => setTimeout(render, 0));
@@ -335,7 +335,7 @@
         .fr-dim { color: #888; font-size: .76rem; line-height: 1.55; margin-top: 3px; }
         .fr-list { margin-top: 6px; font-size: .8rem; color: #ccc; }
         .fr-row { display: flex; align-items: center; gap: 6px; font-size: .86rem; cursor: pointer; }
-        html[data-theme-family="modern"] .fr-box { border-color: var(--m-border-strong); border-radius: 10px; background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .fr-box { border-color: var(--m-border-strong); border-radius: var(--m-radius, 10px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .fr-dim { color: var(--m-text-3); }
         html[data-theme-family="modern"] .fr-list, html[data-theme-family="modern"] .fr-row { color: var(--m-text); }
     `;

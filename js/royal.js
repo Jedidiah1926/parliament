@@ -691,19 +691,19 @@
         .royal-log-row { display: flex; gap: 6px; padding: 3px 0; color: #aaa; border-bottom: 1px solid #1c1c1c; }
         .royal-banner { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--royal-c, #7a1f2b); border-left-width: 5px; color: #e0b030; font-size: .9rem; background: color-mix(in srgb, var(--royal-c, #7a1f2b) 18%, transparent); letter-spacing: 1px; }
         html[data-theme-family="modern"] .royal-intro, html[data-theme-family="modern"] .royal-dim { color: var(--m-text-3); }
-        html[data-theme-family="modern"] .royal-card, html[data-theme-family="modern"] .royal-dyn, html[data-theme-family="modern"] .royal-chance { border-color: var(--m-border); border-radius: 12px; background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .royal-card, html[data-theme-family="modern"] .royal-dyn, html[data-theme-family="modern"] .royal-chance { border-color: var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .royal-reign { border-color: var(--royal-c); }
         html[data-theme-family="modern"] .royal-dyn { border-left: 5px solid var(--royal-c); }
-        html[data-theme-family="modern"] .royal-cl { border-color: var(--m-border); background: var(--m-surface); border-radius: 8px; }
+        html[data-theme-family="modern"] .royal-cl { border-color: var(--m-border); background: var(--m-surface); border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .royal-head, html[data-theme-family="modern"] .royal-chance-head b, html[data-theme-family="modern"] .royal-rank { color: #b07d10; }
-        html[data-theme-family="modern"] .royal-bar { background: var(--m-border); border-radius: 4px; overflow: hidden; } html[data-theme-family="modern"] .royal-bar span { background: #c9971a; }
+        html[data-theme-family="modern"] .royal-bar { background: var(--m-border); border-radius: var(--m-radius-sm, 4px); overflow: hidden; } html[data-theme-family="modern"] .royal-bar span { background: #c9971a; }
         html[data-theme-family="modern"] .royal-factor, html[data-theme-family="modern"] .royal-chance-head { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .royal-go { border-color: #c9971a; color: #b07d10; border-radius: 12px; font-weight: 600; letter-spacing: 0; }
-        html[data-theme-family="modern"] .royal-btn, html[data-theme-family="modern"] .royal-add, html[data-theme-family="modern"] .royal-x { border-color: var(--m-border-strong); color: var(--m-text); border-radius: 8px; }
-        html[data-theme-family="modern"] .royal-chip { color: var(--m-text); border-radius: 6px; }
-        html[data-theme-family="modern"] .royal-result { border-color: var(--m-border); border-radius: 10px; background: var(--m-surface); } html[data-theme-family="modern"] .royal-result ul { color: var(--m-text-2); }
+        html[data-theme-family="modern"] .royal-go { border-color: #c9971a; color: #b07d10; border-radius: var(--m-radius-lg, 12px); font-weight: 600; letter-spacing: 0; }
+        html[data-theme-family="modern"] .royal-btn, html[data-theme-family="modern"] .royal-add, html[data-theme-family="modern"] .royal-x { border-color: var(--m-border-strong); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
+        html[data-theme-family="modern"] .royal-chip { color: var(--m-text); border-radius: var(--m-radius-sm, 6px); }
+        html[data-theme-family="modern"] .royal-result { border-color: var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface); } html[data-theme-family="modern"] .royal-result ul { color: var(--m-text-2); }
         html[data-theme-family="modern"] .royal-log-row { color: var(--m-text-2); border-bottom-color: var(--m-border); }
-        html[data-theme-family="modern"] .royal-banner { border-radius: 12px; color: #8a6200; background: color-mix(in srgb, var(--royal-c, #7a1f2b) 10%, var(--m-surface)); }
+        html[data-theme-family="modern"] .royal-banner { border-radius: var(--m-radius-lg, 12px); color: #8a6200; background: color-mix(in srgb, var(--royal-c, #7a1f2b) 10%, var(--m-surface)); }
     `;
     document.head.appendChild(style);
     window.addEventListener('load', () => setTimeout(refresh, 0));
