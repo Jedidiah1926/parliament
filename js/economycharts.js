@@ -68,7 +68,7 @@
     const ro = window.ResizeObserver ? new ResizeObserver(entries => entries.forEach(en => {
         const c = en.target; if (!c.__econdraw) return;
         const w = Math.round(en.contentRect.width);
-        if (w && Math.abs(w - (c.__econw || 0)) > 2) { c.__econw = w; clearTimeout(c.__econrt); c.__econrt = setTimeout(() => c.__econdraw(), 60); }
+        if (w && Math.abs(w - (c.__econw || 0)) > 2) { c.__econw = w; clearTimeout(c.__econrt); c.__econrt = setTimeout(() => c.__econdraw(), document.body.classList.contains('side-nav-moving') ? 180 : 60); }
     })) : null;
     function mount(container, draw) {
         container.__econdraw = draw;

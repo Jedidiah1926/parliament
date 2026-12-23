@@ -1,7 +1,7 @@
-// ===== 모드(창작마당) 불러오기 — 언어 팩 · 테마 · 프리셋 · 스크립트 모드 =====
+// ===== 모드(창작마당) 불러오기 — 언어 팩 · 테마 · 폰트 · 프리셋 · 스크립트 모드 =====
 // 모드 하나 = 폴더 하나 (Steam 창작마당 아이템 하나와 같은 구조):
 //   <폴더>/
-//     hemicycle-item.json   (선택) { "type": "language" | "theme" | "preset" | "preset-language" | "script", "file": "...", "title", "description", "tags", ... }
+//     hemicycle-item.json   (선택) { "type": "language" | "theme" | "font" | "preset" | "preset-language" | "script", "file": "...", "title", "description", "tags", ... }
 //     <내용 파일>            언어 팩(.json) · 테마(.json) · 프리셋(세이브 파일 .hemi 또는 .json)
 //     preview.png           (선택) 창작마당 미리보기 그림 — 올릴 때만 쓰임
 // hemicycle-item.json이 없으면 폴더 안 파일을 보고 알아서 판단한다:
@@ -9,6 +9,7 @@
 //   - "format": "hemicycle-theme@1"    → 테마
 //   - "format": "hemicycle-script@1"   → 스크립트 모드 (이벤트 · 결정 · 변수 — js/scriptmods.js, docs/MODDING.md)
 //   - .hemi 파일, 또는 세이브 형식(.json) → 프리셋 (제목은 폴더 이름)
+//   - 그런 파일은 없고 폰트 파일(.ttf · .otf · .woff · .woff2)만 있으면 → 폰트 (electron/fonts.js)
 //
 // 언어별 프리셋 파일 (1.6.0) — 프리셋은 언어마다 따로 만든 파일을 쓴다 (그 언어 파일이 없으면 기본 파일 그대로)
 //   - 프리셋 폴더에 usa.hemi(기본)와 usa.en.hemi(영어)처럼 "이름.언어코드.hemi"를 함께 두거나,
@@ -24,6 +25,7 @@ const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
+const fonts = require('./fonts');
 
 const ITEM_MANIFEST = 'hemicycle-item.json';
 const LANG_FORMAT = 'hemicycle-lang@2';
@@ -103,13 +105,13 @@ const presetFiles = new Map(); // key → 파일 경로
 
 // ---- 폴더 하나 읽기 → { languages, themes, presets } ----
 function readItemFolder(folder, source, itemId) {
-    const out = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [] };
+    const out = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [], fonts: [] };
     const base = { source, itemId: itemId || null, folder: path.basename(folder) };
     let manifest = null;
     try { manifest = readJson(path.join(folder, ITEM_MANIFEST)); } catch (e) { manifest = null; }
     manifest = manifest && typeof manifest === 'object' ? manifest : {};
     const type = manifest.type ? String(manifest.type) : '';
-    if (type && !['language', 'theme', 'preset', 'preset-language', 'script'].includes(type)) return out; // 모르는 종류(나중에 생길 다른 모드)
+    if (type && !['language', 'theme', 'font', 'preset', 'preset-language', 'script'].includes(type)) return out; // 모르는 종류(나중에 생길 다른 모드)
     // 다른 프리셋에 더하는 언어 파일
     const addPresetLang = (target, lang, f, title, description) => {
         const file = path.join(folder, String(f || ''));
@@ -119,6 +121,8 @@ function readItemFolder(folder, source, itemId) {
         presetFiles.set(key, file);
         out.presetLangs.push({ ...base, target: String(target), lang: String(lang), key, title: String(title || ''), description: String(description || '') });
     };
+    const addFont = () => { const f = fonts.readFontFolder(folder, base, manifest); if (f) out.fonts.push(f); };
+    if (type === 'font') { addFont(); return out; }
     if (type === 'preset-language') {
         addPresetLang(manifest.preset, manifest.lang, manifest.file, manifest.title, manifest.description);
         return out;
@@ -203,6 +207,7 @@ function readItemFolder(folder, source, itemId) {
         });
     }
     out.presets.forEach(p => { delete p.stem; });
+    if (!type && !Object.values(out).some(list => list.length)) addFont(); // 폰트 파일만 든 폴더
     return out;
 }
 
@@ -226,9 +231,9 @@ function listMods() {
     const folders = dirs.concat(steamItemFolders().map(({ itemId, folder }) => ({ source: 'workshop', itemId, folder })));
     const sig = folderSignature(folders);
     if (cache && cache.sig === sig) return cache.result;
-    const all = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [] };
+    const all = { languages: [], themes: [], presets: [], presetLangs: [], scripts: [], fonts: [] };
     presetFiles.clear();
-    const add = r => { all.languages.push(...r.languages); all.themes.push(...r.themes); all.presets.push(...r.presets); all.presetLangs.push(...(r.presetLangs || [])); all.scripts.push(...(r.scripts || [])); };
+    const add = r => { all.languages.push(...r.languages); all.themes.push(...r.themes); all.presets.push(...r.presets); all.presetLangs.push(...(r.presetLangs || [])); all.scripts.push(...(r.scripts || [])); all.fonts.push(...(r.fonts || [])); };
     folders.forEach(({ source, itemId, folder }) => add(readItemFolder(folder, source, itemId)));
     cache = { sig, result: all };
     return all;
@@ -242,4 +247,17 @@ function loadPreset(key) {
     return obj;
 }
 
-module.exports = { modsDir, listMods, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };
+// ---- 설정 › 폰트 ----
+const listFonts = () => listMods().fonts;
+function importFonts(files) {
+    const r = fonts.importFiles(files.map(String), modsDir(), ITEM_MANIFEST);
+    return { ...r, fonts: listFonts() };
+}
+// 직접 넣은 폰트의 폴더 (지우기용) — 창작마당 것이나 폰트가 아닌 모드는 돌려주지 않는다
+function fontFolder(id) {
+    const f = listFonts().find(x => x.id === String(id) && x.source === 'local');
+    const dir = f && path.join(modsDir(), f.folder);
+    return dir && inside(modsDir(), dir) && fs.existsSync(dir) ? dir : null;
+}
+
+module.exports = { listFonts, importFonts, fontFolder, modsDir, listMods, loadPreset, steam, ITEM_MANIFEST, LANG_FORMAT, LANG_FORMATS, THEME_FORMAT, SCRIPT_FORMAT };

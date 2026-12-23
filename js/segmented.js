@@ -6,8 +6,7 @@
   const GROUPS = [
     '.sub-tab-container-3',
     '.system-radio-group',
-    '.rd-version-nav',
-    '.settings-nav'
+    '.rd-version-nav'
   ].join(',');
 
   // 스타일은 여기서 직접 넣는다 — 스크립트만 새로 받고 CSS는 예전 캐시가 쓰이면
@@ -27,7 +26,6 @@ html[data-theme-family="modern"] .seg-anim > .seg-thumb {
     transition: transform .28s cubic-bezier(.3, .9, .3, 1), width .28s cubic-bezier(.3, .9, .3, 1), height .28s cubic-bezier(.3, .9, .3, 1), opacity .15s ease;
     will-change: transform;
 }
-html[data-theme-family="modern"] .settings-nav.seg-anim > .seg-thumb { box-shadow: var(--m-shadow-sm), inset 0 0 0 1px var(--m-border); }
 html[data-theme-family="modern"] .seg-anim > .seg-thumb.seg-thumb-instant { transition: none; }
 html[data-theme-family="modern"] .seg-anim > :not(.seg-thumb) {
     position: relative;

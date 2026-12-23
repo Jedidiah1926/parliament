@@ -46,8 +46,31 @@
         dirty = true; status(i18n('map.projects.6')); clearTimeout(timer);
         timer = setTimeout(() => { saveNow().catch(() => {}); }, 600);
     }
+    // ===== 되돌리기 — 나누기 · 합치기 · 지우기 · 새로 열기 앞의 지도를 통째로 기억한다 =====
+    const undo = [], redo = [], MAX_UNDO = 30;
+    const syncUndo = () => { $('btnUndo').disabled = !undo.length; $('btnRedo').disabled = !redo.length; };
+    function step(from, to) {
+        const now = snapshot();
+        if (!from.length || $('traceBar').getAttribute('aria-busy') === 'true') return;
+        const cur = view && view.svg.isConnected ? { ...view.cur } : null, base = view && { ...view.base };
+        if (now) to.push(now);
+        apply(from.pop(), $('mapProjectTitle').value);
+        if (cur && ['x', 'y', 'w', 'h'].every(k => view.base[k] === base[k])) { view.cur = cur; applyView(); } // 같은 지도면 보던 자리 그대로
+        syncUndo(); changed();
+    }
+    window.addEventListener('mapmakerbefore', () => { const now = snapshot(); if (!now) return; undo.push(now); if (undo.length > MAX_UNDO) undo.shift(); redo.length = 0; syncUndo(); });
+    $('btnUndo').onclick = () => step(undo, redo); $('btnRedo').onclick = () => step(redo, undo);
+    document.addEventListener('keydown', e => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest('input:not([type="checkbox"]),textarea,select')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'y') { e.preventDefault(); if (k === 'y' || e.shiftKey) step(redo, undo); else step(undo, redo); }
+        if (k === 's') { e.preventDefault(); saveNow().catch(() => {}); }
+    });
     function restore(item) {
-        const data = item.data;
+        apply(item.data, item.title);
+        projectId = item.id; status(i18n('map.projects.9'));
+    }
+    function apply(data, title) {
         if (!data || data.format !== 'hemicycle-map-project@1' || typeof data.svg !== 'string' || !Array.isArray(data.shapes)) throw Error(i18n('map.projects.7'));
         loadSvgText(data.svg);
         if (!shapes.length || shapes.length !== data.shapes.length) throw Error(i18n('map.projects.8'));
@@ -56,13 +79,12 @@
         });
         loadedPreset = data.loadedPreset || null;
         $('exportName').value = data.exportName || 'map';
-        $('mapProjectTitle').value = item.title || i18n('map.projects.2');
-        fileNameDisplay.textContent = data.sourceName || item.title;
+        $('mapProjectTitle').value = title || i18n('map.projects.2');
+        fileNameDisplay.textContent = data.sourceName || title;
         $('toggleInfo').checked = data.showInfo !== false; document.body.classList.toggle('mm-noinfo', data.showInfo === false);
         $('wrapSvg').checked = data.wrapSvg !== false; $('toggleIds').checked = data.useIds !== false;
         renderList(); attachHoverHandlers();
         shapes.forEach((s, i) => setSelected(s, !!data.shapes[i].selected));
-        projectId = item.id; status(i18n('map.projects.9'));
     }
     $('btnSaveProject').onclick = () => { saveNow().catch(() => {}); };
     $('mapMakerBack').addEventListener('click', async e => {
@@ -73,7 +95,7 @@
     });
     document.addEventListener('input', changed); document.addEventListener('change', changed);
     window.addEventListener('mapmakerchange', changed);
-    window.addEventListener('mapmakerreset', () => { clearTimeout(timer); timer = 0; projectId = null; dirty = false; $('mapProjectTitle').value = i18n('map.projects.11'); status(i18n('map.projects.12')); });
+    window.addEventListener('mapmakerreset', () => { clearTimeout(timer); timer = 0; projectId = null; dirty = false; undo.length = redo.length = 0; syncUndo(); $('mapProjectTitle').value = i18n('map.projects.11'); status(i18n('map.projects.12')); });
     window.addEventListener('beforeunload', e => { if (dirty) { saveNow().catch(() => {}); e.preventDefault(); e.returnValue = ''; } });
     (async () => {
         try {

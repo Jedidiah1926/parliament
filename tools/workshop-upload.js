@@ -1,4 +1,4 @@
-// Steam 창작마당에 모드(언어 팩 · 테마 · 프리셋 · 스크립트 모드) 올리기 (Steam 출시 후에 쓰는 도구 — 미리 준비해 둔 것)
+// Steam 창작마당에 모드(언어 팩 · 테마 · 폰트 · 프리셋 · 스크립트 모드) 올리기 (Steam 출시 후에 쓰는 도구 — 미리 준비해 둔 것)
 //
 // 준비:
 //   1) electron/steam.json의 steamAppId(본편 5767270)를 쓴다 — 다른 앱(데모 등)이면 appId 또는 HEMICYCLE_STEAM_APP_ID 환경 변수
@@ -19,7 +19,8 @@ const LANG_FORMATS = ['dno-lang-pack@1', 'hemicycle-lang@2']; // 언어 팩 (@2:
 const THEME_FORMAT = 'hemicycle-theme@1';
 const SCRIPT_FORMAT = 'hemicycle-script@1';
 const ITEM_MANIFEST = 'hemicycle-item.json';
-const TYPE_TAG = { language: 'Language', theme: 'Theme', preset: 'Preset', 'preset-language': 'Preset', script: 'Script' };
+const FONT_FILE_RE = /\.(ttf|otf|woff2?)$/i;
+const TYPE_TAG = { language: 'Language', theme: 'Theme', font: 'Font', preset: 'Preset', 'preset-language': 'Preset', script: 'Script' };
 
 function fail(msg) { console.error('✖ ' + msg); process.exit(1); }
 
@@ -57,7 +58,8 @@ for (const f of files) {
     const t = obj && LANG_FORMATS.includes(obj.format) ? 'language' : obj && obj.format === THEME_FORMAT ? 'theme' : obj && obj.format === SCRIPT_FORMAT ? 'script' : isSave(obj) ? 'preset' : '';
     if (t && (!type || type === t || (type === 'preset-language' && t === 'preset'))) { type = type || t; content = obj; break; }
 }
-if (!content) fail('폴더에 올릴 내용이 없습니다 (언어 팩 · 테마 · 스크립트 모드 · 프리셋 세이브 파일).');
+if (!content && (!type || type === 'font') && fs.readdirSync(folder).some(f => FONT_FILE_RE.test(f))) { type = 'font'; content = {}; } // 폰트 파일만 든 폴더 (electron/fonts.js)
+if (!content) fail('폴더에 올릴 내용이 없습니다 (언어 팩 · 테마 · 폰트 · 스크립트 모드 · 프리셋 세이브 파일).');
 
 let defTitle, defDesc;
 if (type === 'language') {
@@ -68,6 +70,10 @@ if (type === 'language') {
     if (!content.id || !content.name) fail('테마의 id · name을 채우세요.');
     defTitle = `${content.name} — Hemicycle theme`;
     defDesc = `${content.name} theme for Hemicycle.${content.author ? ` By ${content.author}.` : ''}`;
+} else if (type === 'font') {
+    defTitle = `${path.basename(folder).replace(/^font-/, '')} — Hemicycle font`;
+    defDesc = `Font for Hemicycle.${manifest.author ? ` By ${manifest.author}.` : ''}`;
+    console.log('! 폰트는 다시 배포해도 되는 라이선스(예: SIL OFL)인지 확인하고, 라이선스 파일이 있으면 폴더에 함께 넣어 주세요.');
 } else if (type === 'script') {
     if (!content.id || !content.name) fail('스크립트 모드의 id · name을 채우세요.');
     defTitle = `${content.name} — Hemicycle mod`;

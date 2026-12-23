@@ -10,7 +10,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
  await p.evaluate(()=>{closeDatePanel();HemiTimeMode.set('turn');});
  await p.evaluate(()=>{const s=getAppState();delete s.campaign;s.config.nationDateYear='2026';s.config.nationDateMonth='1';s.config.nationDateDay='31';setAppState(s);createNamedSlotFromCurrentState('실시간 시험');});
  assert.equal(await p.evaluate(()=>HemiWorldTime.state),null);
- await p.evaluate(()=>openSettingsPanel());const frame=p.frameLocator('#settingsPanelLayer iframe');await frame.locator('[data-section="etc"].settings-nav-item').click();
+ await p.evaluate(()=>openSettingsPanel());const frame=p.frameLocator('#settingsPanelLayer iframe');await frame.locator('.mn-item[data-section="play"]').click();
  assert.equal(await frame.locator('#timeModeRealtimeBtn').isDisabled(),false);await frame.locator('#timeModeRealtimeBtn').click();
  await p.waitForFunction(()=>!!HemiWorldTime.state);assert.equal(await frame.locator('#timeModeRealtimeBtn').getAttribute('aria-pressed'),'true');assert.equal(await p.evaluate(()=>HemiWorldTime.state.paused),true);
  await p.locator('.settings-frame-close').click();await p.clock.install();await p.clock.pauseAt(new Date());

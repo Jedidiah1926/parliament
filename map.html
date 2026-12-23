@@ -19,250 +19,107 @@
 <script src="js/maker-store.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="fonts/neodgm/style.css">
-<style>
-  :root {
-    --tno-bg: #101218;
-    --tno-panel: #1a1d26;
-    --tno-neon: #00ffff;
-    --tno-neon-dim: color-mix(in srgb, var(--tno-neon) 30%, transparent);
-    --tno-text: #e0e0e0;
-    --tno-border: #4a5a6a;
-    --tno-gold: #ffd700;
-  }
-  * { box-sizing: border-box; }
-  /* 네온: 둥근모는 굵은 글꼴이 없어 브라우저가 가짜 굵게를 만들면 글자가 뭉개진다 — 다른 네온 화면처럼 보통 굵기로 */
-  html:not([data-theme-family="modern"]) body, html:not([data-theme-family="modern"]) body * { font-weight: normal; font-synthesis: none; }
-  body {
-    font-family: 'NeoDunggeunmo', 'VT323', monospace;
-    background: var(--tno-bg);
-    color: var(--tno-text);
-  }
-  /* CRT 스캔라인 + 색수차 느낌 오버레이 — 다른 페이지(main.html 등)와 동일한 효과 */
-  body::after {
-    content: " ";
-    display: block;
-    position: fixed;
-    top: 0; left: 0; bottom: 0; right: 0;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-    z-index: 999;
-    background-size: 100% 2px, 3px 100%;
-    pointer-events: none;
-  }
-
-  /* ── 앱 레이아웃: 화면 높이에 맞추고 페이지는 스크롤하지 않음 (목록만 안에서 스크롤) ── */
-  html, body { height: 100%; }
-  body { margin: 0; overflow: hidden; }
-  .mm-app { height: 100vh; display: flex; flex-direction: column; }
-  .mm-appbar { flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--tno-border); background: var(--tno-panel); }
-  .mm-titles { flex: 1; min-width: 0; }
-  .mm-titles .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  h1 { font-size:20px; margin:0 0 2px; color: var(--tno-neon); text-shadow: 0 0 6px var(--tno-neon-dim); letter-spacing: 1px; }
-  .mm-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .mm-back { text-decoration: none; flex-shrink: 0; }
-  .mm-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 20px; }
-  .panel {
-    background: var(--tno-panel);
-    border: 2px solid var(--tno-border);
-    padding:12px;
-    box-shadow: 0 0 15px color-mix(in srgb, var(--tno-neon) 8%, transparent);
-    min-height: 0;
-  }
-  .mm-main { display: flex; flex-direction: column; gap: 10px; }
-  .mm-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; min-width: 0; }
-  .mm-toolbar label { display: inline-flex; align-items: center; gap: 6px; }
-  .mm-spacer { flex: 1; }
-  #preview { flex: 1; min-height: 0; overflow:hidden; background:#0a0c11; border: 1px solid var(--tno-border); display:flex; align-items:center; justify-content:center; }
-  #svgContainer { width: 100%; height: 100%; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; color: #8a94a3; }
-  #svgContainer svg { width:100%; height:100%; display:block; }
-  .mm-empty { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-  .mm-empty-title { font-size: 16px; }
-  .mm-side { display: flex; flex-direction: column; gap: 8px; }
-  .mm-side-head { display: flex; justify-content: space-between; align-items: center; }
-  .mm-side-title { font-weight: 700; color: var(--tno-neon); }
-  .mm-side .list { flex: 1; min-height: 0; overflow: auto; margin-top: 0; }
-  /* 목록 위 선택 줄 · 아래 내보내기 — 버튼은 칸 폭에 맞춰 줄바꿈 (글꼴이 넓은 네온에서도 넘치지 않게) */
-  .mm-selbar, .mm-export-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .mm-selbar .btn, .mm-export-grid .btn { white-space: normal; line-height: 1.2; padding: 6px 4px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
-  .mm-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .mm-export { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--tno-border); }
-  .mm-export-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .mm-export-head .mm-fname { flex: 1; justify-content: flex-end; min-width: 0; }
-  .mm-export-head .mm-fname input { flex: 1; min-width: 0; max-width: 180px; }
-  .btn.mm-export-main { width: 100%; white-space: normal; line-height: 1.25; padding: 8px 10px; }
-  .mm-export-main span { display: block; font-size: 11px; opacity: .75; margin-top: 2px; font-weight: normal; }
-  .mm-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  /* 좁은 화면 · 휴대폰: 한 줄로 쌓고 페이지를 스크롤 — 지도 · 목록은 정해진 높이 안에서 */
-  @media (max-width: 860px) {
-    body { overflow: auto; }
-    .mm-app { height: auto; min-height: 100vh; }
-    .mm-appbar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
-    .mm-titles { flex: 1 1 140px; }
-    .mm-titles .small { display: none; }
-    .mm-body { display: flex; flex-direction: column; padding: 10px; gap: 10px; }
-    .mm-main { min-height: 0; }
-    #preview { flex: none; height: 55vh; }
-    .mm-side .list { flex: none; max-height: 60vh; }
-    .mm-hint { display: none; }
-  }
-  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
-  .controls label { color: var(--tno-text); font-size: 14px; }
-  #preview.panning { cursor: grabbing; }
-  /* 목록에 마우스를 올린 도형 / 지도에서 마우스를 올린 도형의 목록 줄 — 서로 연결해 어느 것인지 바로 보이게 */
-  /* 도형 상태 4가지: 기본 / 호버(굵은 강조 테두리 + 살짝 밝게) / 선택(강조색으로 칠함) / 선택+호버(강조색 + 굵은 테두리) */
-  #svgContainer { --mm-accent: var(--tno-neon); }
-  #svgContainer svg .mm-sel { fill: color-mix(in srgb, var(--mm-accent) 45%, #1a1d26) !important; fill-opacity: 1 !important; }
-  #svgContainer svg .mm-hl { stroke: var(--mm-accent) !important; stroke-width: 3px !important; vector-effect: non-scaling-stroke; filter: brightness(1.2); }
-  .item.hl { background: color-mix(in srgb, var(--tno-neon) 10%, transparent); }
-  .mm-kind { font-size: 12px; padding: 1px 7px; border: 1px solid var(--tno-border); color: #8a94a3; white-space: nowrap; }
-  .mm-kind.kind-area { color: var(--tno-neon); border-color: color-mix(in srgb, var(--tno-neon) 50%, transparent); }
-  .mm-kind.kind-line { color: var(--tno-gold); border-color: color-mix(in srgb, var(--tno-gold) 50%, transparent); }
-  .item { display:flex; gap:6px; flex-wrap:wrap; row-gap:6px; align-items:center; padding:6px; border-bottom:1px solid var(--tno-border); }
-  .item button { margin-left:auto; }
-  .item .mm-cut { color: var(--tno-gold); border-color: var(--tno-gold); }
-  .item .mm-cut + .btn { margin-left: 0; }
-  /* 지역구 정보 (지역구 프리셋 .hemimap에 담김) — 약칭 · 하원 의석 · 인구 */
-  .mm-info { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; padding-left: 18px; font-size: 12px; color: #8a94a3; }
-  .mm-info label { display: inline-flex; align-items: center; gap: 4px; }
-  .mm-info input { width: 64px; padding: 2px 5px; font-size: 12px; }
-  .mm-info input.mm-pop { width: 96px; }
-  body.mm-noinfo .mm-info { display: none; }
-  input[type="number"] { background:#000; border:1px solid var(--tno-border); color: var(--tno-text); font-family: inherit; }
-  input[type="number"]:focus { outline:none; border-color: var(--tno-neon); box-shadow: 0 0 6px var(--tno-neon-dim); }
-  input[type="text"] {
-    width:100px; padding:5px 8px; background:#000; border:1px solid var(--tno-border);
-    color: var(--tno-text); font-family: inherit;
-  }
-  input[type="text"]:focus { outline:none; border-color: var(--tno-neon); box-shadow: 0 0 6px var(--tno-neon-dim); }
-
-  /* 파일 업로드 칸: 브라우저 기본 버튼 대신 테마에 맞춘 커스텀 버튼 + 파일명 표시 */
-  input[type="file"] { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
-  .file-label {
-    display:inline-flex; align-items:center; gap:6px; cursor:pointer;
-  }
-  #fileNameDisplay { color:#8a94a3; font-size:13px; }
-
-  /* 체크박스: 테마에 맞춘 커스텀 스타일 */
-  input[type="checkbox"] {
-    appearance:none; -webkit-appearance:none; width:16px; height:16px; flex-shrink:0;
-    background:#000; border:1px solid var(--tno-border);
-    cursor:pointer; position:relative; margin:0;
-  }
-  input[type="checkbox"]:hover { border-color: var(--tno-neon); }
-  input[type="checkbox"]:checked { background: var(--tno-neon); border-color: var(--tno-neon); box-shadow: 0 0 6px var(--tno-neon-dim); }
-  input[type="checkbox"]:checked::after {
-    content:''; position:absolute; left:4px; top:1px; width:4px; height:8px;
-    border:solid #000; border-width:0 2px 2px 0; transform: rotate(45deg);
-  }
-
-  .small { font-size:13px; color:#8a94a3; }
-  .btn {
-    background: var(--tno-neon); color:#000; padding:8px 10px;
-    border:none; cursor:pointer; font-family: inherit; font-weight: bold; white-space: nowrap;
-  }
-  .btn:hover { background:#fff; box-shadow: 0 0 15px var(--tno-neon); }
-  .btn.secondary {
-    background: transparent; color: var(--tno-neon); border:1px solid var(--tno-neon);
-  }
-  .btn.secondary:hover { background: var(--tno-neon-dim); box-shadow: 0 0 10px var(--tno-neon-dim); }
-  .btn.icon { padding:6px 9px; font-size:15px; line-height:1; }
-  .btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
-  .btn.secondary:disabled:hover { background: transparent; }
-  #count { color: var(--tno-gold); }
-  .mm-fname { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#8a94a3; }
-  .mm-fname input { width: 120px; }
-  .mm-tracebar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:6px 10px; border-bottom:1px solid var(--tno-border); font-size:12px; color:#8a94a3; }
-  .mm-tracebar[hidden] { display:none; }
-  .mm-tracebar .mm-pixel-only { display:none; }
-  .mm-tracebar.pixel .mm-pixel-only { display:inline-flex; }
-  .mm-tracebar.pixel .mm-smooth-only { display:none; }
-  .mm-tracebar label { display:inline-flex; align-items:center; gap:6px; }
-  .mm-tracebar input[type=range] { width: 110px; }
-  .mm-tracebar b { color: var(--tno-neon); min-width: 2.4em; font-weight: normal; }
-  .mm-projectbar {flex-shrink:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--tno-border);font-size:12px;}
-  .mm-projectbar label {display:flex;gap:8px;align-items:center;}
-  .mm-projectbar input[type="text"] {width:min(240px,55vw);}
-  #mapSaveStatus {color:#8a94a3;}
-  .mm-trace-title { color: var(--tno-gold); }
-</style>
 <link rel="stylesheet" href="css/scrollbars.css">
 <link rel="stylesheet" href="css/modern.css">
+<link rel="stylesheet" href="css/map-maker.css">
+<script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+<link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
 <script src="js/modern-style-index.js"></script>
 </head>
 <body>
-  <!-- 맵 메이커: 화면 크기에 맞춘 앱 레이아웃 (위: 앱 바 · 가운데: 미리보기 · 오른쪽: 요소 목록) — 페이지 스크롤 없음 -->
+  <!-- 맵 메이커: 위 — 이름 · 저장 · 내보내기 / 가운데 — 지도 (도구는 지도 위에 얹음) / 오른쪽 — 지역구 표 (css/map-maker.css) -->
   <div class="mm-app">
-    <header class="mm-appbar">
-      <a href="maker.html" class="btn secondary mm-back" id="mapMakerBack" onclick="if(!window.HemiMapProjects){event.preventDefault();window.mmLeaveWhenReady=true}" title="제작물 목록으로" data-i18n-title="map.main.1" data-i18n="map.main.2">← 제작물 목록</a>
-      <div class="mm-titles">
-        <h1 data-i18n="sim.contentTerritory.10">맵 메이커</h1>
-        <div class="small" data-i18n="map.main.3">SVG · 그림(webp · png · jpg · bmp, 자동 추적) · .jsx · .hemimap 지도를 지역구 지도(.jsx — 모양만) 또는 지역구 프리셋(.hemimap — 모양 · 이름 · 약칭 · 의석 수 · 인구)으로 — 만든 파일은 국가 › 지역구 지도에서 불러옵니다</div>
+    <header class="mm-top">
+      <a href="maker.html" class="mm-btn ghost" id="mapMakerBack" onclick="if(!window.HemiMapProjects){event.preventDefault();window.mmLeaveWhenReady=true}" title="제작물 목록으로" data-i18n-title="map.main.1" data-i18n="map.main.2">← 제작물 목록</a>
+      <input type="text" id="mapProjectTitle" value="새 지도" maxlength="100" spellcheck="false" title="프로젝트 이름" data-i18n-title="map.main.8" data-i18n-aria-label="map.main.8" aria-label="프로젝트 이름">
+      <span id="mapSaveStatus" role="status" aria-live="polite" data-i18n="map.main.9">지도를 열면 자동 저장됩니다.</span>
+      <span class="mm-spacer"></span>
+      <input id="fileInput" type="file" tabindex="-1" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
+      <button type="button" class="mm-btn" id="btnOpenFile" onclick="fileInput.click()" title="SVG · 그림(webp · png · jpg · bmp) · 맵 메이커가 만든 .jsx · 지역구 프리셋 .hemimap" data-i18n-title="map.main.4" data-i18n="map.main.5">지도 열기</button>
+      <button type="button" class="mm-btn" id="btnSaveProject" data-i18n="map.main.6">저장</button>
+      <div class="mm-menu-wrap">
+        <button type="button" class="mm-btn primary" id="btnExportMenu" aria-haspopup="true" aria-expanded="false" data-i18n="sim.main.16">내보내기</button>
+        <div class="mm-menu" id="exportPop" hidden>
+          <label class="mm-fname" title="내보낼 때 쓸 파일 이름 (.hemimap · .jsx · .svg는 자동으로 붙음)" data-i18n-title="map.main.37"><span data-i18n="map.main.38">파일 이름</span><input id="exportName" type="text" value="map" spellcheck="false" /></label>
+          <button type="button" id="btnExportPreset" class="mm-btn primary mm-out" title="모든 지역구를 지역구 프리셋(.hemimap)으로 — 지도 모양에 이름 · 약칭 · 의석 수 · 인구까지 담겨, 게임의 국가 › 지역구 지도 업로드 칸에 올리면 한 번에 들어옵니다" data-i18n-title="map.main.40"><span data-i18n="sim.contentSave.20">지역구 프리셋 (.hemimap)</span><span data-i18n="map.main.39">모양 · 이름 · 약칭 · 의석 · 인구</span></button>
+          <h3 data-i18n="map.main.48">모양만</h3>
+          <div class="mm-out-row">
+            <button type="button" id="btnExportAll" class="mm-btn" title="모든 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.41" data-i18n="map.main.42">.jsx 전체</button>
+            <button type="button" id="btnExportSelected" class="mm-btn" title="목록에서 고른 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.43" data-i18n="map.main.44">.jsx 고른 것</button>
+            <button type="button" id="btnDownloadSVG" class="mm-btn" title="나누기 · 합치기 · 이름 고치기를 반영한 지금 지도를 SVG로" data-i18n-title="map.main.45">SVG</button>
+          </div>
+          <label class="mm-check" title=".jsx 파일 안에 &lt;svg viewBox&gt; 래퍼를 함께 넣습니다" data-i18n-title="map.main.46"><input id="wrapSvg" type="checkbox" checked /> <span data-i18n="map.main.47">.jsx에 &lt;svg viewBox&gt; 래퍼 포함</span></label>
+        </div>
       </div>
-      <div class="mm-actions">
-        <input id="fileInput" type="file" accept=".svg,image/svg+xml,.jsx,.js,text/javascript,.hemimap,.webp,.png,.jpg,.jpeg,.gif,.bmp,.dib,image/bmp,image/x-ms-bmp,image/*" />
-        <label for="fileInput" class="btn file-label" title="SVG · 그림(webp · png · jpg · bmp) · 맵 메이커가 만든 .jsx · 지역구 프리셋 .hemimap" data-i18n-title="map.main.4" data-i18n="map.main.5">⬆ 지도 열기</label>
-        <button id="btnSaveProject" class="btn secondary" data-i18n="map.main.6">프로젝트 저장</button>
-        <button id="btnClear" class="btn secondary" title="연 지도와 목록을 모두 비웁니다" data-i18n-title="map.main.7" data-i18n="sim.contentTable.2">초기화</button>
+      <div class="mm-menu-wrap">
+        <button type="button" class="mm-btn ghost square" id="btnMoreMenu" aria-haspopup="true" aria-expanded="false" title="더 보기" data-i18n-title="map.main.49" data-i18n-aria-label="map.main.49" aria-label="더 보기"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/></svg></button>
+        <div class="mm-menu menu" id="morePop" hidden>
+          <label class="mm-check" title="목록의 지역구마다 약칭 · 의석 수 · 인구 칸을 보이기 (지역구 프리셋 .hemimap에 담김)" data-i18n-title="map.main.35"><input id="toggleInfo" type="checkbox" checked /> <span data-i18n="map.main.36">약칭 · 의석 · 인구 칸 보이기</span></label>
+          <label class="mm-check" title="SVG 도형의 id · label을 지역구 이름으로 씁니다 (끄면 도형 순서대로 이름)" data-i18n-title="map.main.11"><input id="toggleIds" type="checkbox" checked /> <span data-i18n="map.main.12">SVG의 이름 쓰기</span></label>
+          <button type="button" class="mm-btn danger" id="btnClear" title="연 지도와 목록을 모두 비웁니다" data-i18n-title="map.main.7" data-i18n="map.main.50">새 지도로 비우기</button>
+        </div>
       </div>
     </header>
 
-    <div class="mm-projectbar"><label><span data-i18n="map.main.8">프로젝트 이름</span> <input type="text" id="mapProjectTitle" value="새 지도" maxlength="100"></label><span id="mapSaveStatus" role="status" aria-live="polite" data-i18n="map.main.9">지도를 열면 자동 저장됩니다.</span></div>
     <div class="mm-body">
-      <main class="panel mm-main">
-        <div class="mm-toolbar">
-          <span id="fileNameDisplay" data-i18n="sim.contentTerritory.21">파일 없음</span>
-          <span class="small mm-hint" data-i18n="map.main.10">스크롤: 확대 · 축소 · 휠 클릭 드래그: 이동 · 클릭: 선택</span>
-          <span class="mm-spacer"></span>
-          <label title="SVG 도형의 id · label을 지역구 이름으로 씁니다 (끄면 도형 순서대로 이름)" data-i18n-title="map.main.11"><input id="toggleIds" type="checkbox" checked /> <span data-i18n="map.main.12">id/label 우선 사용</span></label>
-          <button id="btnResetView" class="btn secondary" data-i18n="sim.dispPanelDistrict.2">↺ 위치 초기화</button>
-        </div>
-        <div class="mm-tracebar" id="traceBar" hidden>
-          <span class="mm-trace-title" data-i18n="map.main.13">그림 자동 추적</span>
-          <label title="화소마다 색을 정확히 칠한 작은 지도(프로빈스 맵 등) — 색이 정확히 같은 화소끼리 한 지역으로, 키우거나 작은 조각을 지우거나 경계를 다듬지 않고 화소 경계 그대로 땀. 그림을 열면 알아서 켜짐" data-i18n-title="map.main.14"><input id="tracePixel" type="checkbox" /> <span data-i18n="map.main.15">픽셀 지도</span></label>
-          <label class="mm-pixel-only" title="픽셀 지도에서 같은 색 화소는 떨어져 있어도(섬 · 월경지) 한 지역으로 — 색마다 지역 하나인 프로빈스 맵이면 켜세요. 끄면 이어진 덩어리마다 따로" data-i18n-title="map.main.16"><input id="traceJoin" type="checkbox" checked /> <span data-i18n="map.main.17">같은 색은 떨어져도 한 지역</span></label>
-          <label class="mm-smooth-only" title="색이 이만큼 달라도 같은 지역으로 묶습니다. 움직임을 멈추면 자동으로 다시 추적합니다 — 잘게 쪼개지면 올리고, 이웃이 합쳐지면 내리세요" data-i18n-title="map.main.18"><span data-i18n="map.main.19">색 허용 오차</span> <input id="traceTol" type="range" min="3" max="80" value="12" /><b id="traceTolVal">12</b></label>
-          <label class="mm-smooth-only" title="이보다 작은 덩어리(글자 · 번진 가장자리)는 이웃 지역에 붙임 — 그림 넓이 대비 천분율" data-i18n-title="map.main.20"><span data-i18n="map.main.21">최소 크기</span> <input id="traceMin" type="range" min="0" max="2" step="0.01" value="0.03" /><b id="traceMinVal">0.03‰</b></label>
-          <label title="그림 가장자리를 두른 큰 덩어리(바다 · 바탕)를 도형에서 뺌" data-i18n-title="map.main.22"><input id="traceBg" type="checkbox" checked /> <span data-i18n="map.main.23">바탕 빼기</span></label>
-          <label class="mm-smooth-only" title="검은 선 없이 같은 색으로 맞닿은 조각(압축 얼룩 · 색이 살짝 다른 옅은 선으로 갈라진 조각)을 하나로 — 검은 선으로 나뉜 곳은 합치지 않음. 끄면 조각대로 둠" data-i18n-title="map.main.24"><input id="traceMerge" type="checkbox" checked /> <span data-i18n="map.main.25">같은 색 이웃 합치기</span></label>
-          <button id="btnRetrace" class="btn secondary" data-i18n="map.main.26">다시 추적</button>
-          <span class="small" id="traceInfo"></span>
-        </div>
-        <div id="preview">
-          <div id="svgContainer">
-            <div class="mm-empty">
-              <div class="mm-empty-title" data-i18n="map.page.27">연 지도가 여기 표시됩니다</div>
-              <div class="small" data-i18n="map.main.27">① ⬆ 지도 열기(바로 분석) → ② 오른쪽 목록에서 이름 · 약칭 · 의석 수 · 인구 고치기 · 고르기 → ③ 내보내기(.jsx — 모양만) 또는 지역구 프리셋(.hemimap — 모양 · 이름 · 의석 · 인구)</div>
-              <div class="small" data-i18n="map.main.28">SVG가 가장 정확합니다. webp · png · jpg · bmp 같은 그림은 화소라 도형이 없어서, 같은 색 덩어리를 따라 도형을 자동으로 만들어요 (경계선이 뚜렷하고 지역마다 색이 다른 지도일수록 잘 됨). 맵 메이커로 만든 .jsx도 다시 열어 고칠 수 있어요</div>
-              <div class="small" data-i18n="map.main.29">떨어진 땅 여러 곳이 도형 하나로 묶여 있으면 목록의 ✂로 나누고, 같은 지역구는 골라서 합치세요</div>
+      <main class="mm-main">
+        <div id="preview"><div id="svgContainer"></div></div>
+        <div class="mm-float mm-file" id="fileChip" hidden><span id="fileNameDisplay" data-i18n="sim.contentTerritory.21">파일 없음</span></div>
+        <div class="mm-empty" id="mmEmpty">
+          <div class="mm-drop">
+            <svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12l12-5 14 5 12-5v29l-12 5-14-5-12 5z"/><path d="M17 7v29M31 12v29"/></svg>
+            <h2 data-i18n="map.main.51">지도 파일을 여기에 놓으세요</h2>
+            <p data-i18n="map.main.52">열면 바로 지역구로 나뉩니다. 오른쪽 표에서 이름 · 의석 · 인구를 채우고 내보낸 뒤, 게임의 국가 › 지역구 지도에서 불러오세요</p>
+            <button type="button" class="mm-btn primary" onclick="fileInput.click()" data-i18n="map.main.53">파일 고르기</button>
+            <div class="mm-kinds">
+              <div><b>SVG</b><span data-i18n="map.main.54">도형이 그대로 들어 있어 가장 정확합니다</span></div>
+              <div><b data-i18n="map.main.55">그림 (png · jpg · webp)</b><span data-i18n="map.main.28">색이 다른 덩어리를 따라 자동으로 나눕니다. 경계가 뚜렷할수록 잘 됩니다</span></div>
+              <div><b>.hemimap · .jsx</b><span data-i18n="map.main.56">전에 만든 지도를 다시 열어 고칩니다</span></div>
             </div>
           </div>
         </div>
+        <section class="mm-trace" id="traceBar" hidden data-i18n-aria-label="map.main.13" aria-label="그림 자동 추적">
+          <div class="mm-trace-head"><span data-i18n="map.main.13">그림 자동 추적</span><button type="button" class="mm-btn ghost square" onclick="traceBar.classList.toggle('closed')" data-i18n-aria-label="map.main.57" aria-label="접기 · 펴기"><svg class="mm-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <label class="mm-check" title="화소마다 색을 정확히 칠한 작은 지도(프로빈스 맵 등) — 색이 정확히 같은 화소끼리 한 지역으로, 키우거나 작은 조각을 지우거나 경계를 다듬지 않고 화소 경계 그대로 땀. 그림을 열면 알아서 켜짐" data-i18n-title="map.main.14"><input id="tracePixel" type="checkbox" /> <span data-i18n="map.main.15">픽셀 지도</span></label>
+          <label class="mm-check mm-pixel-only" title="픽셀 지도에서 같은 색 화소는 떨어져 있어도(섬 · 월경지) 한 지역으로 — 색마다 지역 하나인 프로빈스 맵이면 켜세요. 끄면 이어진 덩어리마다 따로" data-i18n-title="map.main.16"><input id="traceJoin" type="checkbox" checked /> <span data-i18n="map.main.17">같은 색은 떨어져도 한 지역</span></label>
+          <label class="mm-range mm-smooth-only" title="색이 이만큼 달라도 같은 지역으로 묶습니다. 움직임을 멈추면 자동으로 다시 추적합니다 — 잘게 쪼개지면 올리고, 이웃이 합쳐지면 내리세요" data-i18n-title="map.main.18"><span data-i18n="map.main.19">색 허용 오차</span><b id="traceTolVal">12</b><input id="traceTol" type="range" min="3" max="80" value="12" /></label>
+          <label class="mm-range mm-smooth-only" title="이보다 작은 덩어리(글자 · 번진 가장자리)는 이웃 지역에 붙임 — 그림 넓이 대비 천분율" data-i18n-title="map.main.20"><span data-i18n="map.main.21">최소 크기</span><b id="traceMinVal">0.03‰</b><input id="traceMin" type="range" min="0" max="2" step="0.01" value="0.03" /></label>
+          <label class="mm-check" title="그림 가장자리를 두른 큰 덩어리(바다 · 바탕)를 도형에서 뺌" data-i18n-title="map.main.22"><input id="traceBg" type="checkbox" checked /> <span data-i18n="map.main.23">바탕 빼기</span></label>
+          <label class="mm-check mm-smooth-only" title="검은 선 없이 같은 색으로 맞닿은 조각(압축 얼룩 · 색이 살짝 다른 옅은 선으로 갈라진 조각)을 하나로 — 검은 선으로 나뉜 곳은 합치지 않음. 끄면 조각대로 둠" data-i18n-title="map.main.24"><input id="traceMerge" type="checkbox" checked /> <span data-i18n="map.main.25">같은 색 이웃 합치기</span></label>
+          <span id="traceInfo"></span>
+          <button type="button" id="btnRetrace" class="mm-btn" data-i18n="map.main.26">다시 추적</button>
+        </section>
+        <div class="mm-float mm-zoom">
+          <button type="button" class="mm-btn square" id="btnZoomOut" title="축소" data-i18n-title="map.main.58" data-i18n-aria-label="map.main.58" aria-label="축소">−</button>
+          <output id="zoomNum">100%</output>
+          <button type="button" class="mm-btn square" id="btnZoomIn" title="확대" data-i18n-title="map.main.59" data-i18n-aria-label="map.main.59" aria-label="확대">+</button>
+          <button type="button" class="mm-btn square" id="btnResetView" title="지도 전체 보기" data-i18n-title="map.main.60" data-i18n-aria-label="map.main.60" aria-label="지도 전체 보기">⛶</button>
+          <hr>
+          <button type="button" class="mm-btn square" id="btnUndo" disabled title="되돌리기 (Ctrl+Z)" data-i18n-title="map.main.61" data-i18n-aria-label="map.main.61" aria-label="되돌리기 (Ctrl+Z)">↶</button>
+          <button type="button" class="mm-btn square" id="btnRedo" disabled title="다시 하기 (Ctrl+Shift+Z)" data-i18n-title="map.main.62" data-i18n-aria-label="map.main.62" aria-label="다시 하기 (Ctrl+Shift+Z)">↷</button>
+        </div>
+        <div class="mm-hint" id="mmHint" hidden data-i18n="map.main.10">휠: 확대 · 끌기: 이동 · 클릭: 고르기 · Shift+끌기: 여러 곳 고르기</div>
+        <div class="mm-float mm-selbar" id="selBar" hidden role="toolbar">
+          <b id="selCount">0</b>
+          <button type="button" id="btnMergeSelected" class="mm-btn" title="고른 도형들을 지역구 하나로 합칩니다" data-i18n-title="map.main.33" data-i18n="map.main.34">합치기</button>
+          <button type="button" id="btnSplitSelected" class="mm-btn" title="떨어진 땅마다 따로 나눕니다" data-i18n-title="map.main.63" data-i18n="map.main.64">나누기</button>
+          <button type="button" id="btnDeleteSelected" class="mm-btn danger" title="고른 도형을 지도에서 뺍니다 (Delete)" data-i18n-title="map.main.65" data-i18n="common.delete">삭제</button>
+          <button type="button" id="btnDeselectAll" class="mm-btn" data-i18n="sim.fraud.15">선택 해제</button>
+        </div>
       </main>
 
-      <aside class="panel mm-side">
+      <aside class="mm-side">
         <div class="mm-side-head">
-          <div class="mm-side-title" data-i18n="map.main.30">지역구 목록</div>
-          <div class="small"><span data-i18n="map.main.31">도형</span> <span id="count">0</span> <span data-i18n="map.main.32">· 고름</span> <span id="selCount">0</span></div>
+          <div class="mm-side-title"><span data-i18n="map.main.30">지역구</span><span id="count">0</span></div>
+          <input type="search" id="listSearch" spellcheck="false" data-i18n-placeholder="map.main.66" placeholder="이름 찾기" data-i18n-aria-label="map.main.66" aria-label="이름 찾기">
         </div>
-        <div class="mm-selbar">
-          <button id="btnSelectAll" class="btn secondary" data-i18n="sim.official.4">모두 선택</button>
-          <button id="btnDeselectAll" class="btn secondary" data-i18n="sim.fraud.15">선택 해제</button>
-          <button id="btnMergeSelected" class="btn secondary" title="고른 도형들을 지역구 하나로 합칩니다" data-i18n-title="map.main.33" data-i18n="map.main.34">합치기</button>
+        <div class="mm-chips" id="kindChips" hidden></div>
+        <div class="mm-thead">
+          <input type="checkbox" id="btnSelectAll" title="모두 선택" data-i18n-title="sim.official.4" data-i18n-aria-label="sim.official.4" aria-label="모두 선택"><span></span>
+          <span data-i18n="map.main.67">이름</span><span class="info" title="지도에 적히는 짧은 이름" data-i18n-title="map.page.16" data-i18n="sim.main.23">약칭</span><span class="info num" title="이 지역구에서 뽑는 의원 수 (하원 · 공용 지도). 상원 · 삼원 의석은 게임에서 정합니다" data-i18n-title="map.page.17" data-i18n="sim.party.9">의석</span><span class="info num" title="이 지역구의 인구 (비우면 게임에서 정함)" data-i18n-title="map.page.18" data-i18n="sim.district.29">인구</span><span></span>
         </div>
-        <label class="mm-check small" title="목록의 지역구마다 약칭 · 의석 수 · 인구 칸을 보이기 (지역구 프리셋 .hemimap에 담김)" data-i18n-title="map.main.35"><input id="toggleInfo" type="checkbox" checked /> <span data-i18n="map.main.36">약칭 · 의석 · 인구 칸 보이기</span></label>
         <div class="list" id="elementsList"></div>
-        <div class="mm-export">
-          <div class="mm-export-head">
-            <span class="mm-side-title" data-i18n="sim.main.16">내보내기</span>
-            <label class="mm-fname" title="내보낼 때 쓸 파일 이름 (.hemimap · .jsx · .svg는 자동으로 붙음)" data-i18n-title="map.main.37"><span data-i18n="map.main.38">파일 이름</span> <input id="exportName" type="text" value="map" spellcheck="false" /></label>
-          </div>
-          <button id="btnExportPreset" class="btn mm-export-main" title="모든 지역구를 지역구 프리셋(.hemimap)으로 — 지도 모양에 이름 · 약칭 · 의석 수 · 인구까지 담겨, 게임의 국가 › 지역구 지도 업로드 칸에 올리면 한 번에 들어옵니다" data-i18n-title="map.main.40"><span data-i18n="sim.contentSave.20">지역구 프리셋 (.hemimap)</span><span data-i18n="map.main.39">모양 · 이름 · 약칭 · 의석 · 인구 — 추천</span></button>
-          <div class="mm-export-grid">
-            <button id="btnExportAll" class="btn secondary" title="모든 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.41" data-i18n="map.main.42">.jsx 전체</button>
-            <button id="btnExportSelected" class="btn secondary" title="목록에서 고른 지역구의 모양만 .jsx로 내보냅니다" data-i18n-title="map.main.43" data-i18n="map.main.44">.jsx 고른 것</button>
-            <button id="btnDownloadSVG" class="btn secondary" title="나누기 · 합치기 · 이름 고치기를 반영한 지금 지도를 SVG로" data-i18n-title="map.main.45">SVG</button>
-          </div>
-          <label class="mm-check small" title=".jsx 파일 안에 &lt;svg viewBox&gt; 래퍼를 함께 넣습니다" data-i18n-title="map.main.46"><input id="wrapSvg" type="checkbox" checked /> <span data-i18n="map.main.47">.jsx에 &lt;svg viewBox&gt; 래퍼 포함</span></label>
-        </div>
+        <div class="mm-totals"><span><span data-i18n="map.main.68">의석 합</span><b id="sumSeats">0</b></span><span><span data-i18n="map.main.69">인구 합</span><b id="sumPop">0</b></span></div>
       </aside>
     </div>
   </div>
@@ -273,6 +130,9 @@ const mapEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 /* SVG Splitter — client-side */
 let lastSVGText = "";
 let svgDoc = null;
+let openedFile = null; // 고르거나 끌어다 놓은 파일
+// 되돌릴 수 있게 지금 지도를 기억해 둔다 — 나누기 · 합치기 · 지우기 · 새로 열기 앞에서 (js/map-projects.js)
+const beforeEdit = () => window.dispatchEvent(new Event('mapmakerbefore'));
 let shapes = []; // {el, tag, id, defaultId, selected}
 
 const fileInput = document.getElementById('fileInput');
@@ -289,7 +149,8 @@ const fileNameDisplay = document.getElementById('fileNameDisplay');
 
 // 파일을 열면 바로 분석 (따로 누르는 분석 버튼 없음) — SVG는 그대로, 그림은 자동 추적, .jsx는 SVG로 되돌려서
 fileInput.addEventListener('change', () => {
-  const f = fileInput.files?.[0];
+  const f = openedFile = fileInput.files?.[0];
+  if (f && shapes.length) beforeEdit();
   fileNameDisplay.textContent = f?.name || i18n('sim.contentTerritory.21');
   if (f) {
     const base = f.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
@@ -309,6 +170,7 @@ let traceFile = null, traceRevision = 0, traceTimer = 0, fileRevision = 0, trace
 function traceBusy(on) {
   document.getElementById('traceBar').setAttribute('aria-busy', String(on));
   for(const id of ['btnExportPreset','btnExportAll','btnExportSelected','btnDownloadSVG','btnSaveProject'])document.getElementById(id).disabled=on;
+  if(!on)updateSelCount();
 }
 function cancelTrace() { clearTimeout(traceTimer);traceTimer=0;traceRevision++;traceBusy(false); }
 function queueTrace() {
@@ -366,9 +228,10 @@ function sanitizeId(s, fallback) {
 
 async function parseUploaded() {
   const request=++fileRevision;cancelTrace();
-  if (!fileInput.files || fileInput.files.length === 0) return alert(i18n('map.page.8'));
-  const f = fileInput.files[0], kind = fileKind(f);
-  traceBar.hidden = kind !== 'image';
+  const f = openedFile;
+  if (!f) return alert(i18n('map.page.8'));
+  const kind = fileKind(f);
+  traceBar.hidden = kind !== 'image'; syncEmpty();
   if (kind === 'image') {
     traceFile=f;
     document.getElementById('traceInfo').textContent=i18n('map.page.9');traceBusy(true);
@@ -409,10 +272,11 @@ function loadSvgText(text) {
   svgContainer.appendChild(clone);
 
   // gather shapes
+  const useIds = document.getElementById('toggleIds').checked;
   const nodeList = clone.querySelectorAll('path,polygon,polyline,rect,circle,ellipse');
   nodeList.forEach((el, idx) => {
     const tag = el.tagName.toLowerCase();
-    const origId = el.id || el.getAttribute('inkscape:label') || el.getAttribute('data-name') || '';
+    const origId = !useIds ? '' : el.id || el.getAttribute('inkscape:label') || el.getAttribute('data-name') || '';
     const defaultId = origId || `${tag}_${idx+1}`;
     const safe = sanitizeId(defaultId, `${tag}_${idx+1}`);
     // rawName: 한글 등 원문 그대로 (표시/내보내기용). id는 항상 영문 JS 식별자로 써야 해서 sanitize된 값을 씀
@@ -449,16 +313,55 @@ function setSelected(s, on) {
   const row = elementsList.children[shapes.indexOf(s)];
   const cb = row && row.querySelector('input[type="checkbox"]');
   if (cb) cb.checked = on;
+  if (row) row.classList.toggle('sel', on);
   updateSelCount();
 }
-// 고른 도형 수 — 목록 머리와 "합치기" 버튼에 (2개 이상 골라야 합칠 수 있음)
-function updateSelCount() {
-  const n = shapes.filter(s => s.selected).length;
-  const el = document.getElementById('selCount'); if (el) el.textContent = n;
-  const m = document.getElementById('btnMergeSelected'); if (m) m.disabled = n < 2;
+// 고른 도형 수 — 지도 아래에 뜨는 도구 줄 (여러 번 불려도 한 번만 그린다)
+let selQueued = false;
+function updateSelCount() { if (!selQueued) { selQueued = true; requestAnimationFrame(() => { selQueued = false; renderSelBar(); }); } }
+function renderSelBar() {
+  const sel = getSelectedShapes(), n = sel.length;
+  document.getElementById('selBar').hidden = !n;
+  document.getElementById('selCount').textContent = i18n('map.page.28', { n, seats: sel.reduce((t, s) => t + (s.seats | 0), 0) });
+  document.getElementById('btnMergeSelected').disabled = n < 2;
+  document.getElementById('btnSplitSelected').hidden = !(n && n <= 20 && sel.some(shapePieces));
+  btnExportSelected.disabled = !n;
+  const seen = visibleShapes(), on = seen.filter(s => s.selected).length;
+  btnSelectAll.checked = !!seen.length && on === seen.length; btnSelectAll.indeterminate = on > 0 && on < seen.length;
 }
+function updateTotals() {
+  document.getElementById('sumSeats').textContent = shapes.reduce((t, s) => t + (s.seats | 0), 0).toLocaleString();
+  document.getElementById('sumPop').textContent = shapes.reduce((t, s) => t + (Number(s.pop) || 0), 0).toLocaleString();
+}
+// 지도가 있을 때와 없을 때 보이는 것
+function syncEmpty() {
+  const has = shapes.length > 0;
+  document.getElementById('mmEmpty').hidden = has || !traceBar.hidden;
+  document.getElementById('fileChip').hidden = !has && traceBar.hidden; document.getElementById('mmHint').hidden = !has;
+  document.getElementById('preview').classList.toggle('can-pan', has);
+}
+// ===== 표에서 찾기 · 종류로 거르기 =====
+let kindFilter = '';
+const visibleShapes = () => { const q = document.getElementById('listSearch').value.trim().toLowerCase(); return shapes.filter(s => (!kindFilter || s.kind === kindFilter) && (!q || String(s.rawName || s.id).toLowerCase().includes(q) || String(s.abbr || '').toLowerCase().includes(q))); };
+function applyFilter() {
+  const show = new Set(visibleShapes());
+  shapes.forEach((s, i) => { const row = elementsList.children[i]; if (row) row.hidden = !show.has(s); });
+  let none = document.getElementById('listNone');
+  if (none) none.remove();
+  if (!show.size) { none = document.createElement('div'); none.id = 'listNone'; none.className = 'mm-none'; none.textContent = i18n(shapes.length ? 'map.page.29' : 'map.page.27'); elementsList.appendChild(none); }
+  updateSelCount();
+}
+function renderKinds() {
+  const n = {}; shapes.forEach(s => { n[s.kind] = (n[s.kind] || 0) + 1; });
+  const kinds = Object.keys(n), box = document.getElementById('kindChips');
+  if (!n[kindFilter]) kindFilter = '';
+  box.hidden = kinds.length < 2;
+  box.innerHTML = kinds.length < 2 ? '' : [['', i18n('map.page.30'), shapes.length], ...kinds.map(k => [k, KIND_LABEL[k] || k, n[k]])].map(([k, label, c]) => `<button type="button" class="mm-chip${k === kindFilter ? ' active' : ''}" data-kind="${k}" aria-pressed="${k === kindFilter}">${mapEsc(label)} ${c}</button>`).join('');
+}
+document.getElementById('kindChips').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { kindFilter = b.dataset.kind; renderKinds(); applyFilter(); } });
+document.getElementById('listSearch').addEventListener('input', e => { e.stopPropagation(); applyFilter(); });
 
-// ===== 미리보기 확대 · 이동 — 스크롤: 확대/축소(마우스 위치 기준), 휠 클릭 드래그: 이동, ↺: 처음 보기로 =====
+// ===== 지도 확대 · 이동 — 휠: 확대/축소(마우스 위치 기준), 끌기(왼쪽 · 휠 단추): 이동, Shift+끌기: 상자 안의 도형 고르기 =====
 let view = null; // { svg, base:{x,y,w,h}, cur:{x,y,w,h} }
 function readViewBox(svg) {
   const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
@@ -468,7 +371,16 @@ function readViewBox(svg) {
   try { const b = svg.getBBox(); if (b.width > 0 && b.height > 0) return { x: b.x, y: b.y, w: b.width, h: b.height }; } catch (e) {}
   return { x: 0, y: 0, w: 100, h: 100 };
 }
-function applyView() { const c = view.cur; view.svg.setAttribute('viewBox', `${c.x} ${c.y} ${c.w} ${c.h}`); }
+function applyView() { const c = view.cur; view.svg.setAttribute('viewBox', `${c.x} ${c.y} ${c.w} ${c.h}`); document.getElementById('zoomNum').textContent = Math.round(view.base.w / c.w * 100) + '%'; }
+// f배 확대 — (px, py)는 그대로 있을 자리 (지도 좌표, 없으면 화면 가운데)
+function zoomBy(f, p) {
+  if (!view) return;
+  const c = view.cur;
+  p = p || { x: c.x + c.w / 2, y: c.y + c.h / 2 };
+  const w = Math.min(view.base.w * 4, Math.max(view.base.w / 40, c.w / f)), k = w / c.w;
+  view.cur = { x: p.x - (p.x - c.x) * k, y: p.y - (p.y - c.y) * k, w, h: c.h * k };
+  applyView();
+}
 function initPanZoom(svg) {
   const base = readViewBox(svg);
   view = { svg, base, cur: { ...base } };
@@ -481,35 +393,49 @@ function svgPoint(clientX, clientY) {
   const pt = view.svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
   return pt.matrixTransform(m.inverse());
 }
+let dragged = false; // 방금 끌었으면 놓을 때의 클릭을 고르기로 치지 않는다
 (function setupPreviewNav() {
   const preview = document.getElementById('preview');
-  let panning = false, lastX = 0, lastY = 0;
+  let drag = null, box = null;
   preview.addEventListener('wheel', e => {
     if (!view) return;
-    e.preventDefault(); // 이 캔버스 안에서는 스크롤 = 확대/축소 (shift 없이도)
-    const p = svgPoint(e.clientX, e.clientY); if (!p) return;
-    const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-    const c = view.cur;
-    const w = Math.min(view.base.w * 4, Math.max(view.base.w / 40, c.w / f));
-    const k = w / c.w;
-    view.cur = { x: p.x - (p.x - c.x) * k, y: p.y - (p.y - c.y) * k, w, h: c.h * k };
-    applyView();
+    e.preventDefault(); // 지도 안에서는 스크롤 = 확대/축소
+    const p = svgPoint(e.clientX, e.clientY);
+    if (p) zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, p);
   }, { passive: false });
   preview.addEventListener('mousedown', e => {
-    if (e.button !== 1 || !view) return; // 휠 클릭 드래그로 이동
-    panning = true; lastX = e.clientX; lastY = e.clientY;
-    preview.classList.add('panning');
+    if (e.button > 1 || !view) return;
+    drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, box: e.button === 0 && e.shiftKey, on: e.button === 1 };
+    dragged = false;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); // 표의 칸을 고치던 중이면 마친다
     e.preventDefault();
   });
   window.addEventListener('mousemove', e => {
-    if (!panning) return;
+    if (!drag || !view) return;
+    if (!drag.on && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    drag.on = dragged = true;
+    if (drag.box) {
+      const r = preview.getBoundingClientRect();
+      if (!box) { box = document.createElement('div'); box.className = 'mm-box'; preview.appendChild(box); preview.classList.add('boxing'); }
+      Object.assign(box.style, { left: Math.min(e.clientX, drag.x0) - r.left + 'px', top: Math.min(e.clientY, drag.y0) - r.top + 'px', width: Math.abs(e.clientX - drag.x0) + 'px', height: Math.abs(e.clientY - drag.y0) + 'px' });
+      return;
+    }
     const m = view.svg.getScreenCTM(); if (!m) return;
-    view.cur.x -= (e.clientX - lastX) / m.a;
-    view.cur.y -= (e.clientY - lastY) / m.d;
-    lastX = e.clientX; lastY = e.clientY;
+    preview.classList.add('panning');
+    view.cur.x -= (e.clientX - drag.x) / m.a; view.cur.y -= (e.clientY - drag.y) / m.d;
+    drag.x = e.clientX; drag.y = e.clientY;
     applyView();
   });
-  window.addEventListener('mouseup', () => { if (panning) { panning = false; preview.classList.remove('panning'); } });
+  window.addEventListener('mouseup', () => {
+    if (box) {
+      const b = box.getBoundingClientRect();
+      // 상자 안에 가운데가 든 도형을 고른다
+      visibleShapes().forEach(s => { const r = s.el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (!s.selected && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) setSelected(s, true); });
+      box.remove(); box = null;
+    }
+    drag = null; preview.classList.remove('panning', 'boxing');
+    setTimeout(() => { dragged = false; }, 0);
+  });
   preview.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); }); // 휠 클릭 자동 스크롤 막기
 })();
 
@@ -518,11 +444,19 @@ function renderList() {
   shapes.forEach((s, i) => {
     const div = document.createElement('div');
     div.className = 'item';
-    // color swatch (computed)
+    // 고르기
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = s.selected;
+    chk.title = i18n('sim.main.24');
+    chk.onchange = ev => setSelected(s, ev.target.checked);
+    div.appendChild(chk);
+    div.classList.toggle('sel', s.selected);
+    // 색 — 종류(면 · 선 · 사각형 · 원)는 마우스를 올리면
     const sw = document.createElement('div');
-    sw.style.width = '12px'; sw.style.height='12px'; sw.style.border='1px solid var(--tno-border)';
-    const fill = s.el.getAttribute('fill') || window.getComputedStyle(s.el).fill || '#ccc';
-    sw.style.background = fill;
+    sw.className = 'mm-swatch';
+    sw.title = `${KIND_LABEL[s.kind] || s.tag} <${s.tag}>`;
+    sw.style.background = s.el.getAttribute('fill') || window.getComputedStyle(s.el).fill || '#ccc';
     div.appendChild(sw);
     // name input
     const input = document.createElement('input');
@@ -534,55 +468,47 @@ function renderList() {
       s.id = sanitizeId(e.target.value || s.defaultId, s.defaultId); // JS 컴포넌트 이름용 영문 식별자
     };
     div.appendChild(input);
-    // 종류: 선 / 면 / 사각형 / 원 (원래 SVG 태그는 마우스를 올리면)
-    const kindSpan = document.createElement('span');
-    kindSpan.className = 'mm-kind kind-' + s.kind;
-    kindSpan.textContent = KIND_LABEL[s.kind] || s.tag;
-    kindSpan.title = `<${s.tag}>`;
-    div.appendChild(kindSpan);
-    // select checkbox
-    const chk = document.createElement('input');
-    chk.type = 'checkbox';
-    chk.style.marginLeft = '8px';
-    chk.title = i18n('sim.main.24');
-    chk.onchange = (ev) => setSelected(s, ev.target.checked);
-    div.appendChild(chk);
     // 목록 줄에 마우스를 올리면 지도에서 그 도형을 강조
     div.onmouseenter = () => setHighlight(s, true);
     div.onmouseleave = () => setHighlight(s, false);
-    // 떨어진 땅이 여러 곳 묶인 도형이면 나누기 버튼
-    const parts = shapePieces(s);
-    if (parts) {
-      const cut = document.createElement('button');
-      cut.textContent = `✂ ${parts.length}`;
-      cut.title = i18n('map.page.15', { parts: parts.length });
-      cut.className = 'btn secondary icon mm-cut';
-      cut.onclick = () => splitShape(s);
-      div.appendChild(cut);
-    }
-    // export single button
-    const btn2 = document.createElement('button');
-    btn2.textContent = '⇩';
-    btn2.title = i18n('sim.main.16');
-    btn2.className = 'btn icon';
-    btn2.onclick = () => downloadComponents([s], true);
-    div.appendChild(btn2);
     // 지역구 정보 — 지역구 프리셋(.hemimap)에 담긴다
     const info = document.createElement('div');
     info.className = 'mm-info';
-    info.innerHTML = `<label title="${mapEsc(i18n('map.page.16'))}">${mapEsc(i18n('sim.main.23'))} <input type="text" class="mm-abbr" spellcheck="false"></label>`
-      + `<label title="${mapEsc(i18n('map.page.17'))}">${mapEsc(i18n('sim.party.9'))} <input type="number" class="mm-seats" min="0" step="1"></label>`
-      + `<label title="${mapEsc(i18n('map.page.18'))}">${mapEsc(i18n('sim.district.29'))} <input type="number" class="mm-pop" min="0" step="1" placeholder="—"></label>`;
+    info.innerHTML = `<input type="text" class="mm-abbr" spellcheck="false" placeholder="—" title="${mapEsc(i18n('map.page.16'))}" aria-label="${mapEsc(i18n('sim.main.23'))}">`
+      + `<input type="number" class="mm-seats" min="0" step="1" title="${mapEsc(i18n('map.page.17'))}" aria-label="${mapEsc(i18n('sim.party.9'))}">`
+      + `<input type="number" class="mm-pop" min="0" step="1" placeholder="—" title="${mapEsc(i18n('map.page.18'))}" aria-label="${mapEsc(i18n('sim.district.29'))}">`;
     const [ia, is, ip] = info.querySelectorAll('input');
     ia.value = s.abbr || ''; is.value = s.seats ?? 1; ip.value = s.pop ?? '';
     ia.oninput = e => { s.abbr = e.target.value.trim(); };
-    is.oninput = e => { const v = parseInt(e.target.value, 10); s.seats = Number.isFinite(v) && v >= 0 ? v : 0; };
-    ip.oninput = e => { const v = parseInt(e.target.value, 10); s.pop = Number.isFinite(v) && v >= 0 ? v : ''; };
+    is.oninput = e => { const v = parseInt(e.target.value, 10); s.seats = Number.isFinite(v) && v >= 0 ? v : 0; updateTotals(); updateSelCount(); };
+    ip.oninput = e => { const v = parseInt(e.target.value, 10); s.pop = Number.isFinite(v) && v >= 0 ? v : ''; updateTotals(); };
     div.appendChild(info);
+    // 떨어진 땅이 여러 곳 묶인 도형이면 나누기 · 이 지역구만 내보내기
+    const acts = document.createElement('div');
+    acts.className = 'mm-item-acts';
+    const parts = shapePieces(s);
+    if (parts) {
+      const cut = document.createElement('button');
+      cut.type = 'button';
+      cut.textContent = `✂${parts.length}`;
+      cut.title = i18n('map.page.15', { parts: parts.length });
+      cut.className = 'mm-item-btn mm-cut';
+      cut.onclick = () => { beforeEdit(); splitShape(s); };
+      acts.appendChild(cut);
+    }
+    const one = document.createElement('button');
+    one.type = 'button';
+    one.textContent = '⇩';
+    one.title = i18n('map.page.31');
+    one.setAttribute('aria-label', one.title);
+    one.className = 'mm-item-btn mm-one';
+    one.onclick = () => downloadComponents([s], true);
+    acts.appendChild(one);
+    div.appendChild(acts);
     elementsList.appendChild(div);
   });
   countEl.textContent = shapes.length;
-  updateSelCount();
+  renderKinds(); applyFilter(); updateTotals(); syncEmpty();
   window.dispatchEvent(new Event('mapmakerchange'));
 }
 
@@ -592,7 +518,7 @@ function attachHoverHandlers() {
     s.el.style.cursor = 'pointer';
     s.el.onmouseenter = () => { const row = setHighlight(s, true); if (row) row.scrollIntoView({ block: 'nearest' }); };
     s.el.onmouseleave = () => setHighlight(s, false);
-    s.el.onclick = () => setSelected(s, !s.selected);
+    s.el.onclick = () => { if (!dragged) setSelected(s, !s.selected); };
   });
 }
 
@@ -793,6 +719,7 @@ function mergeSelected() {
   };
   const f0 = frame(list[0]);
   if (list.some(x => frame(x) !== f0)) return alert(i18n('map.page.21'));
+  beforeEdit();
   const first = list[0];
   // 각 도형의 경로를 하위 경로마다 절대 좌표(M)로 시작하게 바꿔 이어 붙인다 — 그냥 이으면 소문자 m(상대 이동)으로
   // 시작하는 경로가 앞 경로의 끝점을 기준으로 옮겨져 엉뚱한 곳에 가 붙었다 (경로 맨 앞의 m만 절대 좌표로 읽히기 때문)
@@ -813,6 +740,22 @@ function mergeSelected() {
   shapes.forEach(x => setSelected(x, false));
   renderList();
   attachHoverHandlers();
+}
+
+// 고른 도형을 지도에서 뺀다 (경계선 · 장식 · 바다처럼 지역구가 아닌 것)
+function deleteSelected() {
+  const list = getSelectedShapes();
+  if (!list.length) return;
+  beforeEdit();
+  list.forEach(s => s.el.remove());
+  shapes = shapes.filter(s => !s.selected);
+  renderList();
+}
+function splitSelected() {
+  const list = getSelectedShapes().filter(shapePieces);
+  if (!list.length) return;
+  beforeEdit();
+  list.forEach(s => splitShape(s));
 }
 
 /* Export logic: create a .jsx text with React components */
@@ -1056,16 +999,47 @@ function downloadComponents(list, singleFile = true) {
 }
 
 // "id/label 우선 사용"을 바꾸면 열린 파일을 다시 분석해 이름 규칙을 바로 반영
-document.getElementById('toggleIds')?.addEventListener('change', () => { if (lastSVGText) loadSvgText(lastSVGText); });
+document.getElementById('toggleIds').addEventListener('change', () => { if (lastSVGText) { beforeEdit(); loadSvgText(lastSVGText); } });
 // 내보내기 칸: ".jsx 전체"는 모든 지역구, ".jsx 고른 것"은 목록에서 고른 지역구만
 btnExportSelected.addEventListener('click', ()=> downloadComponents(getSelectedShapes(), true));
 btnExportAll.addEventListener('click', ()=> downloadComponents(shapes, true));
 document.getElementById('btnExportPreset').addEventListener('click', exportPreset);
 document.getElementById('toggleInfo').addEventListener('change', e => document.body.classList.toggle('mm-noinfo', !e.target.checked));
-btnSelectAll.addEventListener('click', ()=> shapes.forEach(s => setSelected(s, true)));
+btnSelectAll.addEventListener('change', ()=> { const on = btnSelectAll.checked; visibleShapes().forEach(s => setSelected(s, on)); }); // 찾기 · 거르기로 보이는 것만
 btnDeselectAll.addEventListener('click', ()=> shapes.forEach(s => setSelected(s, false)));
 document.getElementById('btnResetView').addEventListener('click', resetView);
 document.getElementById('btnMergeSelected').addEventListener('click', mergeSelected);
+document.getElementById('btnSplitSelected').addEventListener('click', splitSelected);
+document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelected);
+document.getElementById('btnZoomIn').addEventListener('click', () => zoomBy(1.3));
+document.getElementById('btnZoomOut').addEventListener('click', () => zoomBy(1 / 1.3));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!closePops() && !e.target.closest('input,select,textarea')) shapes.forEach(s => s.selected && setSelected(s, false)); return; }
+  if (e.target.closest('input:not([type="checkbox"]),select,textarea') || document.querySelector('.hemi-dialog-overlay')) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
+});
+// 눌러서 여는 칸 (내보내기 · 더 보기) — 바깥을 누르거나 Esc로 닫는다
+const POPS = [['btnExportMenu', 'exportPop'], ['btnMoreMenu', 'morePop']];
+function closePops(except) { let any = false; POPS.forEach(([b, p]) => { const pop = document.getElementById(p); if (p !== except && !pop.hidden) { pop.hidden = true; document.getElementById(b).setAttribute('aria-expanded', 'false'); any = true; } }); return any; }
+POPS.forEach(([b, p]) => document.getElementById(b).addEventListener('click', () => { const pop = document.getElementById(p), open = pop.hidden; closePops(); pop.hidden = !open; document.getElementById(b).setAttribute('aria-expanded', String(open)); }));
+document.addEventListener('mousedown', e => { if (!e.target.closest('.mm-menu-wrap')) closePops(); });
+// 파일을 화면에 끌어다 놓아 열기
+(function () {
+  let depth = 0;
+  const hasFile = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  const over = on => document.body.classList.toggle('mm-dragover', on);
+  addEventListener('dragenter', e => { if (hasFile(e)) { depth++; over(true); } });
+  addEventListener('dragleave', e => { if (hasFile(e) && --depth <= 0) { depth = 0; over(false); } });
+  addEventListener('dragover', e => { if (hasFile(e)) e.preventDefault(); });
+  addEventListener('drop', e => {
+    if (!hasFile(e)) return;
+    e.preventDefault(); depth = 0; over(false);
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    const dt = new DataTransfer(); dt.items.add(f); fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+})();
 btnDownloadSVG.addEventListener('click', ()=> {
   // 나누기 · 합치기 · 이름 고치기를 반영한 지금 지도를 SVG로 (화면 확대 상태와 강조 표시는 빼고)
   if (!lastSVGText || !view) return alert(i18n('map.page.26'));
@@ -1087,20 +1061,22 @@ btnDownloadSVG.addEventListener('click', ()=> {
   download(exportBaseName() + '.svg', new XMLSerializer().serializeToString(out));
 });
 btnClear.addEventListener('click', ()=> {
+  closePops();
   fileRevision++;cancelTrace();
-  fileInput.value = '';
+  fileInput.value = ''; openedFile = null;
   fileNameDisplay.textContent = i18n('sim.contentTerritory.21');
   traceFile = null; traceBar.hidden = true;
-  svgContainer.innerHTML = `<div class="mm-empty"><div class="mm-empty-title">${mapEsc(i18n('map.page.27'))}</div></div>`;
-  elementsList.innerHTML = '';
+  svgContainer.innerHTML = '';
   shapes = [];
   svgDoc = null;
   view = null;
   lastSVGText = '';
   loadedPreset = null;
-  countEl.textContent = '0'; updateSelCount();
+  document.getElementById('listSearch').value = ''; document.getElementById('zoomNum').textContent = '100%';
+  renderList();
   window.dispatchEvent(new Event('mapmakerreset'));
 });
+renderList();
 
 </script>
 <script src="js/map-projects.js"></script>

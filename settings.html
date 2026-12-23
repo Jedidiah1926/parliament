@@ -10,25 +10,25 @@
     <link rel="stylesheet" href="fonts/neodgm/style.css">
 
     <link rel="stylesheet" href="css/index.css">
+    <link rel="stylesheet" href="css/sidenav.css"><!-- 분류 목록은 게임 화면의 사이드바와 같은 모양 -->
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/modern.css">
+    <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+    <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+    <link rel="stylesheet" href="css/settings.css">
     <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
     <script src="js/modern-style-index.js"></script>
 
     <script>
-        // 게임 화면의 "설정" 버튼이 이 페이지를 창(iframe, ?embed=1)으로 띄운다 — 메인으로 링크는 숨기고,
-        // 데스크톱 앱의 기능(저장 위치 · 업데이트 · 창 표시)은 바깥 창에만 있으므로 빌려 쓴다
+        // 메인 메뉴와 게임 화면이 이 페이지를 창(iframe, ?embed=1)으로 띄운다 (js/settings-window.js) — 메인으로 링크는 숨기고,
+        // 데스크톱 앱의 기능(저장 위치 · 업데이트 · 창 표시 · 폰트)은 바깥 창에만 있으므로 빌려 쓴다
         (function () {
             if (!/[?&]embed=1\b/.test(location.search) || window.parent === window) return;
             document.documentElement.classList.add('settings-embed');
             try { if (!window.hemicycleDesktop && window.parent.hemicycleDesktop) window.hemicycleDesktop = window.parent.hemicycleDesktop; } catch (e) { /* 다른 출처 */ }
-            document.addEventListener('keydown', e => { if (e.key === 'Escape') { try { window.parent.closeSettingsPanel(); } catch (err) { /* 게임 화면 아님 */ } } });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { try { window.parent.closeSettingsPanel(); } catch (err) { /* 게임 화면 아님 */ } } });
         })();
     </script>
-    <style>
-        .settings-embed .settings-nav-back { display: none; }
-    </style>
-
     <script src="js/segmented.js"></script>
     <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
@@ -41,501 +41,228 @@
     <script src="js/time-mode.js"></script>
     <script src="js/devmode.js"></script>
 </head>
-<body class="settings-page">
+<body class="settings-page has-side-nav">
 
-    <div class="terminal-container settings-shell">
-        <div class="corner top-left"></div>
-        <div class="corner bottom-right"></div>
-
-        <div class="header-strip">
-            SETTINGS
-        </div>
-
-        <!-- 두 단 설정 화면: 왼쪽 분류 목록 · 오른쪽 그 분류의 설정 -->
-        <div class="settings-layout">
-            <nav class="settings-nav" data-i18n-aria-label="settings.nav" aria-label="설정 분류">
-                <div class="status-line neon-only">
-                    SYSTEM: ONLINE<br>
-                    CONFIG MODULE
+    <div class="set-shell">
+        <nav class="side-nav" id="settingsNav" data-i18n-aria-label="settings.nav" aria-label="설정 분류">
+            <div class="mn-panel">
+                <div class="mn-search">
+                    <svg class="mn-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                    <input type="search" id="settingsSearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="settings.search" placeholder="설정 찾기" data-i18n-aria-label="settings.search" aria-label="설정 찾기">
+                    <div class="mn-search-results" id="settingsSearchResults" hidden></div>
                 </div>
-                <button class="settings-nav-item" data-section="theme" onclick="showSettingsSection('theme')"><span class="settings-nav-icon">🎨</span><span data-i18n="settings.theme">테마</span></button>
-                <button class="settings-nav-item" data-section="display" onclick="showSettingsSection('display')"><span class="settings-nav-icon">🖥</span><span data-i18n="settings.display">화면</span></button>
-                <button class="settings-nav-item" data-section="etc" onclick="showSettingsSection('etc')"><span class="settings-nav-icon">⚙</span><span data-i18n="settings.etc">기타 설정</span></button>
-                <div class="settings-nav-spacer"></div>
-                <a href="index.html" class="settings-nav-item settings-nav-back" data-i18n="settings.back">← 메인으로</a>
-            </nav>
-
-            <main class="settings-panel">
-                <!-- 테마 -->
-                <section class="settings-section" id="settingsSectionTheme" data-section="theme">
-                    <h2 class="settings-section-title" data-i18n="settings.theme">테마</h2>
-                    <div class="settings-section-desc" data-i18n="settings.theme.desc">라이트/다크는 CRT 효과 없는 깔끔한 화면, 네온은 기존의 레트로 터미널 화면입니다.</div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.theme.mode">THEME MODE / 테마 모드</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="themeModeBtnLight" onclick="selectThemeMode('light')" data-i18n="settings.theme.light">라이트 모드</button>
-                            <button class="lang-select-btn" id="themeModeBtnDark" onclick="selectThemeMode('dark')" data-i18n="settings.theme.dark">다크 모드</button>
-                            <button class="lang-select-btn" id="themeModeBtnTno" onclick="selectThemeMode('tno')" data-i18n="settings.theme.neon">네온 모드</button>
+                <div class="mn-groups">
+                    <section class="mn-group" data-tone="info">
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🖥</span><span class="mn-label" data-i18n="settings.group.look">화면</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <div class="mn-items">
+                            <button type="button" class="mn-item" data-section="theme"><span class="mn-text" data-i18n="settings.theme">테마</span></button>
+                            <button type="button" class="mn-item" data-section="font"><span class="mn-text" data-i18n="settings.font">폰트</span></button>
+                            <button type="button" class="mn-item" data-section="display"><span class="mn-text" data-i18n="settings.window">창 · 해상도</span></button>
+                        </div>
+                    </section>
+                    <section class="mn-group" data-tone="purple">
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🎬</span><span class="mn-label" data-i18n="settings.group.play">게임</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <div class="mn-items">
+                            <button type="button" class="mn-item" data-section="play"><span class="mn-text" data-i18n="settings.play">진행 · 연출</span></button>
+                            <button type="button" class="mn-item" data-section="save"><span class="mn-text" data-i18n="settings.save">저장</span></button>
+                        </div>
+                    </section>
+                    <section class="mn-group" data-tone="gold">
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">⚙</span><span class="mn-label" data-i18n="settings.group.system">시스템</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <div class="mn-items">
+                            <button type="button" class="mn-item" data-section="lang"><span class="mn-text" data-i18n="settings.lang">언어</span></button>
+                            <button type="button" class="mn-item" data-section="update" id="navUpdate" hidden><span class="mn-text" data-i18n="settings.update">업데이트</span></button>
+                            <button type="button" class="mn-item" data-section="dev"><span class="mn-text" data-i18n="settings.dev">개발자 · 디버그</span></button>
+                        </div>
+                    </section>
+                </div>
+                <a href="index.html" class="set-back" data-i18n="settings.back">← 메인으로</a>
+            </div>
+        </nav>
+        <main class="set-main">
+            <div class="set-crumbs" id="setCrumbs"></div>
+            <div class="set-panel" id="setPanel">
+                <section class="set-section" data-section="theme">
+                    <div class="theme-cards" id="themeCards" role="radiogroup" data-i18n-aria-label="settings.theme.mode" aria-label="테마 고르기"></div>
+                    <div class="set-block" id="themeModGroup" hidden><h3 class="set-card-title" data-i18n="settings.theme.mods">모드 테마</h3><div class="theme-cards" id="themeModList" role="radiogroup"></div></div>
+                    <div class="set-block" id="themeNeonGroup">
+                    <h3 class="set-card-title" data-i18n="settings.theme.neonOnly">네온 테마</h3>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.theme.color">강조 색</div><div class="set-desc" data-i18n="settings.theme.colorHint">테두리 · 글자 · 마우스 커서의 색입니다</div></div>
+                            <div class="set-ctl"><input type="color" id="themeColorInput" onchange="onThemeColorChange(this.value)" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><input type="text" class="set-input set-hex" id="themeColorHexInput" maxlength="7" placeholder="#00ffff" spellcheck="false" onchange="onThemeColorHexChange(this.value)" data-i18n-aria-label="settings.theme.color" aria-label="강조 색"><button type="button" class="set-btn" id="themeColorResetBtn" onclick="onThemeColorReset()" data-i18n="settings.theme.colorReset">기본값</button></div>
+                        </div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.tooltip">말풍선 색</div><div class="set-desc" data-i18n="settings.display.tipHint">회색 버튼 · 글자에 마우스를 올렸을 때 뜨는 말풍선입니다. 색이 있는 버튼의 말풍선은 그 버튼 색을 따릅니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="tipGrayNeon" onclick="selectTipGray('neon')" data-i18n="settings.display.tipNeon">강조 색</button><button type="button" id="tipGrayGray" onclick="selectTipGray('gray')" data-i18n="settings.display.tipGray">회색</button></div></div>
                         </div>
                     </div>
-                    <!-- 모드 테마 (데스크톱 앱 — 모드 폴더 · 창작마당) — 있을 때만 보임 -->
-                    <div class="settings-group" id="themeModGroup" style="display:none;">
-                        <div class="settings-label" data-i18n="settings.theme.mods">MOD THEMES / 모드 테마</div>
-                        <div class="lang-select-group" id="themeModList"></div>
                     </div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.theme.template">THEME TEMPLATE / 테마 템플릿</div>
-                        <button class="lang-select-btn" onclick="downloadThemeTemplate()" style="width:100%;" data-i18n="settings.theme.templateBtn">테마 템플릿 받기 (.json)</button>
-                        <div class="settings-hint" data-i18n="settings.theme.templateHint">지금 테마의 색이 채워진 테마 파일을 받습니다. id · name과 색을 바꾼 뒤 데스크톱 앱의 모드 폴더에 폴더째 넣으면 "모드 테마"에 나타납니다.</div>
-                    </div>
-                    <div class="settings-group" id="themeColorSection">
-                        <div class="settings-label"><span data-i18n="settings.theme.color">THEME COLOR / 테마 색</span> <span id="themeColorTnoOnlyNote" style="color:#666;font-size:0.75rem;text-transform:none;"></span></div>
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <input type="color" id="themeColorInput" onchange="onThemeColorChange(this.value)"
-                                style="width:52px;height:40px;padding:0;border:2px solid var(--tno-border);background:none;cursor:pointer;">
-                            <input type="text" id="themeColorHexInput" maxlength="7" placeholder="#00ffff"
-                                onchange="onThemeColorHexChange(this.value)"
-                                style="width:90px;background:#000;border:1px solid var(--tno-border);color:var(--tno-neon);font-family:inherit;font-size:0.9rem;padding:8px 6px;text-align:center;text-transform:uppercase;">
-                            <button class="lang-select-btn" id="themeColorResetBtn" onclick="onThemeColorReset()" style="padding:8px 12px;" data-i18n="settings.theme.colorReset">기본값으로 초기화</button>
+                    <div class="set-block">
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.theme.template">테마 만들기</div><div class="set-desc" data-i18n="settings.theme.templateHint">지금 테마의 색이 채워진 파일을 받아 이름과 색을 바꾼 뒤, 새 폴더에 담아 모드 폴더에 넣으면 "모드 테마"에 나타납니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" onclick="downloadThemeTemplate()" data-i18n="settings.theme.templateBtn">템플릿 받기</button><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
                         </div>
-                        <div class="settings-hint" data-i18n="settings.theme.colorHint">네온 모드의 강조 색(테두리·글자 등)에 적용됩니다</div>
+                    </div>
                     </div>
                 </section>
 
-                <!-- 화면 -->
-                <section class="settings-section" id="settingsSectionDisplay" data-section="display">
-                    <h2 class="settings-section-title" data-i18n="settings.display">화면</h2>
-                    <div class="settings-section-desc" data-i18n="settings.display.desc">창 표시와 화면 요소를 고릅니다.</div>
-                    <div class="settings-group" id="displayModeGroup">
-                        <div class="settings-label" data-i18n="settings.display.window">WINDOW / 창 표시</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="displayModeBtnWindowed" onclick="selectDisplayMode('windowed')" data-i18n="settings.display.windowed">창 모드</button>
-                            <button class="lang-select-btn" id="displayModeBtnFullscreen" onclick="selectDisplayMode('fullscreen')" data-i18n="settings.display.fullscreen">전체 화면</button>
-                            <button class="lang-select-btn" id="displayModeBtnBorderless" onclick="selectDisplayMode('borderless')" data-i18n="settings.display.borderless">테두리 없는 전체 화면</button>
+                <section class="set-section" data-section="font">
+                    <div class="font-top"><div class="set-seg" role="group"><button type="button" id="fontForModern" onclick="pickFontFamily('modern')" data-i18n="settings.font.modern">라이트 · 다크</button><button type="button" id="fontForNeon" onclick="pickFontFamily('neon')" data-i18n="settings.font.neon">네온</button></div><div class="set-desc" data-i18n="settings.font.desc">라이트 · 다크와 네온의 폰트를 따로 고릅니다</div></div>
+                    <div class="font-preview" id="fontPreview" aria-hidden="true"><b id="fontPreviewName"></b><p data-i18n="settings.font.sample">제22대 국회 재적 300석, 과반 151석</p><small>Hemicycle ABCabc 0123456789</small></div>
+                    <div class="set-block"><h3 class="set-card-title" data-i18n="settings.font.list">폰트 고르기</h3><div class="set-card font-list" id="fontList" role="radiogroup"></div></div>
+                    <div class="set-block" id="fontAdjustGroup">
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.font.size">글자 크기</div><div class="set-desc" data-i18n="settings.font.sizeHint">폰트마다 보이는 크기가 달라서, 너무 작거나 크게 보일 때 맞춥니다</div></div>
+                            <div class="set-ctl"><input type="range" id="fontAdjust" min="80" max="130" step="1" oninput="previewFontAdjust(this.value)" onchange="commitFontAdjust(this.value)" data-i18n-aria-label="settings.font.size" aria-label="글자 크기"><output class="set-num" id="fontAdjustNum">100%</output></div>
                         </div>
-                        <div class="settings-hint" id="displayModeHint" data-i18n="settings.display.f11">F11 키로 전체 화면과 창 모드를 오갈 수 있습니다</div>
                     </div>
-                    <div class="settings-group" id="resolutionGroup">
-                        <div class="settings-label" data-i18n="settings.display.resolution">RESOLUTION / 해상도</div>
-                        <select id="resolutionSelect" class="dev-code-input" style="width:100%;" onchange="selectResolution(this.value)"></select>
-                        <div class="settings-hint" id="resolutionHint"></div>
                     </div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.display.exec">EXECUTE / 실행 버튼</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="execBtnOff" onclick="selectExecButton(false)" data-i18n="common.hide">숨기기</button>
-                            <button class="lang-select-btn" id="execBtnOn" onclick="selectExecButton(true)" data-i18n="common.show">표시</button>
+                    <div class="set-block">
+                    <h3 class="set-card-title" data-i18n="settings.font.add">폰트 더하기</h3>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.font.file">폰트 파일 넣기</div><div class="set-desc" id="fontFileMsg" data-i18n="settings.font.fileHint">.ttf · .otf · .woff · .woff2 — 굵기별 파일은 한꺼번에 고르면 하나로 묶입니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" id="fontImportBtn" onclick="importFont()" data-i18n="settings.font.fileBtn">파일 고르기…</button></div>
                         </div>
-                        <div class="settings-hint" data-i18n="settings.display.execHint">편집 패널 아래의 "PROTOCOL EXECUTE"(실행) 버튼입니다. 설정을 바꾸면 의석 화면이 알아서 다시 그려져서 기본으로 숨겨 둡니다. 숨겨도 입력 칸 밖에서 Enter를 누르면 다시 그려요.</div>
-                    </div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.display.vote">VOTE / 표결 연출</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="voteStyleClassic" onclick="selectVoteStyle('classic')" data-i18n="settings.display.voteClassic">기존</button>
-                            <button class="lang-select-btn" id="voteStyleNew" onclick="selectVoteStyle('new')" data-i18n="settings.display.voteNew">개편</button>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.font.system">PC에 깔린 폰트</div><div class="set-desc" id="fontSystemMsg" data-i18n="settings.font.systemHint">이 컴퓨터에 설치된 폰트를 그대로 씁니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" id="fontSystemBtn" onclick="showSystemFonts()" data-i18n="settings.font.systemBtn">목록에서 고르기…</button></div>
                         </div>
-                        <div class="settings-hint" data-i18n="settings.display.voteHint">기존: 좌석에 찬성 · 반대 · 기권을 바로 찍고 "표결 확정"으로 끝냅니다. 개편: 좌석 · 당론으로 예정 표를 정해 두고 "표결 시작"을 누르면 의원들이 무작위 타이밍으로 하나씩 투표한 뒤 찬성 · 반대 · 기권 순으로 자리가 모입니다.</div>
-                    </div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.display.count">COUNT / 개표 연출</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="seatFillSeq" onclick="selectSeatFill('seq')" data-i18n="settings.display.countSeq">순차적으로 채우기</button>
-                            <button class="lang-select-btn" id="seatFillRandom" onclick="selectSeatFill('random')" data-i18n="settings.display.countRandom">무작위 자리 채우기</button>
+                        <div class="font-system" id="fontSystemBox" hidden><input type="search" class="set-input" id="fontSystemSearch" data-i18n-placeholder="settings.font.search" placeholder="폰트 이름 찾기" oninput="renderSystemFonts()"><div class="font-list" id="fontSystemList"></div></div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.font.workshop">창작마당 폰트</div><div class="set-desc" data-i18n="settings.font.workshopHint">구독한 폰트는 위 목록에 바로 나옵니다. 직접 넣은 폰트의 폴더는 그대로 창작마당에 올릴 수 있습니다 (다시 배포해도 되는 폰트만)</div></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button></div>
                         </div>
-                        <div class="settings-hint" data-i18n="settings.display.countHint">개표하는 동안 반원의 의석을 정당 순서대로 왼쪽부터 채울지, 최종 자리 배치에서 무작위 순서로 켤지 고릅니다 (선거 › 설정에서도 바꿀 수 있어요).</div>
                     </div>
-                    <div class="settings-group">
-                        <div class="settings-label" data-i18n="settings.display.tooltip">TOOLTIP / 네온 말풍선 색</div>
-                        <div class="lang-select-group">
-                            <button class="lang-select-btn" id="tipGrayNeon" onclick="selectTipGray('neon')" data-i18n="settings.display.tipNeon">네온 기본색</button>
-                            <button class="lang-select-btn" id="tipGrayGray" onclick="selectTipGray('gray')" data-i18n="settings.display.tipGray">회색 그대로</button>
-                        </div>
-                        <div class="settings-hint" data-i18n="settings.display.tipHint">네온 테마에서 회색 버튼 · 글자에 마우스를 올렸을 때 뜨는 말풍선의 색입니다. 색이 있는 버튼(입법 · 선거 등)의 말풍선은 언제나 그 버튼 색을 따릅니다.</div>
                     </div>
                 </section>
 
-                <!-- 기타 설정 -->
-                <section class="settings-section" id="settingsSectionEtc" data-section="etc">
-                    <h2 class="settings-section-title" data-i18n="settings.etc">기타 설정</h2>
-                    <div class="settings-section-desc" data-i18n="settings.etc.desc">그 밖의 설정입니다.</div>
-                    <div class="settings-group" id="saveDirGroup" hidden>
-                        <div class="settings-label" data-i18n="settings.etc.saveDir">SAVE FOLDER / 저장 위치</div>
+                <section class="set-section" data-section="display">
+                    <div class="set-block">
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.window">창 표시</div><div class="set-desc" id="displayModeHint" data-i18n="settings.display.f11">F11 키로 전체 화면과 창 모드를 오갈 수 있습니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="displayModeBtnWindowed" onclick="selectDisplayMode('windowed')" data-i18n="settings.display.windowed">창 모드</button><button type="button" id="displayModeBtnFullscreen" onclick="selectDisplayMode('fullscreen')" data-i18n="settings.display.fullscreen">전체 화면</button><button type="button" id="displayModeBtnBorderless" onclick="selectDisplayMode('borderless')" data-i18n="settings.display.borderless">테두리 없음</button></div></div>
+                        </div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.resolution">해상도</div><div class="set-desc" id="resolutionHint"></div></div>
+                            <div class="set-ctl"><select id="resolutionSelect" class="set-input" onchange="selectResolution(this.value)" data-i18n-aria-label="settings.display.resolution" aria-label="해상도"></select></div>
+                        </div>
+                        <div class="set-row" id="zoomRow" hidden>
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.zoom">화면 배율</div><div class="set-desc" data-i18n="settings.display.zoomHint">글자와 버튼을 모두 키우거나 줄입니다 (Ctrl + · Ctrl − · Ctrl 0)</div></div>
+                            <div class="set-ctl"><div class="set-step"><button type="button" onclick="stepZoom(-1)" data-i18n-aria-label="settings.display.zoomOut" aria-label="작게">−</button><output id="zoomValue">100%</output><button type="button" onclick="stepZoom(1)" data-i18n-aria-label="settings.display.zoomIn" aria-label="크게">+</button></div></div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                <section class="set-section" data-section="play">
+                    <div class="set-block">
+                    <h3 class="set-card-title" data-i18n="settings.play.time">진행</h3>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.etc.timeMode">진행 방식</div><div class="set-desc" data-i18n="settings.etc.timeModeHint">턴제는 날짜 줄의 버튼으로 날짜를 넘기고, 실시간은 진행 · 일시정지(Space)와 1~5단계 속도로 흐릅니다. 시나리오는 제작자가 정한 방식을 따릅니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" id="timeModeGroup" role="group"><button type="button" id="timeModeTurnBtn" onclick="HemiTimeMode.set('turn')" data-i18n="settings.etc.turn">턴제</button><button type="button" id="timeModeRealtimeBtn" onclick="HemiTimeMode.set('realtime')" data-i18n="settings.etc.realtime">실시간</button></div></div>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="set-block">
+                    <h3 class="set-card-title" data-i18n="settings.play.show">연출 · 표시</h3>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.vote">표결 연출</div><div class="set-desc" data-i18n="settings.display.voteHint">한 명씩 투표: 예정 표를 정해 두고 "표결 시작"을 누르면 의원들이 차례로 투표합니다. 바로 표시: 좌석에 찬성 · 반대 · 기권을 바로 찍습니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="voteStyleNew" onclick="selectVoteStyle('new')" data-i18n="settings.display.voteNew">한 명씩 투표</button><button type="button" id="voteStyleClassic" onclick="selectVoteStyle('classic')" data-i18n="settings.display.voteClassic">바로 표시</button></div></div>
+                        </div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.count">개표 연출</div><div class="set-desc" data-i18n="settings.display.countHint">개표하는 동안 반원의 의석이 켜지는 순서입니다 (선거 › 설정에서도 바꿀 수 있습니다)</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="seatFillSeq" onclick="selectSeatFill('seq')" data-i18n="settings.display.countSeq">왼쪽부터</button><button type="button" id="seatFillRandom" onclick="selectSeatFill('random')" data-i18n="settings.display.countRandom">무작위</button></div></div>
+                        </div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.exec">실행 버튼 보이기</div><div class="set-desc" data-i18n="settings.display.execHint">편집 패널 아래의 "PROTOCOL EXECUTE" 버튼입니다. 의석 화면은 저절로 다시 그려지고, 입력 칸 밖에서 Enter를 눌러도 다시 그립니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="execSwitch" role="switch" aria-checked="false" onclick="selectExecButton(!getExecButton())"><i></i></button></div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                <section class="set-section" data-section="save">
+                    <div class="set-block">
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.save.auto">자동 저장</div><div class="set-desc" data-i18n="settings.save.autoHint">열어 둔 세이브를 정한 간격마다 저장합니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="autosaveSwitch" role="switch" aria-checked="false" onclick="toggleAutosaveSetting()"><i></i></button></div>
+                        </div>
+                        <div class="set-row" id="autosaveIntervalRow">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.save.interval">저장 간격</div></div>
+                            <div class="set-ctl"><select id="autosaveInterval" class="set-input" onchange="selectAutosaveInterval(this.value)" data-i18n-aria-label="settings.save.interval" aria-label="저장 간격"></select></div>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="set-block" id="saveDirGroup" hidden>
+                    <h3 class="set-card-title" data-i18n="settings.etc.saveDir">저장 위치</h3>
+                    <div class="set-card">
                         <div class="save-dir-path" id="saveDirPath" translate="no"></div>
-                        <div class="update-row">
-                            <button type="button" class="lang-select-btn" onclick="openSaveDir()" data-i18n="settings.etc.openFolder">폴더 열기</button>
-                            <button type="button" class="lang-select-btn" onclick="chooseSaveDir()" data-i18n="settings.etc.chooseFolder">위치 바꾸기…</button>
-                            <button type="button" class="lang-select-btn" id="saveDirResetBtn" onclick="resetSaveDir()" data-i18n="settings.etc.resetFolder">기본 위치로</button>
-                        </div>
-                        <div class="settings-hint" id="saveDirMsg"></div>
-                        <div class="settings-hint" data-i18n="settings.etc.saveDirHint">세이브는 앱 안이 아니라 이 폴더에 세이브마다 "이름.hemi" 파일로 저장됩니다 — 그대로 백업 · 복사하거나 다른 기기에서 "불러오기"로 열 수 있어요. 탐색기에서 넣은 .hemi 파일은 다음에 시작 화면을 열 때 세이브로 보이고, 게임에서 지운 세이브는 휴지통으로 갑니다. 위치를 바꾸면 지금 세이브가 새 폴더로 옮겨져요. (Program Files처럼 관리자 권한이 필요한 폴더는 쓸 수 없어요)</div>
+                        <div class="set-actions"><button type="button" class="set-btn" onclick="openSaveDir()" data-i18n="settings.etc.openFolder">폴더 열기</button><button type="button" class="set-btn" onclick="chooseSaveDir()" data-i18n="settings.etc.chooseFolder">위치 바꾸기…</button><button type="button" class="set-btn" id="saveDirResetBtn" onclick="resetSaveDir()" data-i18n="settings.etc.resetFolder">기본 위치로</button></div>
+                        <div class="set-desc set-msg" id="saveDirMsg"></div>
+                        <div class="set-desc" data-i18n="settings.etc.saveDirHint">세이브마다 "이름.hemi" 파일로 저장됩니다. 그대로 백업 · 복사하거나 다른 기기에서 "불러오기"로 열 수 있고, 여기에 넣은 .hemi 파일은 다음에 시작 화면을 열 때 세이브로 보입니다. 게임에서 지운 세이브는 휴지통으로 갑니다. 위치를 바꾸면 지금 세이브도 새 폴더로 옮겨집니다 (Program Files처럼 관리자 권한이 필요한 폴더는 쓸 수 없습니다)</div>
                     </div>
-                    <div class="settings-group" id="updateGroup" hidden>
-                        <div class="settings-label" data-i18n="settings.etc.update">UPDATE / 업데이트</div>
-                        <div class="settings-hint" id="updateVersion"></div>
-                        <div class="update-status" id="updateStatus"></div>
-                        <div class="update-bar" id="updateBarWrap" hidden><div class="update-bar-fill" id="updateBar"></div></div>
-                        <div class="update-row">
-                            <button type="button" class="lang-select-btn" id="updateCheckBtn" onclick="checkUpdateNow()" data-i18n="settings.etc.checkUpdate">업데이트 확인</button>
-                            <button type="button" class="lang-select-btn active" id="updateInstallBtn" onclick="installUpdateNow()" hidden data-i18n="settings.etc.installUpdate">지금 다시 시작해 설치</button>
-                            <button type="button" class="lang-select-btn" onclick="hemicycleDesktop.openReleases()" data-i18n="settings.etc.releases">릴리스 페이지</button>
-                        </div>
-                        <div class="settings-hint" data-i18n="settings.etc.updateHint">새 버전이 GitHub Release에 올라오면 반드시 업데이트해야 합니다 — 설치판은 자동으로 받아 저장 후 다시 시작해 설치하고, 업데이트 전까지는 앱을 쓸 수 없습니다.</div>
-                    </div>
-                    <div class="settings-group" id="devModeGroup">
-                        <div class="settings-label" data-i18n="settings.etc.dev">DEVELOPER MODE / 개발자 모드</div>
-                        <div class="settings-hint dev-locked-note" id="devLockedNote" hidden></div>
-                        <form class="dev-code-row" id="devCodeForm" onsubmit="submitDevCode(event)">
-                            <input type="password" id="devCodeInput" class="dev-code-input" data-i18n-placeholder="settings.etc.devCode" placeholder="개발자 코드" autocomplete="off" autocapitalize="off" spellcheck="false">
-                            <button type="submit" class="lang-select-btn" data-i18n="common.ok">확인</button>
-                        </form>
-                        <div class="settings-hint" id="devCodeMsg">개발자 코드를 넣으면 다음 업데이트 미리보기(티저) 화면을 열 수 있습니다.</div>
-                        <div id="devOnBox" hidden>
-                            <div class="dev-teaser-list" id="devTeaserList"></div>
-                            <button type="button" class="lang-select-btn" onclick="turnOffDevMode()" style="width:100%;margin-top:10px;" data-i18n="settings.etc.devOff">끄기</button>
-                        </div>
-                    </div>
-                    <div class="settings-group" id="debugModeGroup">
-                        <div class="settings-label" data-i18n="settings.etc.debug">DEBUG MODE / 디버그 모드</div>
-                        <div class="settings-hint" style="margin-top:0;margin-bottom:8px;" data-i18n="settings.etc.hiddenGov">숨겨진 정부 형태</div>
-                        <div class="lang-select-group">
-                            <button type="button" class="lang-select-btn" id="debugHiddenGovShowBtn" onclick="selectDebugHiddenGov(true)" data-i18n="settings.etc.hiddenGovShow">보이기</button>
-                            <button type="button" class="lang-select-btn" id="debugHiddenGovHideBtn" onclick="selectDebugHiddenGov(false)" data-i18n="common.hide">숨기기</button>
-                        </div>
-                        <div class="settings-hint" data-i18n="settings.etc.hiddenGovHint">보이기를 고르면 내각 › 정부 형태 · 권한의 정부 형태 아래에 쿠데타 · 혁명 · 왕정복고로만 들어가던 숨겨진 정부 형태(1.6.2 군정 · 1.6.3 당-국가 체제 · 1.6.6 전제군주정)가 나와 바로 바꿀 수 있습니다. 전제군주정은 그 기능이 들어간 미리보기(티저) 화면에서만 보입니다.</div>
-                        <div class="settings-hint" style="margin-top:14px;margin-bottom:8px;" data-i18n="settings.etc.timeMode">진행 방식</div>
-                        <div class="lang-select-group" id="timeModeGroup">
-                            <button type="button" class="lang-select-btn active" id="timeModeTurnBtn" onclick="HemiTimeMode.set('turn')" aria-pressed="true" data-i18n="settings.etc.turn">턴제</button>
-                            <button type="button" class="lang-select-btn" id="timeModeRealtimeBtn" onclick="HemiTimeMode.set('realtime')" aria-pressed="false" data-i18n="settings.etc.realtime">실시간</button>
-                        </div>
-                        <div class="settings-hint" data-i18n="settings.etc.timeModeHint">턴제에서는 날짜 줄의 버튼으로 날짜를 넘깁니다. 실시간에서는 날짜를 정한 뒤 진행/일시정지 · 1~5단계 속도를 사용하세요 (Space 전환). 이벤트·설정 확인 중에는 멈추며 불러오면 일시정지합니다. 시나리오는 제작자가 지정한 진행 방식을 따릅니다.</div>
                     </div>
                 </section>
-            </main>
-        </div>
 
-        <!-- 저작권 표시: 화면 맨 아래 -->
-        <div class="footer settings-footer">
-            &copy; 2025-2026 Pilcrow1926
-        </div>
+                <section class="set-section" data-section="lang">
+                    <div class="set-card set-choices" id="langList" role="radiogroup" data-i18n-aria-label="settings.lang" aria-label="언어"></div>
+                    <div class="set-block">
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.lang.pack">언어 팩 더하기</div><div class="set-desc" data-i18n="settings.lang.packHint">창작마당에서 구독한 언어 팩은 목록에 바로 나옵니다. 번역 템플릿은 메인 화면의 🌐에서 받습니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-btn" onclick="document.getElementById('langPackInput').click()" data-i18n="settings.lang.packBtn">파일 불러오기…</button><button type="button" class="set-btn" data-desktop onclick="openMods()" data-i18n="home.lang.modsFolder">모드 폴더 열기</button><input type="file" id="langPackInput" accept=".json,application/json" hidden onchange="importSettingsLangPack(this)"></div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+                <section class="set-section" data-section="update">
+                    <div class="set-block">
+                    <div class="set-card">
+                        <div class="update-head"><div class="set-name" id="updateVersion"></div><div class="set-desc" id="updateStatus"></div></div>
+                        <div class="update-bar" id="updateBarWrap" hidden><div class="update-bar-fill" id="updateBar"></div></div>
+                        <div class="set-actions"><button type="button" class="set-btn primary" id="updateInstallBtn" hidden onclick="installUpdateNow()" data-i18n="settings.etc.installUpdate">지금 다시 시작해 설치</button><button type="button" class="set-btn" id="updateCheckBtn" onclick="checkUpdateNow()" data-i18n="settings.etc.checkUpdate">업데이트 확인</button><button type="button" class="set-btn" onclick="hemicycleDesktop.openReleases()" data-i18n="settings.etc.releases">릴리스 페이지</button></div>
+                        <div class="set-desc" data-i18n="settings.etc.updateHint">새 버전이 나오면 반드시 업데이트해야 합니다. 설치판은 자동으로 받아 저장한 뒤 다시 시작해 설치하고, 업데이트 전까지는 앱을 쓸 수 없습니다</div>
+                    </div>
+                    </div>
+                </section>
+
+                <section class="set-section" data-section="dev">
+                    <div class="set-block" id="devModeGroup">
+                    <h3 class="set-card-title" data-i18n="settings.etc.dev">개발자 모드</h3>
+                    <div class="set-card">
+                        <div class="set-desc dev-locked-note" id="devLockedNote" hidden></div>
+                        <form class="set-row" id="devCodeForm" onsubmit="submitDevCode(event)">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.etc.devCode">개발자 코드</div></div>
+                            <div class="set-ctl"><input type="password" id="devCodeInput" class="set-input" data-i18n-aria-label="settings.etc.devCode" aria-label="개발자 코드" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="set-btn" data-i18n="common.ok">확인</button></div>
+                        </form>
+                        <div class="set-desc" id="devCodeMsg"></div>
+                        <div id="devOnBox" hidden><div class="dev-teaser-list" id="devTeaserList"></div><button type="button" class="set-btn" onclick="turnOffDevMode()" data-i18n="settings.etc.devOff">개발자 모드 끄기</button></div>
+                    </div>
+                    </div>
+                    <div class="set-block" id="debugModeGroup">
+                    <h3 class="set-card-title" data-i18n="settings.etc.debug">디버그</h3>
+                    <div class="set-card">
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.etc.hiddenGov">숨겨진 정부 형태 보이기</div><div class="set-desc" data-i18n="settings.etc.hiddenGovHint">쿠데타 · 혁명 · 왕정복고로만 들어가던 정부 형태(군정 · 당-국가 체제 · 전제군주정)를 내각 › 정부 형태 · 권한에서 바로 고를 수 있습니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="debugHiddenGovSwitch" role="switch" aria-checked="false" onclick="selectDebugHiddenGov(!HemiDev.debug.hiddenGov())"><i></i></button></div>
+                        </div>
+                    </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
     </div>
 
-    <script>
-        // ===== 자동 업데이트 (데스크톱 앱만 — electron/updater.js) =====
-        // 설치 프로그램으로 깐 앱은 GitHub Release의 새 버전을 뒤에서 받아 두었다가 다시 시작할 때 설치,
-        // 압축판은 새 버전이 있으면 알려 주고 릴리스 페이지를 연다
-        // 키 번역(js/lang.js) — data-i18n이 달린 요소의 글자를 바꿀 때는 키도 함께 바꾼다 (안 그러면 페이지를 다 읽을 때 원래 키 글자로 돌아감)
-        function setKey(el, key, vars, attr) {
-            if(!el) return;
-            const data = attr ? 'data-i18n-' + attr : 'data-i18n';
-            el.setAttribute(data, key);
-            if(vars) el.setAttribute('data-i18n-vars', JSON.stringify(vars)); else el.removeAttribute('data-i18n-vars');
-            if(attr) el.setAttribute(attr, i18n(key, vars)); else el.textContent = i18n(key, vars);
-        }
-        const updApi = window.hemicycleDesktop && window.hemicycleDesktop.getUpdateState ? window.hemicycleDesktop : null;
-        function renderUpdate(st) {
-            if(!st) return;
-            document.getElementById('updateGroup').hidden = false;
-            const noteKey = { notify: 'settings.etc.modeNotify', steam: 'settings.etc.modeSteam', off: 'settings.etc.modeOff' }[st.mode];
-            document.getElementById('updateVersion').textContent = i18n('settings.etc.version', { version: st.version }) + (noteKey ? ' · ' + i18n(noteKey) : '');
-            const latest = st.latest || '';
-            const msg = {
-                idle: '', off: '', checking: i18n('settings.etc.checking'), none: st.latest ? i18n('settings.etc.upToDateV', { latest }) : i18n('settings.etc.upToDate'),
-                downloading: i18n('settings.etc.downloading', { latest, percent: st.percent || 0 }),
-                downloaded: i18n('settings.etc.downloaded', { latest }),
-                installing: i18n('settings.etc.installing', { latest }),
-                available: i18n('settings.etc.available', { latest }),
-                error: i18n('settings.etc.updateError', { error: st.error || i18n('settings.etc.unknownError') }),
-            }[st.status] || '';
-            document.getElementById('updateStatus').textContent = msg;
-            document.getElementById('updateBarWrap').hidden = st.status !== 'downloading';
-            document.getElementById('updateBar').style.width = (st.percent || 0) + '%';
-            document.getElementById('updateInstallBtn').hidden = st.status !== 'downloaded';
-            document.getElementById('updateCheckBtn').disabled = st.mode === 'off' || st.status === 'checking' || st.status === 'downloading';
-        }
-        async function checkUpdateNow() { if(updApi) { await updApi.checkForUpdates(); renderUpdate(await updApi.getUpdateState()); } }
-        async function installUpdateNow() { if(updApi) await updApi.installUpdate(); }
-        if(updApi) {
-            updApi.onUpdateStatus(renderUpdate);
-            updApi.getUpdateState().then(renderUpdate);
-        }
-
-        // ===== 저장 위치 (데스크톱 앱만 — electron/saves.js) =====
-        const saveApi = window.hemicycleDesktop && window.hemicycleDesktop.saves ? window.hemicycleDesktop.saves : null;
-        function renderSaveDir(info, msg) {
-            if(!info) return;
-            document.getElementById('saveDirGroup').hidden = false;
-            document.getElementById('saveDirPath').textContent = info.dir + (info.isDefault ? '  ' + i18n('settings.etc.defaultDir') : '');
-            document.getElementById('saveDirResetBtn').hidden = !!info.isDefault;
-            const box = document.getElementById('saveDirMsg');
-            box.textContent = msg || '';
-            box.classList.toggle('is-error', !!(info && info.ok === false && msg)); // 오류는 테마의 경고 색 (css/index.css · css/modern.css)
-        }
-        // 앱이 넘긴 오류 code → 고른 언어의 글자 (common.saveFolder.<code>)
-        function saveDirError(r) {
-            const key = c => 'common.saveFolder.' + c;
-            const text = c => i18n(window.HemiLang && HemiLang.has(key(c)) ? key(c) : key('failed'));
-            if(r && r.code === 'moveFailed') return i18n('common.saveFolder.moveFailed', { reason: text(r.cause || 'failed') });
-            return text((r && r.code) || 'failed');
-        }
-        async function openSaveDir() { if(saveApi) await saveApi.openDir(); }
-        async function chooseSaveDir() {
-            if(!saveApi) return;
-            const r = await saveApi.chooseDir(i18n('common.saveFolder.chooseTitle'));
-            if(r && !r.canceled) renderSaveDir(r, r.ok ? i18n('settings.etc.movedNew') : saveDirError(r));
-        }
-        async function resetSaveDir() {
-            if(!saveApi) return;
-            const r = await saveApi.resetDir();
-            renderSaveDir(r, r.ok ? i18n('settings.etc.movedDefault') : saveDirError(r));
-        }
-        if(saveApi) saveApi.info().then(info => renderSaveDir(info));
-
-        // ===== 분류 전환 — 선택한 분류는 주소(#display 등)에 남겨 새로고침해도 그대로 =====
-        const SETTINGS_SECTIONS = ['theme', 'display', 'etc'];
-        function showSettingsSection(key) {
-            if(!SETTINGS_SECTIONS.includes(key)) key = SETTINGS_SECTIONS[0];
-            document.querySelectorAll('.settings-section').forEach(sec => sec.classList.toggle('active', sec.dataset.section === key));
-            document.querySelectorAll('.settings-nav-item[data-section]').forEach(b => b.classList.toggle('active', b.dataset.section === key));
-            if(location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
-            document.querySelector('.settings-panel')?.scrollTo(0, 0);
-        }
-        showSettingsSection((location.hash || '').slice(1));
-        window.addEventListener('hashchange', () => showSettingsSection((location.hash || '').slice(1)));
-
-        // Steam 데모 빌드에는 개발자 모드가 없음
-        if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('devModeGroup').hidden = true;
-        // ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js) =====
-        function renderDevMode(msg) {
-            const on = HemiDev.anyOn(), full = HemiDev.isOn();
-            document.getElementById('devCodeForm').hidden = full;
-            document.getElementById('devOnBox').hidden = !on;
-            document.getElementById('devCodeMsg').textContent = msg || i18n(full ? 'settings.etc.devIsOn' : 'settings.etc.devHint');
-            document.getElementById('devCodeMsg').classList.toggle('dev-code-err', msg === DEV_WRONG);
-            document.getElementById('devTeaserList').innerHTML = on ? HemiDev.teasers.map(t =>
-                `<a class="lang-select-btn dev-teaser-link" href="${t.file}" target="_top"><b>${t.title}</b><span>${t.note}</span></a>`).join('') : '';
-            const note = document.getElementById('devLockedNote');
-            const locked = new URLSearchParams(location.search).get('locked');
-            note.hidden = !locked || HemiDev.canOpen(locked);
-            if (locked) note.textContent = i18n('settings.etc.devLocked', { id: String(locked).replace(/[^\w]/g, '') });
-        }
-        const DEV_WRONG = i18n('settings.etc.devWrong');
-        function submitDevCode(e) {
-            e.preventDefault();
-            const input = document.getElementById('devCodeInput');
-            const ok = HemiDev.unlock(input.value);
-            input.value = '';
-            renderDevMode(!ok ? DEV_WRONG : i18n('settings.etc.devTurnedOn'));
-        }
-        function turnOffDevMode() {
-            HemiDev.lock();
-            renderDevMode(i18n('settings.etc.devTurnedOff'));
-        }
-        renderDevMode();
-
-        // ===== 디버그 모드 — 숨겨진 정부 형태 보이기/숨기기 (js/devmode.js) =====
-        function selectDebugHiddenGov(on) {
-            HemiDev.debug.setHiddenGov(on);
-            renderDebugMode();
-        }
-        function renderDebugMode() {
-            const on = HemiDev.debug.hiddenGov();
-            document.getElementById('debugHiddenGovShowBtn').classList.toggle('active', on);
-            document.getElementById('debugHiddenGovHideBtn').classList.toggle('active', !on);
-        }
-        renderDebugMode();
-
-        function selectExecButton(on) { setExecButton(on); renderExecButtons(); }
-        function renderExecButtons() {
-            const on = getExecButton();
-            document.getElementById('execBtnOn').classList.toggle('active', on);
-            document.getElementById('execBtnOff').classList.toggle('active', !on);
-        }
-        renderExecButtons();
-
-        // ===== 표결 연출 · 개표 연출 — main.html이 같은 localStorage 키를 읽는다 =====
-        function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-        function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 환경 */ } }
-        function selectVoteStyle(v) { lsSet('hemiVoteStyle', v === 'classic' ? 'classic' : 'new'); renderPlayStyleButtons(); }
-        function selectSeatFill(v) { lsSet('hemiElecSeatFill', v === 'random' ? 'random' : 'seq'); renderPlayStyleButtons(); }
-        function selectTipGray(v) { lsSet('hemiTipNeonGray', v === 'gray' ? 'gray' : 'neon'); renderPlayStyleButtons(); }
-        function renderPlayStyleButtons() {
-            const tipGray = lsGet('hemiTipNeonGray') === 'gray';
-            document.getElementById('tipGrayGray').classList.toggle('active', tipGray);
-            document.getElementById('tipGrayNeon').classList.toggle('active', !tipGray);
-            const vNew = lsGet('hemiVoteStyle') !== 'classic';
-            document.getElementById('voteStyleNew').classList.toggle('active', vNew);
-            document.getElementById('voteStyleClassic').classList.toggle('active', !vNew);
-            const rnd = lsGet('hemiElecSeatFill') === 'random';
-            document.getElementById('seatFillRandom').classList.toggle('active', rnd);
-            document.getElementById('seatFillSeq').classList.toggle('active', !rnd);
-        }
-        renderPlayStyleButtons();
-
-        // ===== 창 표시 방식 — 앱에서는 창 모드 · 전체 화면 · 테두리 없는 전체 화면,
-        // 웹에서는 창 모드 · 전체 화면만 (웹의 전체 화면은 다른 페이지로 옮기면 풀림) =====
-        const desktopApi = window.hemicycleDesktop || null;
-        let displayMode = 'windowed';
-        function renderDisplayModeButtons() {
-            ['windowed', 'fullscreen', 'borderless'].forEach(m => {
-                const btn = document.getElementById('displayModeBtn' + m[0].toUpperCase() + m.slice(1));
-                if(btn) btn.classList.toggle('active', displayMode === m);
-            });
-        }
-        // 웹: 게임 화면의 설정 창(iframe)으로 열렸으면 창 안이 아니라 게임 화면 전체를 전체 화면으로
-        const fsDoc = (() => { try { if(window.parent !== window && window.parent.document) return window.parent.document; } catch(e) { /* 다른 출처 */ } return document; })();
-        async function selectDisplayMode(mode) {
-            if(desktopApi) {
-                displayMode = await desktopApi.setDisplayMode(mode);
-            } else {
-                if(mode === 'borderless') return; // 웹에서는 데스크톱 앱 전용
-                try {
-                    if(mode === 'fullscreen' && !fsDoc.fullscreenElement) await fsDoc.documentElement.requestFullscreen();
-                    else if(mode === 'windowed' && fsDoc.fullscreenElement) await fsDoc.exitFullscreen();
-                } catch(e) { /* 전체 화면을 허용하지 않는 환경 */ }
-                displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed';
-            }
-            renderDisplayModeButtons();
-            renderResolution();
-        }
-        // ===== 해상도 (데스크톱 앱만 — electron/main.js) — 창 모드의 화면 크기를 실제 픽셀로 고른다 =====
-        async function renderResolution(info) {
-            const sel = document.getElementById('resolutionSelect');
-            const hint = document.getElementById('resolutionHint');
-            if(!desktopApi || !desktopApi.getResolution) {
-                sel.innerHTML = `<option>${i18n('settings.display.resDesktopOnly')}</option>`;
-                sel.disabled = true;
-                hint.textContent = i18n('settings.display.resBrowser');
-                return;
-            }
-            info = info || await desktopApi.getResolution();
-            if(!info) return;
-            const cur = info.current, ch = info.chosen;
-            const isCur = o => cur && o.width === cur.width && o.height === cur.height;
-            const picked = info.mode === 'windowed' ? (info.options.find(isCur) || null) : (ch ? info.options.find(o => o.width === ch.width && o.height === ch.height) : null);
-            sel.disabled = false;
-            sel.innerHTML = (picked ? '' : `<option value="" selected>${info.mode === 'windowed' ? i18n(info.maximized ? 'settings.display.resCurrentMax' : 'settings.display.resCurrent', { w: cur.width, h: cur.height }) : i18n('settings.display.resPick')}</option>`)
-                + info.options.map(o => `<option value="${o.width}x${o.height}" ${picked === o ? 'selected' : ''} ${o.fits ? '' : 'disabled'}>${o.width} × ${o.height}${o.width === info.monitor.width && o.height === info.monitor.height ? ` (${i18n('settings.display.resMonitor')})` : ''}${o.fits ? '' : ` — ${i18n('settings.display.resTooBig')}`}</option>`).join('');
-            hint.textContent = info.mode === 'windowed'
-                ? i18n('settings.display.resWindowedHint', { w: info.monitor.width, h: info.monitor.height, scale: info.scale !== 1 ? ' · ' + i18n('settings.display.resScale', { pct: Math.round(info.scale * 100) }) : '' })
-                : i18n('settings.display.resFullHint', { w: info.monitor.width, h: info.monitor.height });
-        }
-        async function selectResolution(v) {
-            const m = /^(\d+)x(\d+)$/.exec(v || '');
-            if(!m || !desktopApi || !desktopApi.setResolution) return;
-            renderResolution(await desktopApi.setResolution(Number(m[1]), Number(m[2])));
-        }
-
-        (function initDisplayMode() {
-            if(desktopApi) {
-                desktopApi.onDisplayModeChange(mode => { displayMode = mode; renderDisplayModeButtons(); setTimeout(() => renderResolution(), 300); });
-                desktopApi.getDisplayMode().then(mode => { displayMode = mode; renderDisplayModeButtons(); });
-            } else {
-                // 웹: 테두리 없는 전체 화면은 데스크톱 앱에서만 — 숨기지 않고 잠가 둔다 (세 가지가 다 보이게)
-                const bl = document.getElementById('displayModeBtnBorderless');
-                bl.disabled = true;
-                setKey(bl, 'settings.display.desktopOnly', null, 'title');
-                setKey(bl, 'settings.display.borderlessLocked');
-                const hint = document.getElementById('displayModeHint');
-                if(!fsDoc.fullscreenEnabled) {
-                    document.getElementById('displayModeBtnFullscreen').disabled = true;
-                    setKey(hint, 'settings.display.noFullscreen');
-                } else setKey(hint, 'settings.display.f11Web');
-                fsDoc.addEventListener('fullscreenchange', () => {
-                    displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed';
-                    renderDisplayModeButtons();
-                });
-                displayMode = fsDoc.fullscreenElement ? 'fullscreen' : 'windowed';
-            }
-            renderDisplayModeButtons();
-            renderResolution();
-        })();
-
-        function selectThemeMode(mode) {
-            setThemeMode(mode);
-            renderThemeModeButtons();
-            renderThemeColorInputs();
-        }
-        function renderThemeModeButtons() {
-            const mod = window.getThemeMod ? getThemeMod() : '';
-            const cur = mod ? '' : getThemeMode(); // 모드 테마를 쓰는 중이면 기본 테마 버튼은 선택 해제
-            document.getElementById('themeModeBtnLight').classList.toggle('active', cur === 'light');
-            document.getElementById('themeModeBtnDark').classList.toggle('active', cur === 'dark');
-            document.getElementById('themeModeBtnTno').classList.toggle('active', cur === 'tno');
-            const mods = window.listModThemes ? listModThemes() : [];
-            const group = document.getElementById('themeModGroup');
-            const box = document.getElementById('themeModList');
-            if(!group || !box) return;
-            group.style.display = mods.length ? '' : 'none';
-            box.innerHTML = '';
-            mods.forEach(t => {
-                const btn = document.createElement('button');
-                btn.className = 'lang-select-btn' + (t.id === mod ? ' active' : '');
-                btn.textContent = t.name;
-                btn.title = i18n(t.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods') + (t.author ? ' · ' + t.author : '');
-                btn.onclick = () => selectThemeMod(t.id);
-                box.appendChild(btn);
-            });
-        }
-        // 테마 템플릿(hemicycle-theme@1) — 지금 보이는 테마의 색 변수를 그대로 채워 둔다
-        function downloadThemeTemplate() {
-            const mode = getThemeMode();
-            const cs = getComputedStyle(document.documentElement);
-            const names = mode === 'tno'
-                ? ['--tno-bg', '--tno-panel', '--tno-neon', '--tno-text', '--tno-border', '--tno-alert', '--tno-gold']
-                : ['--m-bg', '--m-surface', '--m-surface-2', '--m-surface-3', '--m-border', '--m-border-strong', '--m-text', '--m-text-2', '--m-text-3', '--m-text-4',
-                   '--m-accent', '--m-on-accent', '--m-danger', '--m-success', '--m-info', '--m-gold', '--m-purple'];
-            const colors = {};
-            names.forEach(n => { const v = cs.getPropertyValue(n).trim(); if(v) colors[n] = v; });
-            const tpl = {
-                format: 'hemicycle-theme@1',
-                id: 'my-theme',
-                name: i18n('settings.theme.templateName'),
-                author: '',
-                base: mode === 'tno' ? 'neon' : mode,
-                colors,
-                css: '',
-                _help: i18n('settings.theme.templateHelp'),
-            };
-            const url = URL.createObjectURL(new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json' }));
-            const a = document.createElement('a');
-            a.href = url; a.download = 'hemicycle-theme-template.json';
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-        }
-        function selectThemeMod(id) {
-            setThemeMod(id);
-            renderThemeModeButtons();
-            renderThemeColorInputs();
-        }
-        renderThemeModeButtons();
-
-        function renderThemeColorInputs() {
-            const cur = getThemeColor();
-            const isTno = getThemeMode() === 'tno';
-            document.getElementById('themeColorInput').value = cur;
-            document.getElementById('themeColorHexInput').value = cur.toUpperCase();
-            document.getElementById('themeColorInput').disabled = !isTno;
-            document.getElementById('themeColorHexInput').disabled = !isTno;
-            document.getElementById('themeColorResetBtn').disabled = !isTno;
-            document.getElementById('themeColorSection').style.opacity = isTno ? '1' : '0.4';
-            document.getElementById('themeColorTnoOnlyNote').textContent = isTno ? '' : i18n('settings.theme.neonOnly');
-        }
-        function onThemeColorChange(hex) {
-            setThemeColor(hex);
-            renderThemeColorInputs();
-        }
-        function onThemeColorHexChange(hex) {
-            const v = hex.trim().startsWith('#') ? hex.trim() : '#' + hex.trim();
-            if (!isValidHexColor(v)) { renderThemeColorInputs(); return; } // 잘못된 값이면 원래 값으로 되돌림
-            setThemeColor(v);
-            renderThemeColorInputs();
-        }
-        function onThemeColorReset() {
-            resetThemeColor();
-            renderThemeColorInputs();
-        }
-        renderThemeColorInputs();
-    </script>
-
+    <script src="js/settings-page.js"></script>
 </body>
 </html>

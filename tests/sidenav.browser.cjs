@@ -1,6 +1,6 @@
 // 사이드바 접기 · 펴기 (js/sidenav.js · css/sidenav.css)
 //  - 아이콘 · 접기 버튼 · 검색 돋보기 · 점이 두 상태에서 같은 x (아이콘 열이 움직이지 않음)
-//  - 본문은 끝 자리로 한 번에 놓이고, 판의 폭과 본문 위치만 같은 곡선으로 움직인다 (D1)
+//  - 사이드바 폭과 오른쪽 화면 폭이 함께 조금씩 바뀐다 (한 번에 튀지 않음), 끝난 뒤 한 번만 알림
 //  - 접힌 사이드바: 하위 항목은 점, 점 클릭 = 그 화면, 점 위 이름표가 따라옴, 아이콘 클릭 = 점 열고 닫기(펼친 목록과 같은 상태)
 //   python3 -m http.server 8000 & node tests/sidenav.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
@@ -31,28 +31,27 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.equal(open.icons.length, 1, `${theme}: 펼친 상태의 아이콘 열이 한 줄`);
             assert.equal(open.search, open.icons[0], `${theme}: 검색 돋보기가 아이콘 열에`);
 
-            // ---- 접기: 움직이는 동안 본문은 이미 끝 자리 + 미끄러짐, 판은 폭이 줄어드는 중 ----
-            // 느린 컴퓨터에서도 중간 순간을 놓치지 않게 — 화면 안에서 누르고, 프레임마다 재서 판이 줄어드는 중인 때를 고른다
-            const mid = await p.evaluate(() => new Promise(done => {
-                const panelEl = document.querySelector('#sideNav .mn-panel'), full = panelEl.getBoundingClientRect().width, t0 = performance.now();
-                let best = null;
+            // ---- 접기: 사이드바가 줄어드는 만큼 오른쪽 화면이 조금씩 넓어진다 ----
+            const slide = () => p.evaluate(() => new Promise(done => {
+                const nav = document.getElementById('sideNav'), right = document.querySelector('.controls').parentElement, t0 = performance.now(), w = [], gap = [];
+                let settled = 0; addEventListener('hemi-side-nav-settled', () => settled++);
                 const look = () => {
-                    const m = {
-                        panel: panelEl.getBoundingClientRect().width,
-                        navW: document.getElementById('sideNav').getBoundingClientRect().width,
-                        slide: document.querySelector('.controls').getAnimations().some(a => a.effect && a.effect.getKeyframes().some(k => /translateX/.test(k.transform || ''))),
-                        textOpacity: +getComputedStyle(document.querySelector('#sideNav .mn-group.active .mn-text')).opacity,
-                    };
-                    if (!best || (m.panel < full - 1 && m.panel > m.navW + 20 && m.textOpacity < 0.5 && !(best.panel < full - 1 && best.textOpacity < 0.5))) best = m;
-                    if (performance.now() - t0 < 400) requestAnimationFrame(look); else done(best);
+                    const n = nav.getBoundingClientRect(), c = document.querySelector('.controls').getBoundingClientRect();
+                    w.push(n.width); gap.push(c.left - n.right);
+                    if (performance.now() - t0 < 700) requestAnimationFrame(look); else done({ w, gap, settled, right: right.getBoundingClientRect().width });
                 };
-                document.getElementById('mnCollapseBtn').click();
-                requestAnimationFrame(look);
+                look(); document.getElementById('mnCollapseBtn').click(); requestAnimationFrame(look);
             }));
-            assert.ok(mid.navW < 70, `${theme}: nav 자리는 끝 폭으로 한 번에 (${mid.navW})`);
-            assert.ok(mid.panel > mid.navW + 20, `${theme}: 판은 아직 줄어드는 중 (${mid.panel})`);
-            assert.ok(mid.slide, `${theme}: 본문이 사이드바 가장자리를 따라 미끄러진다`);
-            assert.ok(mid.textOpacity < 0.5, `${theme}: 글자가 먼저 사라진다`);
+            const move = await slide(), first = move.w[0], last = move.w[move.w.length - 1];
+            assert.ok(last < 70 && first > 150, `${theme}: 접힌 폭 (${first} → ${last})`);
+            const between = new Set(move.w.filter(x => x < first - 2 && x > last + 2).map(Math.round));
+            assert.ok(between.size >= 3, `${theme}: 폭이 중간 값을 거쳐 바뀐다 (${[...between]})`);
+            assert.ok(move.w.every((x, i) => !i || x <= move.w[i - 1] + 1), `${theme}: 줄어들기만 한다`);
+            assert.ok(Math.max(...move.gap) - Math.min(...move.gap) <= 2, `${theme}: 본문이 사이드바 가장자리에 붙어 다닌다`);
+            assert.equal(move.settled, 1, `${theme}: 다 움직인 뒤 한 번만 알린다`);
+            const box = await p.evaluate(() => { const i = document.getElementById('mnSearchInput'), m = document.querySelector('#sideNav .mn-search-icon'), a = i.getBoundingClientRect(), b = m.getBoundingClientRect(); return { off: Math.abs(a.left + a.width / 2 - b.left - b.width / 2), ph: getComputedStyle(i, '::placeholder').color }; });
+            assert.ok(box.off <= 1.5, `${theme}: 접힌 검색 칸의 가운데에 돋보기 (${box.off})`);
+            assert.match(box.ph, /rgba\(0, 0, 0, 0\)|transparent/, `${theme}: 접히면 검색 안내 글자가 숨는다`);
             await p.waitForTimeout(500);
             const closed = await geo();
             assert.deepEqual(closed.icons, open.icons, `${theme}: 접어도 아이콘이 움직이지 않는다`);
