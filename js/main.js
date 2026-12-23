@@ -1378,10 +1378,11 @@
             container.innerHTML = getCabinetDisplayRows().map(rowHtml).join('<div style="height:20px;"></div>');
             // <svg>는 div처럼 내용에 맞춰 자동으로 높이가 늘어나지 않으므로, 우클릭 내보내기가
             // 실제 화면과 동일한 벡터를 담도록 렌더 후 실측한 높이를 svg에 직접 반영한다
-            requestAnimationFrame(() => {
-                const svg = document.getElementById('cabinetDisplaySvg');
-                if(svg) svg.setAttribute('height', container.scrollHeight + 'px');
-            });
+            requestAnimationFrame(fitCabinetDisplay);
+        }
+        function fitCabinetDisplay() {
+            const svg = document.getElementById('cabinetDisplaySvg'), container = document.getElementById('cabinetDisplayGrid');
+            if(svg && container) svg.setAttribute('height', container.scrollHeight + 'px');
         }
 
         // 내각 카드 그리드 PNG/JPG 내보내기 — 반원 내보내기와 달리 base canvas가 없으므로 처음부터 직접 그림
@@ -5193,6 +5194,7 @@
             return Math.abs((cvs.clientWidth / cvs.clientHeight) / (cvs.width / cvs.height) - 1) > 0.01;
         }
         const pendingCanvasRedraws = new Set();
+        const staleCanvases = new Set(); // 테마 · 폰트가 바뀔 때 숨어 있던 캔버스 — 보이게 되면 다시 그린다
         const canvasResizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
             entries.forEach(e => pendingCanvasRedraws.add(e.target));
             requestAnimationFrame(flushCanvasRedraws);
@@ -5204,7 +5206,7 @@
             if(!sideNavSettled && document.body.classList.contains('side-nav-moving')) return;
             const targets = Array.from(pendingCanvasRedraws);
             pendingCanvasRedraws.clear();
-            targets.forEach(cvs => { if(isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
+            targets.forEach(cvs => { if((cvs.offsetParent && staleCanvases.delete(cvs)) || isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
         }
         window.addEventListener('load', () => {
             if(!canvasResizeObserver) return;
@@ -5223,10 +5225,12 @@
         // 폰트를 바꿨을 때(js/fonts.js)도 마찬가지 — 캔버스 글자는 저절로 바뀌지 않는다
         ['thememodechange', 'hemi-font-changed'].forEach(type => window.addEventListener(type, () => {
             canvasTokenCache = null;
-            simulate();
-            document.querySelectorAll('canvas').forEach(cvs => { if(cvs.offsetParent) redrawCanvasForCurrentSize(cvs); });
+            // 의석 계산(simulate)은 다시 하지 않는다 — 상태는 그대로이고 색 · 글꼴 · 칸 크기만 바뀌었다
+            fitCabinetDisplay();
+            refitDynPhotos();
+            document.querySelectorAll('canvas').forEach(cvs => { if(cvs.offsetParent) { staleCanvases.delete(cvs); redrawCanvasForCurrentSize(cvs); } else staleCanvases.add(cvs); });
             if(document.getElementById('regionMapWrap')?.offsetParent) renderRegionMap(); // 권역 지도 바탕색(라이트/다크)
-            if(districtSvgMap) { districtUpdateModeUI(); districtRenderMap(); } // 지역구 테두리 색(라이트/다크 고정색)
+            if(districtSvgMap) { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } // 지역구 테두리 색(라이트/다크 고정색) — 숨은 지도는 열 때
         }));
         let suppressAutosaveOnUnload = false;
 
@@ -8448,6 +8452,28 @@
                     box.style.width  = Math.round(h * ratio) + 'px';
                 });
             });
+        }
+
+        // 글꼴 · 칸 크기가 바뀐 뒤(테마 · 폰트) 사진 크기를 다시 맞춘다. 사진이 줄 높이를 붙들고 있으므로 먼저 풀고 잰다.
+        // 숨은 탭의 목록은 보이게 되는 순간에 맞춘다
+        const laterDynPhotos = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+            const shown = entries.map(e => e.target).filter(el => el.isConnected && el.offsetHeight);
+            shown.forEach(el => laterDynPhotos.unobserve(el));
+            if(shown.length) refitRows([...new Set(shown.flatMap(el => (el.matches('.dyn-row') ? [el] : Array.from(el.querySelectorAll('.dyn-row')))))]);
+        });
+        function refitRows(rows) {
+            rows.forEach(row => row.querySelectorAll('.dyn-photo').forEach(box => { box.style.height = box.style.width = ''; }));
+            fitDynPhotos(document.body, rows);
+        }
+        function refitDynPhotos() {
+            const shown = [], hidden = new Set();
+            document.querySelectorAll('.dyn-row').forEach(row => {
+                if(row.offsetHeight) { shown.push(row); return; }
+                const list = row.closest('[id]');
+                if(list) hidden.add(list);
+            });
+            refitRows(shown);
+            if(laterDynPhotos) hidden.forEach(el => laterDynPhotos.observe(el));
         }
 
         function uploadLeaderPhoto(input, pid) {
@@ -12711,7 +12737,7 @@
         window.addEventListener('hemi-theme-color', () => {
             const maps = [districtSvgMap, districtSvgMaps?.senate, districtSvgMaps?.third];
             if(!maps.some(m => m && (m.strokeMode === 'theme' || m.abbrStrokeMode === 'theme'))) return;
-            try { districtUpdateModeUI(); districtRenderMap(); } catch(e) {}
+            try { districtUpdateModeUI(); withHiddenMapsLater(districtRenderMap); } catch(e) {}
         });
 
         function districtSvgSetStrokeColor(color) {

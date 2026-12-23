@@ -100,46 +100,39 @@
         return supportsImageSet ? set : `url("${one.url}")${tail}`;
     }
 
-    // ---- 1) 기본 규칙 (태그 단위) ----
+    // ---- 1) 기본 규칙 (태그 단위) — 네온일 때만 걸린다. :where()라 우선순위는 태그 하나 그대로 ----
+    const NEON = '[data-theme-family="tno"]';
     const BASE = {
-        default: 'html, body',
-        pointer: 'a[href], button:not(:disabled), select, summary, label[for], [role="button"], [onclick], .clickable, input[type="checkbox"], input[type="radio"], input[type="color"], input[type="range"], input[type="button"], input[type="submit"]',
-        text: 'input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input:not([type]), textarea, [contenteditable="true"]',
-        wait: '[aria-busy="true"], .is-loading'
+        default: [''],
+        pointer: ['a[href]', 'button:not(:disabled)', 'select', 'summary', 'label[for]', '[role="button"]', '[onclick]', '.clickable', 'input[type="checkbox"]', 'input[type="radio"]', 'input[type="color"]', 'input[type="range"]', 'input[type="button"]', 'input[type="submit"]'],
+        text: ['input[type="text"]', 'input[type="search"]', 'input[type="number"]', 'input[type="email"]', 'input[type="password"]', 'input:not([type])', 'textarea', '[contenteditable="true"]'],
+        wait: ['[aria-busy="true"]', '.is-loading']
     };
+    const baseRule = k => (k === 'default' ? `html:where(${NEON}), :where(html${NEON}) body` : BASE[k].map(s => `:where(html${NEON}) ${s}`).join(', ')) + ` { cursor: var(--hemi-cursor-${k}); }`;
     let styleEl = null;
 
-    // ---- 2) 기존 CSS의 cursor 키워드 규칙을 찾아서 교체 ----
-    const original = new WeakMap(); // rule -> 원래 키워드
-    const patched = new Set();      // 커스텀 커서로 바꾼 규칙 — 네온이 아니게 되면 원래 키워드로 되돌림
+    // ---- 2) 기존 CSS의 cursor 키워드 규칙을 변수로 교체 ----
+    // cursor: pointer → cursor: var(--hemi-cursor-pointer, pointer). 변수는 네온에만 있으므로 라이트 · 다크에서는 저절로 원래 커서가 된다.
+    // 규칙은 한 번만 고친다 — 테마를 바꿀 때마다 수백 개를 고쳤다 되돌리면 그때마다 화면 전체의 스타일을 다시 계산했다
+    const patched = new WeakSet();
     function eachRule(list, fn) {
         for (const rule of Array.from(list || [])) {
             if (rule.style && rule.style.cursor !== undefined) fn(rule);
             if (rule.cssRules) eachRule(rule.cssRules, fn);
         }
     }
-    function patchSheets(values) {
+    function patchSheets() {
         for (const sheet of Array.from(document.styleSheets)) {
             if (sheet.ownerNode === styleEl) continue;
             let rules; try { rules = sheet.cssRules; } catch (e) { continue; } // 다른 출처 시트는 건너뜀
             eachRule(rules, rule => {
-                let kw = original.get(rule);
-                if (!kw) {
-                    const cur = rule.style.cursor.trim();
-                    if (!values[cur]) return;
-                    kw = cur; original.set(rule, kw);
-                }
-                rule.style.setProperty('cursor', values[kw], rule.style.getPropertyPriority('cursor'));
+                if (patched.has(rule)) return;
                 patched.add(rule);
+                const kw = rule.style.cursor.trim();
+                if (!Object.hasOwn(SHAPES, kw)) return;
+                rule.style.setProperty('cursor', `var(--hemi-cursor-${kw}, ${kw})`, rule.style.getPropertyPriority('cursor'));
             });
         }
-    }
-    function restoreSheets() {
-        patched.forEach(rule => {
-            const kw = original.get(rule);
-            if (kw) { try { rule.style.setProperty('cursor', kw, rule.style.getPropertyPriority('cursor')); } catch (e) {} }
-        });
-        patched.clear();
     }
 
     // 네온 모드인지 — thememode.js가 <html data-theme-family="tno">로 표시 (네온 바탕 모드 테마도 tno)
@@ -151,28 +144,22 @@
     }
 
     let lastKey = '';
-    function apply(force) {
-        if (!isNeon()) {
-            if (lastKey === 'off' && !force) return;
-            lastKey = 'off';
-            if (styleEl) styleEl.textContent = '';
-            restoreSheets();
-            return;
-        }
-        const accent = toRgb(currentAccent());
+    function draw(color, force) {
+        const accent = toRgb(color);
         const key = accent.join(',');
         if (key === lastKey && !force) return;
-        lastKey = key;
-        const values = {};
-        Object.keys(SHAPES).forEach(k => { values[k] = cursorValue(k, accent); });
-        if (!styleEl) {
-            styleEl = document.createElement('style');
-            styleEl.id = 'hemi-cursor-style';
-            (document.head || document.documentElement).appendChild(styleEl);
+        if (key !== lastKey) {
+            lastKey = key;
+            if (!styleEl) {
+                styleEl = document.createElement('style');
+                styleEl.id = 'hemi-cursor-style';
+                (document.head || document.documentElement).appendChild(styleEl);
+            }
+            styleEl.textContent = `:where(html${NEON}) { ${Object.keys(SHAPES).map(k => `--hemi-cursor-${k}: ${cursorValue(k, accent)};`).join(' ')} }\n` + Object.keys(BASE).map(baseRule).join('\n');
         }
-        styleEl.textContent = Object.keys(BASE).map(k => `${BASE[k]} { cursor: ${values[k]}; }`).join('\n');
-        patchSheets(values);
+        patchSheets();
     }
+    function apply(force) { if (isNeon()) draw(currentAccent(), force); }
 
     // CSS 변수가 바뀐 직후 계산값을 읽도록 한 프레임 미룸
     function later(force) { requestAnimationFrame(() => apply(force)); }
@@ -189,4 +176,6 @@
     } catch (e) {}
 
     window.refreshHemiCursors = () => apply(true);
+    // 라이트 · 다크일 때 미리 준비 — 설정 창을 열 때 (js/theme-show.js)
+    window.HemiCursor = { prepare: () => { if (!lastKey) draw(window.getThemeColor ? window.getThemeColor() : '#00ffff'); } };
 })();

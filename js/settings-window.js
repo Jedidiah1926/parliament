@@ -30,6 +30,7 @@
         ov.querySelector('iframe').src = 'settings.html?embed=1#' + (typeof section === 'string' ? section : 'theme');
         ov.style.display = '';
         ov.querySelector('.settings-frame-close').focus({ preventScroll: true });
+        if (window.HemiThemeShow) window.HemiThemeShow.prepare();
     }
     function close() {
         if (!isOpen()) return;
