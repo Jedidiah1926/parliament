@@ -1,4 +1,4 @@
-// 당내 정치 (js/party-politics.js, 1.7.3 미리보기 teaser73.html) — 개발자 모드 잠금, 살림 · 임기, 선출, 당론 → 표결 → 이탈표 → 징계, 분당 · 합당 계보, 저장 왕복
+// 당내 정치 (js/party-politics.js, 1.7.3) — 예전 미리보기 세이브 옮기기, 살림 · 임기, 선출, 당론 → 표결 → 이탈표 → 징계, 분당 · 합당 계보, 저장 왕복
 //   python3 -m http.server 8000 & node tests/party-politics.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = process.env.SHOT;
@@ -8,17 +8,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         const errors = [], ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }), p = await ctx.newPage();
         p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
 
-        // ---- 개발자 모드가 아니면 열리지 않고, 있다는 것도 보이지 않는다 ----
-        await p.goto(base + '/teaser73.html'); await p.waitForURL(/settings\.html\?locked=73/);
-        assert.equal(await p.locator('a[href="teaser73.html"]').count(), 0);
-        await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function' && document.querySelector('.mn-group'));
-        assert.equal(await p.locator('[data-locked-id="subTabPartypol"]').count(), 0); assert.equal(await p.evaluate(() => !!window.HemiPartyPolitics), false);
-        await p.evaluate(() => localStorage.setItem('hemicycleDevMode', '22zsze7nlqm'));
-        await p.goto(base + '/settings.html#etc'); await p.waitForSelector('a[href="teaser73.html"]'); assert.match(await p.locator('a[href="teaser73.html"]').innerText(), /1\.7\.3 미리보기 — 당내 정치/);
-        await p.goto(base + '/main.html'); await p.waitForSelector('[data-locked-id="subTabPartypol"]', { state: 'attached' });
+        // ---- 예전 미리보기(teaser73) 세이브는 시작 화면이 본 게임 목록으로 옮긴다 ----
+        await p.goto(base + '/index.html'); await p.evaluate(() => localStorage.setItem('hemicycleTeaserV2-73:hemiParliamentSaveSlots', JSON.stringify([{ id: 'pp-old', name: '미리보기 세이브', updatedAt: 1, state: {} }])));
+        await p.reload(); await p.waitForFunction(() => !localStorage.getItem('hemicycleTeaserV2-73:hemiParliamentSaveSlots'));
+        assert.ok(await p.evaluate(() => (localStorage.getItem('hemiParliamentSaveSlots') || '').includes('pp-old'))); await p.evaluate(() => localStorage.clear());
 
-        // ---- 빈 화면에서 프리셋으로 시작 ----
-        await p.goto(base + '/teaser73.html'); await p.locator('[data-pp-preset="builtin:germany"]').click();
+        // ---- 본 게임에서 프리셋으로 시작 ----
+        await p.evaluate(() => sessionStorage.setItem('hemiBootPresetId', 'builtin:germany')); await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad'));
         assert.equal(await p.evaluate(() => 'partyPolitics' in getAppState()), false); // 쓰지 않으면 세이브에 칸이 없다
         const B = '#contentPartypol ', view = async v => { await p.locator(`${B}[data-view="${v}"]`).click(); };
@@ -78,7 +74,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await p.locator(B + '[data-a="disc"][data-v="expel"]').first().click(); await ok();
         const after = await seats(), name = await p.evaluate(id => parties.find(q => String(q.id) === id).name, cdu);
         assert.equal(after[name], before[name] - 1); assert.equal(await p.evaluate(() => parties.filter(q => q.ideologyId === IND_IDEOLOGY_ID).reduce((s, q) => s + q.seatsHouse, 0)), ind0 + 1);
-        await p.locator(B + '[data-a="disc"][data-v="suspend"]').first().click(); await p.locator(B + '[data-a="disc"][data-v="warn"]').first().click(); assert.deepEqual((await R()).dissents.map(d => d.status).sort(), ['expel', 'suspend', 'warn']);
+        // 복당하면 의석이 돌아온다
+        await p.locator(B + '[data-a="disc"][data-v="back"]').first().click(); assert.deepEqual(await seats(), before); assert.ok((await R()).dissents.some(d => d.status === 'back'));
+        await p.locator(B + '[data-a="disc"][data-v="suspend"]').first().click(); await p.locator(B + '[data-a="disc"][data-v="warn"]').first().click(); assert.deepEqual((await R()).dissents.map(d => d.status).sort(), ['back', 'suspend', 'warn']);
 
         // ---- 분당: 새 정당 ----
         const sum = o => Object.values(o).reduce((a, b) => a + b, 0), s0 = await seats(), prob0 = await p.evaluate(id => elecStore.house[id]?.prob || 0, cdu), mem0 = (await R()).members;
@@ -106,8 +104,21 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         const g = await p.evaluate(() => HemiPartyPolitics.state.genealogy.map(x => x.kind)); assert.deepEqual(g, ['split', 'leave', 'join', 'absorb']); assert.ok(Math.abs((await R()).members - mem0) <= mem0 * .1);
         const round = await p.evaluate(() => { const a = JSON.stringify(getAppState().partyPolitics); setAppState(JSON.parse(JSON.stringify(getAppState()))); return [a, JSON.stringify(getAppState().partyPolitics)]; });
         assert.equal(round[0], round[1]); await view('history'); assert.match(await p.locator(B).innerText(), /새로운당/);
-        // 본 게임 저장 공간과 섞이지 않는다
-        assert.ok(await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('hemicycleTeaserV2-73:'))));
+        // ---- 기사로 쓰기 ----
+        await p.locator(B + '[data-a="article"]').first().click(); assert.ok(await p.evaluate(() => currentMainTab === 'election')); assert.ok(await p.evaluate(n => [...document.querySelectorAll('#mainContentElection input')].some(i => i.value.includes(n)), name));
+        await p.evaluate(() => { switchMainTab('setup'); switchSubTab('setup', 'partypol'); });
+
+        // ---- 자동 진행: 기본은 꺼짐 · 임기가 끝나면 선출 · 위험한 파벌의 탈당 ----
+        assert.deepEqual((await R()).auto, { elect: false, leave: false, calm: false });
+        await view('overview'); for (const k of ['elect', 'leave', 'calm']) await p.locator(`${B}[data-set="r/auto/${k}"]`).click(); await p.locator(B + '[data-a="autoAll"]').click();
+        assert.ok(await p.evaluate(() => Object.values(HemiPartyPolitics.state.parties).every(x => x.auto.elect && x.auto.leave)));
+        const auto = await p.evaluate(id => { const q = parties.find(q => String(q.id) === id), x = HemiPartyPolitics.own(q), n0 = x.history.filter(h => h.kind === 'elect').length, seatsAll = () => parties.reduce((s, a) => s + a.seatsHouse, 0), s0 = seatsAll();
+            x.leader.term = 1; x.leader.terms.leader = null; delete x.leader.terms.leader; advanceNationDate(1); const started = !!HemiPartyPolitics.rec(q).leader.terms.leader; advanceNationDate(35);
+            const elected = HemiPartyPolitics.rec(q).history.filter(h => h.kind === 'elect').length - n0;
+            const f = q.factions.filter(f => f.seatsHouse && f.seatsHouse < q.seatsHouse / 2)[0]; let left = null;
+            if (f) { const r = Math.random; Math.random = () => 0; const y = HemiPartyPolitics.own(q); y.cohesion = 0; q.factions.forEach(g => { if (g !== f) y.tension[[String(g.id), String(f.id)].sort().join('|')] = 100; }); y.tension[['', String(f.id)].sort().join('|')] = 100; const risk = HemiPartyPolitics.leaveRisk(q, String(f.id)), c0 = parties.length, fs0 = f.seatsHouse; HemiPartyPolitics.autoMonths(q, y, 1); Math.random = r; left = { risk, more: parties.length - c0, after: HemiPartyPolitics.leaveRisk(q, String(f.id)), fewer: f.seatsHouse < fs0 }; }
+            return { started, elected, left, kept: seatsAll() === s0, view: document.querySelector('#contentPartypol .pp-views .on').dataset.view }; }, cdu);
+        assert.ok(auto.started && auto.elected >= 1 && auto.kept, JSON.stringify(auto)); assert.equal(auto.view, 'overview'); console.log('자동 진행', JSON.stringify(auto)); assert.ok(auto.left.risk >= 60 && auto.left.more === 1 && auto.left.fewer && !(auto.left.after >= 60), JSON.stringify(auto));
         // 파벌이 없는 정당 · 빈 상태도 모든 화면이 열린다
         for (const id of await p.evaluate(() => [...document.querySelector('#contentPartypol [data-party]').options].map(o => o.value))) { await p.locator(B + '[data-party]').selectOption(id); for (const v of ['overview', 'factions', 'contest', 'line', 'discipline', 'split', 'history']) await view(v); }
         assert.doesNotMatch(await p.locator(B).innerText(), /sim\.pp\.|undefined|NaN/);

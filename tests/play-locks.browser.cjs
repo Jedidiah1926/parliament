@@ -95,6 +95,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.evaluate(() => updateParty(0, 'color', '#123456')); assert.equal((await st()).color, '#123456');
         console.log('PASS: scenario effects, play surfaces and internal calls still change locked areas');
 
+        // 당내 정치 — 직접 고치는 칸은 막고(값이 돌아온다) 안내를 띄운다. 선출 같은 진행은 그대로
+        await p.evaluate(() => switchSubTab('setup', 'partypol')); await settle();
+        const pp = p.locator('#contentPartypol [data-set="r/members"]'), ppBefore = await pp.inputValue(); assert.equal(await p.locator('#contentPartypol > .hemi-lock-note').count(), 1);
+        await pp.fill('12345'); await pp.press('Tab'); await settle(); assert.equal(await p.locator('#contentPartypol [data-set="r/members"]').inputValue(), ppBefore);
+        await p.locator('#contentPartypol [data-view="contest"]').click(); await p.locator('#contentPartypol [data-a="contest"]').first().click(); assert.equal(await p.locator('#ppCand').count(), 1);
+        await p.locator('#contentPartypol [data-a="dropContest"]').click();
+        console.log('PASS: party politics tab — direct edits locked, contests still playable');
+
         // ---------- 실행 취소 ----------
         await p.evaluate(() => switchSubTab('nation', 'symbol')); await settle();
         const nation = p.locator('#nationNameInput'), nameBefore = await nation.inputValue();

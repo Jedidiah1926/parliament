@@ -1,14 +1,14 @@
-// ===== 의회 › 당내 정치 (1.7.3 미리보기 — teaser73.html에서만 읽는다) =====
+// ===== 의회 › 당내 정치 (1.7.3) =====
 // - 당 살림(당원 · 당비 · 조직 · 재정), 당수 · 원내대표 임기와 선출 방식, 파벌별 당원 · 대의원 · 의원 · 지도부 몫, 파벌 갈등도와 정당 결속도
 // - 경선(당원 · 대의원 투표 · 의원총회) → 전당대회 기록, 당론 투표 → 표결에 적용 → 이탈표 기록 → 징계 · 제명
 // - 집단 탈당 · 분당(의석 · 의원 · 당원 · 재정 · 지지율 나누기), 합당과 이어진 정당 계보
 // 세이브의 partyPolitics 칸에 저장 — 손대지 않은 정당은 저장하지 않고 의석 · 지지율에서 어림한 기본값을 보여 준다.
-// js/media.js 다음, js/play-locks.js · js/sidenav.js 앞에 읽는다 (tools/build-teaser.js).
+// js/media.js 다음, js/play-locks.js · js/sidenav.js 앞에 읽는다.
 /* global parties, coalitions, bills, ideologies, independents, president, pm, activeBillId, voteState, dotCache, seatMaps, listMembers, districtMembers, elecStore, regionVoteStore, regionTendency,
    districtSvgTendency, tendencyData, IND_IDEOLOGY_ID, seatKeyFor, inKeyFor, districtMemberKeys, districtMemberLabel, seatAssignments, seatMemberInfo, floorLeaderOf, setFloorLeader, floorLeaderChambers,
    getIndependentParty, setIndependentEnabled, updateDistrictMemberParty, updateListMemberParty, cabinetPostList, sameSeatLink, syncListMembers, simulate, refreshUI, redrawAll, updateVoteResults,
    renderBulkPartyList, updateConfirmButtons, clearVoteSortView, anyVoteAnimRunning, isParliamentSuspended, ideologyOptionsHtml, noteStateTouched, currentMainTab, currentSubTab, switchSubTab,
-   showCustomAlert, showCustomConfirm, showKbdToast, i18n */
+   showCustomAlert, showCustomConfirm, showKbdToast, switchMainTab, i18n */
 (function () {
     'use strict';
     const NW = window.HemiNews;
@@ -43,12 +43,12 @@
     function cleanCand(c) { return { id: String(c.id || newId('cd')), name: String(c.name || ''), photo: String(c.photo || ''), personId: c.personId || null, fid: String(c.fid || ''), m: num(c.m, 0, 0, 100), d: num(c.d, 0, 0, 100), c: num(c.c, 0, 0, 100) }; }
     function cleanRec(o, p) {
         o = obj(o);
-        const seats = p ? seatTotal(p) : 0, prob = p ? probOf(p) : 0, s = obj(o.shares), c = o.contest && typeof o.contest === 'object' ? o.contest : null;
+        const au = obj(o.auto), seats = p ? seatTotal(p) : 0, prob = p ? probOf(p) : 0, s = obj(o.shares), c = o.contest && typeof o.contest === 'object' ? o.contest : null;
         return {
             members: Math.round(num(o.members, Math.round((seats * 2000 + prob * 5000) / 1000) * 1000, 0, BIG)), dues: num(o.dues, 1000, 0, BIG), payRate: num(o.payRate, 40, 0, 100), spend: num(o.spend, 0, 0, BIG), funds: num(o.funds, 0, -BIG, BIG),
             org: num(o.org, 50, 0, 100), cohesion: num(o.cohesion, 70, 0, 100), leader: cleanPost(o.leader, 'mixed', 24), floor: cleanPost(o.floor, 'c', 12),
             shares: { m: { ...obj(s.m) }, d: { ...obj(s.d) } }, posts: arr(o.posts).map(x => ({ id: String(x.id || newId('ps')), title: String(x.title || ''), name: String(x.name || ''), fid: String(x.fid || '') })),
-            tension: { ...obj(o.tension) }, motions: arr(o.motions), whip: { ...obj(o.whip) }, dissents: arr(o.dissents), history: arr(o.history),
+            auto: { elect: !!au.elect, leave: !!au.leave, calm: !!au.calm }, tension: { ...obj(o.tension) }, motions: arr(o.motions), whip: { ...obj(o.whip) }, dissents: arr(o.dissents), history: arr(o.history),
             contest: c ? { ...cleanPost(c, 'mixed', 24), post: String(c.post || 'leader'), title: String(c.title || ''), date: String(c.date || ''), runoff: c.runoff !== false, noise: c.noise !== false, cands: arr(c.cands).map(cleanCand), res: c.res || null } : null,
         };
     }
@@ -105,6 +105,12 @@
                 if (tm && tm.until && tm.until <= t && !tm.noted) { tm.noted = true; toast(L('termOver', { party: p.name, post: postLabel(post) })); }
             });
             x.dissents.forEach(d => { if (d.status === 'suspend' && d.until && d.until <= t) d.status = 'ended'; });
+            const day = x.contest && keyOf(x.contest.date);
+            if (day && day > before && day <= t) { // 예정한 선출 날짜
+                if (x.auto.elect && x.contest.cands.length) { if (!x.contest.res) runContest(p, x.contest); applyContest(p, x.contest); } else toast(L('contestDay', { party: p.name, title: x.contest.title }));
+            }
+            if (x.auto.elect) autoElect(p, x, t);
+            if (months > 0) autoMonths(p, x, months);
         });
         render();
         return r;
@@ -211,7 +217,7 @@
     const norm100 = v => { const s = v.reduce((a, b) => a + b, 0); return s > 0 ? v.map(x => x / s * 100) : v.map(() => 100 / (v.length || 1)); };
     // 합이 정확히 100이 되게 반올림
     function round100(v) { const o = norm100(v).map(r1), i = o.indexOf(Math.max(...o)); if (i >= 0) o[i] = r1(o[i] + 100 - o.reduce((a, b) => a + b, 0)); return o; }
-    // 파벌 구도로 본 후보 지지율 — 자기 파벌는 자기 후보에게 뭉치고, 나머지는 갈등이 적은 파벌의 후보에게
+    // 파벌 구도로 본 후보 지지율 — 자기 파벌은 자기 후보에게 뭉치고, 나머지는 갈등이 적은 파벌의 후보에게
     function autoSupport(p, ct) {
         BODIES.forEach(body => {
             const sh = sharesOf(p, body), v = ct.cands.map(() => 0);
@@ -271,6 +277,48 @@
     }
 
     // ---------------------------------------------------------------
+    // 자동 진행 (정당마다 켠다) — 임기가 끝나면 선출 · 위험한 파벌의 탈당 · 결속도와 갈등도가 천천히 보통으로
+    // ---------------------------------------------------------------
+    const suspended = (p, name) => rec(p).dissents.some(d => d.status === 'suspend' && d.name && d.name === name); // 당원권 정지 중에는 후보가 될 수 없다
+    const postsOf = p => ['leader', ...floorLeaderChambers(p).map(ch => 'floor:' + ch)];
+    function mkCand(p, name) {
+        const m = membersOf(p).find(q => q.name === name), h = (window.HemiPeople?.people || []).find(q => q.name === name && (!q.partyId || same(q.partyId, p.id))), f = factionsOf(p).find(q => q.leaderName === name), row = rec(p).posts.find(q => q.name === name);
+        return cleanCand({ name, photo: m?.o.photo || h?.photo || f?.leaderPhoto || '', personId: h?.id || m?.o.personId || null, fid: (f && f.id) || m?.fid || h?.factionId || row?.fid || '' });
+    }
+    // 임기를 정하지 않은 자리는 오늘부터 세고, 끝난 자리는 지금 맡은 사람과 파벌 대표가 겨룬다
+    function autoElect(p, x, t) {
+        postsOf(p).forEach(post => {
+            const who = holder(p, post), tm = termOf(x, post);
+            if (!tm || !tm.since) { if (who && postRule(x, post).term) setTerm(x, post, t); return; }
+            if (!tm.until || tm.until > t || x.contest) return; // 직접 준비하던 선출이 있으면 건드리지 않는다
+            const names = [...new Set([who, ...factionsOf(p).filter(f => seatTotal(f)).map(f => f.leaderName)].filter(n => n && !suspended(p, n) && (post === 'leader' || n !== p.leaderName)))].slice(0, 8);
+            if (!names.length) return;
+            const ct = newContest(p, post); ct.cands = names.map(n => mkCand(p, n));
+            autoSupport(p, ct); runContest(p, ct); applyContest(p, ct);
+        });
+    }
+    const LEAVE_AT = 60;
+    function autoMonths(p, x, months) {
+        if (x.auto.leave) {
+            const total = seatTotal(p), f = blocs(p).filter(b => b.id && b.seats && b.seats < total / 2 && leaveRisk(p, b.id) >= LEAVE_AT).sort((a, b) => leaveRisk(p, b.id) - leaveRisk(p, a.id))[0];
+            if (f && Math.random() < 1 - Math.pow(1 - (leaveRisk(p, f.id) - 50) / 250, months)) {
+                const s = newSplit(p, f.id), base = s.name.trim() || f.name; let n = 1;
+                s.name = base; while (parties.some(q => q.name === s.name)) s.name = `${base} ${++n}`;
+                if (splitPlan(p, s).picks.length) {
+                    executeSplit(p, s, true);
+                    // 강경한 쪽이 나갔으니 남은 사람들과의 갈등은 가라앉는다 (같은 파벌이 다달이 또 갈라지지 않게)
+                    blocs(p).filter(b => b.id !== f.id).forEach(b => { x.tension[tKey(b.id, f.id)] = Math.min(tensionOf(p, b.id, f.id), 20); });
+                    x.cohesion = Math.max(x.cohesion, 40);
+                }
+            }
+        }
+        if (x.auto.calm) {
+            x.cohesion = r1(x.cohesion + Math.sign(65 - x.cohesion) * Math.min(Math.abs(65 - x.cohesion), months * .5));
+            Object.keys(x.tension).forEach(k => { const to = k.startsWith('|') || k.endsWith('|') ? 15 : 30, v = Number(x.tension[k]) || 0; x.tension[k] = v + Math.sign(to - v) * Math.min(Math.abs(to - v), months); });
+        }
+    }
+
+    // ---------------------------------------------------------------
     // 당론
     // ---------------------------------------------------------------
     const billOf = id => bills.find(b => same(b.id, id)) || null;
@@ -296,7 +344,7 @@
         toast(ok ? L('motionPassed', { pct: y }) : L('motionFailed', { pct: y }));
     }
     const seatFaction = (ch, i) => String((seatMaps[ch] || [])[i]?.factionId ?? '');
-    // 이 의석이 당론을 어길 확률 — 파벌가 반대할수록, 결속이 약할수록, 권고 당론일수록 높다
+    // 이 의석이 당론을 어길 확률 — 파벌이 반대할수록, 결속이 약할수록, 권고 당론일수록 높다
     function dissentChance(p, w, fid) {
         const m = rec(p).motions.find(x => x.id === w.mid), agree = num(m?.pos?.[fid], 80, 0, 100) / 100;
         return (1 - agree) * (1 - rec(p).cohesion / 100 * (w.binding ? .85 : .45));
@@ -363,7 +411,25 @@
         if (m.kind === 'district') updateDistrictMemberParty(m.ch, m.id, ind.id); else updateListMemberParty(m.ch, p.id, m.id, ind.id);
         const h = (window.HemiPeople?.people || []).find(x => x.id === m.o.personId); if (h) { h.partyId = null; h.factionId = null; }
     }
+    // 제명한 의원의 복당 — 무소속으로 남아 있을 때만 (지역구는 그 자리, 비례는 이름으로 찾는다)
+    function readmit(p, d) {
+        const ind = parties.find(x => x.ideologyId === indId()), key = String(d.mkey || '').split('/d:')[1], k = seatKeyFor(d.ch), f = factionsOf(p).find(x => same(x.id, d.fid)), P = window.HemiPeople?.people || [];
+        const dm = key && districtMembers[d.ch]?.[key], im = !key && d.name ? independents.find(x => x.chamber === d.ch && !x.districtKey && x.name === d.name) : null;
+        let o = null;
+        if (ind && dm && !dm.vacant && same(dm.partyId, ind.id) && (dm.name || '') === d.name) { updateDistrictMemberParty(d.ch, key, p.id); o = districtMembers[d.ch][key]; } else if (ind && im) {
+            const posts = cabinetPostList().map(x => x.post).filter(x => x && x.linkedSeat?.type === 'independent' && same(x.linkedSeat.memberId, im.id));
+            independents.splice(independents.indexOf(im), 1); ind[k] = Math.max(0, (ind[k] || 0) - 1); p[k] = (p[k] || 0) + 1; p[inKeyFor(d.ch)] = true;
+            simulate(); refreshUI();
+            o = arr(listMembers[d.ch]?.[p.id]).slice().reverse().find(x => !x.name && !x.photo);
+            if (o) { o.name = im.name; o.photo = im.photo || ''; posts.forEach(x => { x.linkedSeat = { type: 'list', chamber: d.ch, partyId: p.id, memberId: o.id }; }); }
+        } else { showCustomAlert(L('memberGone')); return; }
+        if (o && f) { o.factionId = f.id; f[k] = (f[k] || 0) + 1; }
+        const h = P.find(x => (o && o.personId && x.id === o.personId) || (!x.partyId && x.name && x.name === d.name)); if (h) { h.partyId = p.id; h.factionId = f ? f.id : null; }
+        d.status = 'back'; addCohesion(p, -.5);
+        logTo(p, { kind: 'back', name: d.name || d.place }); simulate(); refreshUI(); done();
+    }
     function discipline(p, d, what) {
+        if (what === 'back') { readmit(p, d); return; }
         if (what === 'expel') {
             const m = findMember(p, d.mkey);
             if (!m) { showCustomAlert(L('memberGone')); return; }
@@ -461,9 +527,9 @@
         const x = own(p); x.posts = x.posts.filter(q => !gone.includes(q.fid));
         gone.forEach(g => { delete x.shares.m[g]; delete x.shares.d[g]; Object.keys(x.tension).forEach(k => { if (k.split('|').includes(g)) delete x.tension[k]; }); });
     }
-    function executeSplit(p, s) {
+    function executeSplit(p, s, quiet) { // quiet: 자동 진행 — 보던 화면을 바꾸지 않는다
         const plan = splitPlan(p, s), err = splitError(p, s, plan);
-        if (err) { showCustomAlert(err); return; }
+        if (err) { if (!quiet) showCustomAlert(err); return; }
         try { window.HemiPeople?.swapOut?.(); } catch (e) { /* 이민자 성향 화면이 아님 */ }
         const x = own(p), seats = plan.picks.length, names = s.fids.map(f => blocName(p, f)), before = refOf(p), key = nowKey();
         if (s.mode === 'ind') {
@@ -492,9 +558,9 @@
             logTo(p, { ...e, kind: 'splitOut', name: to.name }); logTo(to, { ...e, kind: s.mode === 'new' ? 'founded' : 'joined', name: p.name });
             D.genealogy.push({ id: newId('g'), kind: s.mode === 'new' ? 'split' : 'join', key, from: s.mode === 'new' ? [before] : [before, refOf(to)], to: [refOf(p), refOf(to)], seats, note: names.join(', ') });
         }
-        ui.split = null; ui.view = 'history';
+        if (!quiet) { ui.split = null; ui.view = 'history'; } else if (ui.split && same(ui.split.pid, p.id)) ui.split = null;
         syncListMembers(); simulate(); refreshUI(); done();
-        toast(L('splitDone', { party: before.name, n: seats }));
+        toast(L(quiet ? 'autoLeft' : 'splitDone', { party: before.name, n: seats, name: s.name, faction: names.join(', ') }));
     }
     // 의회 › 정당의 파벌 "분당" 버튼도 이 화면으로
     window.splitFaction = function (pid, fid) { const p = partyById(pid); if (!p) return; ui.pid = p.id; ui.view = 'split'; ui.split = newSplit(p, fid); switchSubTab('setup', 'partypol'); };
@@ -543,6 +609,9 @@
     const facSel = (path, p, v) => `<select class="nw-in" data-set="${path}" aria-label="${E('faction')}">${blocs(p).map(b => opt(b.id, b.name, v || '')).join('')}</select>`;
     const money = n => Math.round(n).toLocaleString();
 
+    const NEWS = ['elect', 'motion', 'expel', 'splitOut', 'left', 'founded', 'merged']; // 기사로 쓸 만한 기록
+    const histLine = (p, e) => { const v = { name: e.name || '', prev: e.prev || L('vacant'), post: e.post ? postLabel(e.post) : '', title: e.title || '', pct: e.pct ?? '', seats: e.seats ?? '', faction: e.faction || '', members: money(e.members || 0), ok: e.ok ? L('passed') : L('failed') };
+        return e.kind === 'note' ? [e.title, e.name].filter(Boolean).join(' — ') : L('h_' + e.kind, v); };
     const V = {
         overview(p, x) {
             const inc = income(x), net = inc - x.spend;
@@ -557,7 +626,8 @@
                 + slide('r/org', L('org'), x.org, L('orgHint', { pct: turnoutOf(x) })) + slide('r/cohesion', L('cohesion'), x.cohesion, L('cohesionHint'))
                 + sec(L('secPosts'), post('leader') + chs.map(ch => post('floor:' + ch)).join(''))
                 + sec(L('secRules'), `<div class="pp-rule"><b>${E('leader')}</b>${methodSel('r/leader', x.leader, true)}<label>${E('termMonths')} ${inNum('r/leader/term', x.leader.term, 0, 600, 1, L('termMonths'))}</label></div>
-                    <div class="pp-rule"><b>${E('floor')}</b>${methodSel('r/floor', x.floor, true)}<label>${E('termMonths')} ${inNum('r/floor/term', x.floor.term, 0, 600, 1, L('termMonths'))}</label></div><div class="nw-dim">${E('termHint')}</div>`);
+                    <div class="pp-rule"><b>${E('floor')}</b>${methodSel('r/floor', x.floor, true)}<label>${E('termMonths')} ${inNum('r/floor/term', x.floor.term, 0, 600, 1, L('termMonths'))}</label></div><div class="nw-dim">${E('termHint')}</div>`)
+                + sec(L('secAuto'), `${['elect', 'leave', 'calm'].map(k => `<div>${check('r/auto/' + k, x.auto[k], L('auto_' + k))}</div>`).join('')}<div class="nw-dim">${E('autoHint')}</div><div class="nw-row">${btn('autoAll', L('autoAll'))}</div>`);
         },
         factions(p, x) {
             const bs = blocs(p), fs = factionsOf(p);
@@ -604,7 +674,7 @@
             const l = x.dissents.slice().reverse(), wait = l.filter(d => d.status === 'pending'), rest = l.filter(d => d.status !== 'pending');
             const row = d => `<div class="pp-card"><div class="nw-row"><b class="nw-grow">${esc(d.name || L('unnamed'))} <small class="nw-dim">${esc([d.place, blocName(p, d.fid)].filter(Boolean).join(' · '))}</small></b>${d.status === 'pending' ? '' : `<span class="pp-badge ${d.status === 'expel' ? 'bad' : d.status === 'none' ? '' : 'mid'}">${E('st_' + d.status)}${d.until && d.status === 'suspend' ? ` ~${esc(labelOf(d.until))}` : ''}</span>`}</div>
                 <div class="nw-dim">${esc(L('dissentText', { bill: d.bill || L('untitled'), line: L(d.line), vote: L(d.vote), date: dateLabel(d.key) }))}</div>
-                ${d.status === 'pending' || d.status === 'warn' ? `<div class="nw-row">${(d.status === 'warn' ? ['suspend', 'expel'] : ['warn', 'suspend', 'expel', 'none']).map(a => `<button type="button" class="nw-btn ${a === 'expel' ? 'nw-danger' : ''}" data-a="disc" data-v="${a}" data-id="${esc(d.id)}">${E('do_' + a)}</button>`).join('')}</div>` : ''}</div>`;
+                ${['pending', 'warn', 'expel'].includes(d.status) ? `<div class="nw-row">${(d.status === 'expel' ? ['back'] : d.status === 'warn' ? ['suspend', 'expel'] : ['warn', 'suspend', 'expel', 'none']).map(a => `<button type="button" class="nw-btn ${a === 'expel' ? 'nw-danger' : ''}" data-a="disc" data-v="${a}" data-id="${esc(d.id)}">${E('do_' + a)}</button>`).join('')}</div>` : ''}</div>`;
             if (!l.length) return `<div class="nw-empty">${E('noDissent')}</div>`;
             return sec(L('waiting', { n: wait.length }), wait.length ? wait.slice(0, 60).map(row).join('') + (wait.length > 60 ? `<div class="nw-dim">${E('more', { n: wait.length - 60 })}</div>` : '') + (wait.length > 1 ? `<div class="nw-row">${btn('discAll', L('warnAll'), '', 'warn')}${btn('discAll', L('passAll'), '', 'none')}</div>` : '') : `<div class="nw-empty">${E('noWaiting')}</div>`)
                 + (rest.length ? sec(L('handled'), rest.slice(0, 60).map(row).join('')) : '');
@@ -631,10 +701,8 @@
             while (grew) { grew = false; D.genealogy.forEach(g => { const ids = [...g.from, ...g.to].map(r => r.id).filter(id => id != null).map(String); if (ids.some(i => linked.has(i))) ids.forEach(i => { if (!linked.has(i)) { linked.add(i); grew = true; } }); }); }
             const tree = D.genealogy.filter(g => ui.allTree || [...g.from, ...g.to].some(r => linked.has(String(r.id)))).slice().reverse();
             const chip = r => `<span class="pp-chip">${dot(r.color)}${esc(partyById(r.id)?.name && partyById(r.id).name !== r.name ? `${r.name} (${L('nowNamed', { name: partyById(r.id).name })})` : r.name)}</span>`;
-            const line = e => { const v = { name: e.name || '', prev: e.prev || L('vacant'), post: e.post ? postLabel(e.post) : '', title: e.title || '', pct: e.pct ?? '', seats: e.seats ?? '', faction: e.faction || '', members: money(e.members || 0), ok: e.ok ? L('passed') : L('failed') };
-                return e.kind === 'note' ? [e.title, e.name].filter(Boolean).join(' — ') : L('h_' + e.kind, v); };
             return sec(L('secHistory'), `<div class="nw-row"><input class="nw-in" type="text" id="ppNoteDate" placeholder="${esc(strOf(nowKey()) || 'YYYY-MM-DD')}" aria-label="${E('date')}"><input class="nw-in nw-grow" type="text" id="ppNoteTitle" placeholder="${E('notePh')}" aria-label="${E('notePh')}">${btn('addNote', L('addNote'))}</div>
-                    ${h.length ? h.map(e => `<div class="pp-hist"><small class="nw-dim">${esc(dateLabel(e.key))}</small><div>${esc(line(e))}${e.kind === 'elect' ? `<div class="nw-dim">${esc([L('by_' + e.method), arr(e.rows).map(r => `${r.name} ${r.pct}%`).join(' · '), e.rounds > 1 ? L('afterRunoff', { pct: e.pct }) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div><button type="button" class="nw-x" data-a="delHist" data-v="${esc(e.id)}" aria-label="${E('remove')}">✕</button></div>`).join('') : `<div class="nw-empty">${E('noHistory')}</div>`}`)
+                    ${h.length ? h.map(e => `<div class="pp-hist"><small class="nw-dim">${esc(dateLabel(e.key))}</small><div>${esc(histLine(p, e))}${e.kind === 'elect' ? `<div class="nw-dim">${esc([L('by_' + e.method), arr(e.rows).map(r => `${r.name} ${r.pct}%`).join(' · '), e.rounds > 1 ? L('afterRunoff', { pct: e.pct }) : ''].filter(Boolean).join(' · '))}</div>` : ''}${NEWS.includes(e.kind) ? `<div>${btn('article', L('toArticle'), '', e.id)}</div>` : ''}</div><button type="button" class="nw-x" data-a="delHist" data-v="${esc(e.id)}" aria-label="${E('remove')}">✕</button></div>`).join('') : `<div class="nw-empty">${E('noHistory')}</div>`}`)
                 + sec(L('secTree'), `${D.genealogy.length ? check('u/allTree', ui.allTree, L('allTree')) : ''}${tree.length ? tree.map(g => `<div class="pp-tree"><small class="nw-dim">${esc(dateLabel(g.key))} · ${E('g_' + g.kind)}${g.note ? ` · ${esc(g.note)}` : ''} · ${E('seatsN', { n: g.seats })}</small><div class="nw-row">${g.from.map(chip).join('<span>+</span>')}<span aria-hidden="true">→</span>${g.to.map(chip).join('')}</div></div>`).join('') : `<div class="nw-empty">${E('noTree')}</div>`}`);
         },
     };
@@ -684,13 +752,13 @@
         addPost(p) { if (blocked()) return; own(p).posts.push({ id: newId('ps'), title: '', name: '', fid: '' }); done(); },
         delPost(p, v) { if (blocked()) return; own(p).posts.splice(+v, 1); done(); },
         fillFac(p) { if (blocked()) return; const f = filledFactions(p); membersOf(p).forEach(m => { if (f[m.key] !== m.fid) m.o.factionId = factionsOf(p).find(q => same(q.id, f[m.key]))?.id || null; });
-            // 의원이 의석보다 많은 파벌는 의원 수에 맞춘다
+            // 의원이 의석보다 많은 파벌은 의원 수에 맞춘다
             factionsOf(p).forEach(q => chambers().forEach(ch => { q[seatKeyFor(ch)] = membersOf(p).filter(m => m.ch === ch && same(m.fid, q.id)).length; })); simulate(); refreshUI(); done(); },
         addCand(p) {
             const i = document.getElementById('ppCand'), name = i.value.trim(), ct = own(p).contest; if (!name) { i.focus(); return; }
             if (ct.cands.some(c => c.name === name)) { showCustomAlert(L('candDup', { name })); return; }
-            const m = membersOf(p).find(q => q.name === name), h = (window.HemiPeople?.people || []).find(q => q.name === name && (!q.partyId || same(q.partyId, p.id))), f = factionsOf(p).find(q => q.leaderName === name);
-            ct.cands.push(cleanCand({ name, photo: m?.o.photo || h?.photo || f?.leaderPhoto || '', personId: h?.id || m?.o.personId || null, fid: (f && f.id) || m?.fid || h?.factionId || '' }));
+            if (suspended(p, name)) { showCustomAlert(L('candSuspended', { name })); return; }
+            ct.cands.push(mkCand(p, name));
             autoSupport(p, ct); done(); document.getElementById('ppCand')?.focus();
         },
         delCand(p, v) { const ct = own(p).contest; ct.cands.splice(+v, 1); autoSupport(p, ct); done(); },
@@ -709,6 +777,14 @@
         splitMode(p, v) { ui.split.mode = v; render(); },
         doSplit(p) { if (blocked()) return; const s = ui.split, n = splitPlan(p, s).picks.length; showCustomConfirm(L('splitAsk', { party: p.name, n }), () => executeSplit(p, s)); },
         addNote(p) { const t = document.getElementById('ppNoteTitle').value.trim(), d = keyOf(document.getElementById('ppNoteDate').value) || nowKey(); if (!t) { document.getElementById('ppNoteTitle').focus(); return; } logTo(p, { kind: 'note', key: d, title: t }); done(); },
+        autoAll(p) { if (blocked()) return; const a = rec(p).auto; realParties().forEach(q => { own(q).auto = { ...a }; }); done(); toast(L('autoAllDone')); },
+        article(p, v) {
+            const e = own(p).history.find(h => h.id === v); if (!e) return;
+            const text = histLine(p, e), o = realParties().find(q => q.name === e.name && !same(q.id, p.id));
+            const body = [e.key ? L('artBody', { date: labelOf(e.key), party: p.name, text }) : `${p.name} — ${text}`, e.kind === 'elect' ? L('artVotes', { list: arr(e.rows).map(r => `${r.name} ${r.pct}%`).join(', ') }) + (e.rounds > 1 ? ' ' + L('afterRunoff', { pct: e.pct }) : '') : ''].filter(Boolean).join('\n\n');
+            switchMainTab('election');
+            NW.compose({ title: `${p.name}, ${text}`.slice(0, 200), subtitle: e.kind === 'elect' ? e.title || '' : '', body, type: 'politics', links: { parties: [p.id, ...(o ? [o.id] : [])], people: [], gov: false, bills: [] } });
+        },
         delHist(p, v) { const x = own(p); x.history = x.history.filter(h => h.id !== v); done(); },
     };
     (function build() {
@@ -741,20 +817,7 @@
     const origRefresh = window.refreshUI;
     window.refreshUI = function () { const r = origRefresh.apply(this, arguments); render(); return r; };
 
-    // 열린 세이브가 없는 미리보기 화면 — 시작 화면으로 돌아가면 본 게임이 열리므로 여기서 바로 프리셋으로 시작한다
-    const origEmpty = window.renderEmptyWorkspace;
-    if (typeof origEmpty === 'function' && document.documentElement.getAttribute('data-app-mode') === 'teaser') window.renderEmptyWorkspace = function () {
-        const r = origEmpty.apply(this, arguments), box = document.querySelector('#emptyWorkspace .empty-ws-box'); if (!box) return r;
-        Promise.resolve(window.HemiPresets.list()).then(list => {
-            const d = document.createElement('div');
-            d.innerHTML = `<p>${E('startPreset')}</p><div class="empty-ws-btns">${list.filter(q => /^builtin:/.test(q.id)).map(q => `<button type="button" class="empty-ws-btn" data-pp-preset="${esc(q.id)}">${esc(q.title)}</button>`).join('')}</div>`;
-            d.addEventListener('click', e => { const b = e.target.closest('[data-pp-preset]'); if (!b) return; try { sessionStorage.setItem('hemiBootPresetId', b.dataset.ppPreset); } catch (err) { return; } location.reload(); });
-            box.querySelector('p').replaceWith(d); box.querySelector('[data-ws="saves"]')?.remove();
-        }).catch(() => { /* 목록을 못 읽으면 원래 안내 그대로 */ });
-        return r;
-    };
-
-    window.HemiPartyPolitics = { get state() { return D; }, rec, own, membersOf, sharesOf, blocs, runContest, autoSupport, applyWhip, leaveRisk, addMonths, refresh: render };
+    window.HemiPartyPolitics = { get state() { return D; }, rec, own, membersOf, sharesOf, blocs, runContest, autoSupport, applyWhip, leaveRisk, addMonths, autoElect, autoMonths, refresh: render };
 
     const css = document.createElement('style');
     css.textContent = `
