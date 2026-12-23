@@ -13,12 +13,12 @@
 .sm-ev-img { display: block; width: 100%; max-height: 300px; object-fit: cover; margin-bottom: 12px; border: 1px solid #333; }
 .sm-ev-quote { margin: 0 auto 14px; max-width: 480px; font-style: italic; color: #cfc6a0; line-height: 1.6; }
 .sm-ev-quote cite { display: block; margin-top: 4px; font-style: normal; font-size: .8rem; color: #888; }
-html[data-theme-family="modern"] .sm-event { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+html[data-theme-family="modern"] .sm-event { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 16px); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
 html[data-theme-family="modern"] .sm-ev-title { color: var(--m-text); font-weight: 800; }
-html[data-theme-family="modern"] .sm-ev-opt { background: var(--m-surface-2); border: 1px solid var(--m-border); color: var(--m-text); border-radius: 10px; }
+html[data-theme-family="modern"] .sm-ev-opt { background: var(--m-surface-2); border: 1px solid var(--m-border); color: var(--m-text); border-radius: var(--m-radius, 10px); }
 html[data-theme-family="modern"] .sm-ev-opt:hover, html[data-theme-family="modern"] .sm-ev-opt:focus-visible { border-color: var(--m-accent); }
 html[data-theme-family="modern"] .sm-event.sm-super { border: 1px solid var(--m-border); box-shadow: 0 30px 80px rgba(0,0,0,.4); }
-html[data-theme-family="modern"] .sm-ev-img { border: none; border-radius: 12px; }
+html[data-theme-family="modern"] .sm-ev-img { border: none; border-radius: var(--m-radius-lg, 12px); }
 html[data-theme-family="modern"] .sm-ev-quote { color: var(--m-text-2); }
 
 /* Event paper is a story artifact; the rest of the app retains its chosen theme. */

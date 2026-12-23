@@ -630,14 +630,14 @@
         .sm-tools { border-top: 1px dashed #333; margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
         .sm-tool-list { display: flex; flex-direction: column; gap: 4px; }
         .sm-tool-row { display: flex; align-items: center; gap: 8px; } .sm-tool-row > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        html[data-theme-family="modern"] .sm-seg button { border-color: var(--m-border); color: var(--m-text-3); border-radius: 8px; }
+        html[data-theme-family="modern"] .sm-seg button { border-color: var(--m-border); color: var(--m-text-3); border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .sm-seg button.on { border-color: var(--m-accent); color: var(--m-accent); }
-        html[data-theme-family="modern"] .sm-btn { border-color: var(--m-border); color: var(--m-text); border-radius: 8px; }
+        html[data-theme-family="modern"] .sm-btn { border-color: var(--m-border); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .sm-btn.sm-primary { border-color: var(--m-accent); color: var(--m-accent); }
-        html[data-theme-family="modern"] .sm-dec, html[data-theme-family="modern"] .sm-mod { border-color: var(--m-border); border-radius: 10px; background: var(--m-surface); }
+        html[data-theme-family="modern"] .sm-dec, html[data-theme-family="modern"] .sm-mod { border-color: var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface); }
         html[data-theme-family="modern"] .sm-dec-title { color: var(--m-text); }
         html[data-theme-family="modern"] .sm-cat-h { color: var(--m-text-2, var(--m-text)); font-weight: 700; letter-spacing: 0; }
-        html[data-theme-family="modern"] .sm-intro code, html[data-theme-family="modern"] .sm-tools code { background: var(--m-surface-2); border-radius: 4px; }
+        html[data-theme-family="modern"] .sm-intro code, html[data-theme-family="modern"] .sm-tools code { background: var(--m-surface-2); border-radius: var(--m-radius-sm, 4px); }
     `;
     document.head.appendChild(style);
 

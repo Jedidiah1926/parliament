@@ -32,7 +32,7 @@ html[data-theme-family="modern"] {
     --sb-edge-bar: transparent;
     --sb-border-w: 3px;
     --sb-border-w-bar: 1px;
-    --sb-radius: 999px;
+    --sb-radius: var(--m-radius-lg, 4px);
     --sb-glow-bar: none;
 }
 
@@ -72,7 +72,7 @@ html[data-theme-family="modern"] .rd-desc { --sb-size: 8px; }
 }
 html[data-theme-family="modern"] #contentFraud, html[data-theme-family="modern"] #dispPanelFraud {
     --sb-track: transparent; --sb-thumb: #3f3f46; --sb-thumb-area: #52525b; --sb-thumb-bar: #71717a;
-    --sb-edge: transparent; --sb-edge-bar: transparent; --sb-radius: 999px; --sb-border-w: 3px; --sb-border-w-bar: 1px; --sb-glow-bar: none;
+    --sb-edge: transparent; --sb-edge-bar: transparent; --sb-radius: var(--m-radius-lg, 4px); --sb-border-w: 3px; --sb-border-w-bar: 1px; --sb-glow-bar: none;
 }
 
 /* ---- 숨김 ---- */

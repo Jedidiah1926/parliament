@@ -192,7 +192,7 @@
   <!-- 맵 메이커: 화면 크기에 맞춘 앱 레이아웃 (위: 앱 바 · 가운데: 미리보기 · 오른쪽: 요소 목록) — 페이지 스크롤 없음 -->
   <div class="mm-app">
     <header class="mm-appbar">
-      <a href="maker.html" class="btn secondary mm-back" id="mapMakerBack" title="제작물 목록으로" data-i18n-title="map.main.1" data-i18n="map.main.2">← 제작물 목록</a>
+      <a href="maker.html" class="btn secondary mm-back" id="mapMakerBack" onclick="if(!window.HemiMapProjects){event.preventDefault();window.mmLeaveWhenReady=true}" title="제작물 목록으로" data-i18n-title="map.main.1" data-i18n="map.main.2">← 제작물 목록</a>
       <div class="mm-titles">
         <h1 data-i18n="sim.contentTerritory.10">맵 메이커</h1>
         <div class="small" data-i18n="map.main.3">SVG · 그림(webp · png · jpg · bmp, 자동 추적) · .jsx · .hemimap 지도를 지역구 지도(.jsx — 모양만) 또는 지역구 프리셋(.hemimap — 모양 · 이름 · 약칭 · 의석 수 · 인구)으로 — 만든 파일은 국가 › 지역구 지도에서 불러옵니다</div>

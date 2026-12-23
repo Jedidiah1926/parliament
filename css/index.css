@@ -104,7 +104,7 @@
         .update-bar { height: 6px; background: rgba(127,127,127,.25); border-radius: 3px; overflow: hidden; margin: 4px 0 8px; }
         .update-bar-fill { height: 100%; width: 0; background: var(--tno-neon, #2563eb); transition: width .2s; }
         .update-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-        .save-dir-path { font-size: .85rem; margin: 6px 0 8px; padding: 6px 8px; border: 1px solid currentColor; border-radius: 6px; opacity: .85; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
+        .save-dir-path { font-size: .85rem; margin: 6px 0 8px; padding: 6px 8px; border: 1px solid currentColor; border-radius: var(--m-radius-sm, 6px); opacity: .85; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
         .update-auto { display: flex; align-items: center; gap: 6px; font-size: .85rem; cursor: pointer; }
         .dev-code-row[hidden], #devOnBox[hidden], .dev-locked-note[hidden] { display: none; }
         .dev-code-input { flex: 1; min-width: 0; background: #000; border: 1px solid var(--tno-border); color: var(--tno-neon); font-family: inherit; font-size: 1rem; padding: 10px; }
@@ -524,6 +524,7 @@
         .save-select-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
         .save-select-panel-top { padding: 16px 22px 0; }
         .save-select-panel-top input { margin-bottom: 0; }
+        .save-select-note { margin: 10px 22px 0; }
         .save-select-panel-foot { padding: 12px 22px 16px; border-top: 1px solid var(--tno-border); flex: 0 0 auto; }
         .save-select-panel-foot .save-select-import-btn { width: 100%; margin: 0; }
         .save-select-col .settings-label { margin-bottom: 10px; }
@@ -742,7 +743,7 @@ html[data-build="demo"] .hemi-full-only { display: none !important; }
 
 /* 홈 메뉴의 "테스트" 표시 (시나리오) */
 .home-menu-test { font-size: .62em; padding: 0 5px; border: 1px solid var(--tno-gold); color: var(--tno-gold); vertical-align: 2px; letter-spacing: 0; }
-html[data-theme-family="modern"] .home-menu-test { border: none; border-radius: 999px; padding: 1px 7px; background: color-mix(in srgb, var(--m-gold) 18%, transparent); color: var(--m-gold); font-weight: 700; }
+html[data-theme-family="modern"] .home-menu-test { border: none; border-radius: var(--m-radius-lg, 999px); padding: 1px 7px; background: color-mix(in srgb, var(--m-gold) 18%, transparent); color: var(--m-gold); font-weight: 700; }
 
 /* Campaign/challenge maker library in SAVE SELECT */
 .story-library-card { border:1px solid var(--tno-border,#44505e);padding:14px;display:flex;flex-direction:column;gap:12px;background:rgba(120,140,160,.06); }
@@ -759,11 +760,11 @@ html[data-theme-family="modern"] .home-menu-test { border: none; border-radius: 
 .story-start-dialog h2 {font-size:18px;}
 .story-start-dialog button {text-align:left;display:grid;gap:5px;}
 .story-start-dialog span {font-size:12px;opacity:.7;}
-html[data-theme-family="modern"] .story-library-card {border-color:var(--m-border);border-radius:12px;}
-html[data-theme-family="modern"] .story-actions button {border-radius:7px;}
+html[data-theme-family="modern"] .story-library-card {border-color:var(--m-border);border-radius:var(--m-radius-lg, 12px);}
+html[data-theme-family="modern"] .story-actions button {border-radius:var(--m-radius-sm, 7px);}
 html[data-theme-family="modern"] .story-actions [data-play] {color:var(--m-accent);}
 
-html[data-theme-family="modern"] .story-start-dialog { background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-border);border-radius:14px;box-shadow:var(--m-shadow-lg); }
+html[data-theme-family="modern"] .story-start-dialog { background:var(--m-surface);color:var(--m-text);border:1px solid var(--m-border);border-radius:var(--m-radius-lg, 14px);box-shadow:var(--m-shadow-lg); }
 
 /* 메인 화면 반원 배경(js/hemi-bg.js) — 모던 테마의 시각화 캔버스 규칙(배경·테두리)이 걸리지 않게 */
 html[data-theme-family="modern"] #hemiBg {
@@ -796,8 +797,8 @@ html[data-theme-family="modern"] #hemiBg {
 .credits-btns button, .credits-btns a { background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); font: inherit; padding: 7px 14px; cursor: pointer; text-decoration: none; }
 .credits-btns :is(button, a):hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
 html[data-theme-family="modern"] .home-credits-btn:is(:hover, :focus-visible) { color: var(--m-text); }
-html[data-theme-family="modern"] .credits-modal { background: var(--m-surface); border-color: var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); color: var(--m-text-2, var(--m-text)); }
+html[data-theme-family="modern"] .credits-modal { background: var(--m-surface); border-color: var(--m-border); border-radius: var(--m-radius-lg, 16px); box-shadow: var(--m-shadow); color: var(--m-text-2, var(--m-text)); }
 html[data-theme-family="modern"] :is(.credits-head, .credits-join) { border-color: var(--m-border); }
 html[data-theme-family="modern"] :is(.credits-head h2, .credits-body h3, .credits-list b) { color: var(--m-text); }
 html[data-theme-family="modern"] :is(.credits-list span, .credits-dim) { color: var(--m-text-3); }
-html[data-theme-family="modern"] .credits-btns :is(button, a) { border-color: var(--m-border); border-radius: 9px; color: var(--m-text); }
+html[data-theme-family="modern"] .credits-btns :is(button, a) { border-color: var(--m-border); border-radius: var(--m-radius, 9px); color: var(--m-text); }

@@ -770,14 +770,14 @@
         .econ-legend2-r i { width: 10px; height: 10px; border-radius: 2px; }
         .econ-legend2-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .econ-legend2-r b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--econ-ink); }
-        .econ-tip { position: fixed; z-index: 100000; display: none; pointer-events: none; background: var(--econ-surface); color: var(--econ-ink); border: 1px solid var(--econ-axis); border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: 300px; }
+        .econ-tip { position: fixed; z-index: 100000; display: none; pointer-events: none; background: var(--econ-surface); color: var(--econ-ink); border: 1px solid var(--econ-axis); border-radius: var(--m-radius-sm, 8px); padding: 7px 9px; font-size: 12px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: 300px; }
         html[data-theme-mode="tno"] .econ-tip { border-radius: 0; box-shadow: none; } /* 네온은 각진 상자 */
         .econ-tip-h { color: var(--econ-muted); font-size: 11px; margin-bottom: 3px; }
         .econ-tip-r { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
         .econ-tip-r i { width: 12px; height: 2px; flex: none; } .econ-tip-r i.dash { height: 0; border-top: 2px dashed currentColor; background: none !important; }
         .econ-tip-r b { font-weight: 700; font-variant-numeric: tabular-nums; } .econ-tip-r span { color: var(--econ-ink2); overflow: hidden; text-overflow: ellipsis; }
         /* 계기 */
-        .econ-gauge { display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border-radius: 10px; cursor: default; min-width: 0; }
+        .econ-gauge { display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border-radius: var(--m-radius, 10px); cursor: default; min-width: 0; }
         .econ-gauge[role="button"] { cursor: pointer; } .econ-gauge[role="button"]:hover, .econ-gauge:focus-visible { background: var(--econ-hover); outline: none; }
         .econ-gauge-svg { width: 100%; max-width: 132px; height: auto; display: block; }
         .econ-gauge-track { stroke: var(--econ-grid); }
@@ -793,7 +793,7 @@
         .econ-spark { width: 84%; height: 18px; margin-top: 2px; } .econ-spark-line { stroke: var(--econ-ink2); }
         .econ-gauge-sub { font-size: .66rem; color: var(--econ-muted); text-align: center; }
         /* 표 */
-        .econ-tablewrap { overflow: auto; max-height: 520px; border: 1px solid var(--econ-grid); border-radius: 8px; }
+        .econ-tablewrap { overflow: auto; max-height: 520px; border: 1px solid var(--econ-grid); border-radius: var(--m-radius-sm, 8px); }
         .econ-table { border-collapse: collapse; width: 100%; font-size: .76rem; font-variant-numeric: tabular-nums; }
         .econ-table th { position: sticky; top: 0; background: var(--econ-surface); color: var(--econ-ink2); font-weight: 600; text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--econ-axis); white-space: nowrap; }
         .econ-table td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--econ-grid); color: var(--econ-ink); white-space: nowrap; }

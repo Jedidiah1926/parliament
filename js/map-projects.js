@@ -80,7 +80,12 @@
             const params = new URLSearchParams(location.search), id = params.get('item') || (!params.has('new') && localStorage.getItem(store.types.map.last));
             if (id) { const item = await store.get('map', id); if (item) restore(item); else status(i18n('map.projects.13')); }
         } catch (e) { status(i18n('map.projects.14')); }
-        finally { restoring = false; }
+        finally {
+            restoring = false;
+            // 이 스크립트가 켜지기 전에(느린 컴퓨터) 이미 지도를 열고 고쳤으면 그것도 저장 대상 — 안 그러면 바로 나갈 때 사라진다
+            if (!projectId && shapes.length) changed();
+            if (window.mmLeaveWhenReady) $('mapMakerBack').click(); // 켜지기 전에 누른 "제작물 목록"은 저장한 뒤 나간다 (map.html)
+        }
     })();
     // 처음 이름 칸의 "새 지도"(map.html에 적힌 한국어)를 지금 언어로
     if ($('mapProjectTitle') && $('mapProjectTitle').value === '새 지도') $('mapProjectTitle').value = i18n('map.projects.11');

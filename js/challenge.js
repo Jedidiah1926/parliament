@@ -235,18 +235,18 @@
         .sc-kicker { color: #8a94a3; font-size: .74rem; letter-spacing: 1px; }
         .sc-title { margin: 4px 0 10px; font-size: 1.4rem; font-weight: normal; color: var(--tno-gold, #ffd700); } .sc-title.won { color: #3ecf8e; } .sc-title.lost { color: #ef6461; }
         .sc-body { line-height: 1.75; font-size: .9rem; } .sc-body p { margin: 0 0 10px; }
-        html[data-theme-family="modern"] .sc-pill { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: 999px; box-shadow: var(--m-shadow); font-weight: 600; }
+        html[data-theme-family="modern"] .sc-pill { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 999px); box-shadow: var(--m-shadow); font-weight: 600; }
         html[data-theme-family="modern"] .sc-pill-n { color: var(--m-text-2); }
         html[data-theme-family="modern"] .sc-tracker.won .sc-pill-n { color: var(--m-success); } html[data-theme-family="modern"] .sc-tracker.lost .sc-pill-n { color: var(--m-danger); }
-        html[data-theme-family="modern"] .sc-panel, html[data-theme-family="modern"] .sc-modal { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: 14px; box-shadow: var(--m-shadow-lg); }
+        html[data-theme-family="modern"] .sc-panel, html[data-theme-family="modern"] .sc-modal { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 14px); box-shadow: var(--m-shadow-lg); }
         html[data-theme-family="modern"] .sc-h { color: var(--m-text); font-weight: 700; letter-spacing: 0; }
         html[data-theme-family="modern"] .sc-dim, html[data-theme-family="modern"] .sc-kicker { color: var(--m-text-3); }
         html[data-theme-family="modern"] .sc-list li.done { color: var(--m-success); } html[data-theme-family="modern"] .sc-list.fail li { color: var(--m-danger); }
-        html[data-theme-family="modern"] .sc-btn { border-color: var(--m-border); color: var(--m-text); border-radius: 8px; }
+        html[data-theme-family="modern"] .sc-btn { border-color: var(--m-border); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .sc-btn.sc-primary { background: var(--m-accent); border-color: var(--m-accent); color: var(--m-on-accent, #fff); }
         html[data-theme-family="modern"] .sc-title { color: var(--m-text); font-weight: 800; }
         html[data-theme-family="modern"] .sc-title.won { color: var(--m-success); } html[data-theme-family="modern"] .sc-title.lost { color: var(--m-danger); }
-        html[data-theme-family="modern"] .sc-result { border-radius: 8px; }
+        html[data-theme-family="modern"] .sc-result { border-radius: var(--m-radius-sm, 8px); }
     `;
     document.head.appendChild(css);
 })();

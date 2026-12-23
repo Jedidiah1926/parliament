@@ -136,7 +136,7 @@
         /* 의원 카드 목록 끝의 "더 보기" 줄 (js/main.js renderMemberCardsPaged) — 보통은 스크롤하면 저절로 이어서 그려진다 */
         .member-list-more { display: block; width: 100%; margin: 4px 0 8px; padding: 8px; cursor: pointer; font-family: inherit; font-size: 0.8rem; background: transparent; border: 1px dashed #333; color: #777; }
         .member-list-more:hover { color: var(--tno-neon); border-color: var(--tno-neon); }
-        html[data-theme-family="modern"] .member-list-more { border: 1px dashed var(--m-border); border-radius: 10px; color: var(--m-text-3); }
+        html[data-theme-family="modern"] .member-list-more { border: 1px dashed var(--m-border); border-radius: var(--m-radius, 10px); color: var(--m-text-3); }
         html[data-theme-family="modern"] .member-list-more:hover { color: var(--m-text); border-color: var(--m-text-3); }
         /* 저장하지 않은 변경사항이 있는 탭 — 이름 뒤에 점 (js/main.js setSaveDirty) */
         .save-tab.dirty .save-tab-name::after { content: ' ●'; color: var(--tno-gold); font-size: 0.7em; vertical-align: middle; }
@@ -572,7 +572,7 @@
             padding: 8px 6px;
             background: #0a0c10;
             border: 1px solid #2a2a2a;
-            border-radius: 4px;
+            border-radius: var(--m-radius-sm, 4px);
             color: #888;
             cursor: pointer;
             transition: 0.15s;
@@ -1255,7 +1255,7 @@
         .seat-cab-chip button { background: none; border: none; color: inherit; cursor: pointer; font: inherit; padding: 0 3px; }
         .seat-cab select { width: 100%; font-size: .8rem; }
         html[data-theme-family="modern"] .seat-cab { border-top-color: var(--m-border); }
-        html[data-theme-family="modern"] .seat-cab-chip { border-color: var(--m-accent); color: var(--m-accent); border-radius: 999px; }
+        html[data-theme-family="modern"] .seat-cab-chip { border-color: var(--m-accent); color: var(--m-accent); border-radius: var(--m-radius-lg, 999px); }
         .seat-info-card-header {
             display: flex;
             justify-content: space-between;
@@ -1335,7 +1335,7 @@ body:not(.no-open-tab) > #emptyWorkspace { display: none; }
 .empty-ws-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
 .empty-ws-btn { background: transparent; border: 1px solid var(--tno-neon); color: var(--tno-neon); font: inherit; padding: 9px 18px; cursor: pointer; }
 .empty-ws-btn:hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
-html[data-theme-family="modern"] .empty-ws-btn { border-color: var(--m-border); border-radius: 9px; color: var(--m-text); }
+html[data-theme-family="modern"] .empty-ws-btn { border-color: var(--m-border); border-radius: var(--m-radius, 9px); color: var(--m-text); }
 html[data-theme-family="modern"] .empty-ws-title { color: var(--m-text); font-weight: 700; }
 body.no-open-tab > *:not(#emptyWorkspace):not(.save-tab-bar):not(.save-panel-overlay):not(.settings-frame-overlay):not(.hemi-dialog-overlay):not(.hemi-tip):not(.kbd-toast):not(script):not(style) { display: none !important; }
 body.no-open-tab { overflow: hidden; }
@@ -1426,23 +1426,23 @@ body.no-open-tab { overflow: hidden; }
 #consArticles { margin: 6px 0; }
 
 html[data-theme-family="modern"] .bill-kind-select,
-html[data-theme-family="modern"] .bill-committee-select { background: var(--m-surface-2); border: 1px solid var(--m-border); color: var(--m-text); border-radius: 8px; }
-html[data-theme-family="modern"] .art-row { background: var(--m-surface-2); border: none; border-radius: 10px; }
+html[data-theme-family="modern"] .bill-committee-select { background: var(--m-surface-2); border: 1px solid var(--m-border); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
+html[data-theme-family="modern"] .art-row { background: var(--m-surface-2); border: none; border-radius: var(--m-radius, 10px); }
 html[data-theme-family="modern"] .art-no, html[data-theme-family="modern"] .art-head { color: var(--m-accent); font-weight: 700; }
 html[data-theme-family="modern"] .art-title,
-html[data-theme-family="modern"] .art-text { background: var(--m-surface); border: 1px solid var(--m-border); color: var(--m-text); border-radius: 8px; }
-html[data-theme-family="modern"] .art-add { border-color: var(--m-border); color: var(--m-text-2); border-radius: 8px; }
+html[data-theme-family="modern"] .art-text { background: var(--m-surface); border: 1px solid var(--m-border); color: var(--m-text); border-radius: var(--m-radius-sm, 8px); }
+html[data-theme-family="modern"] .art-add { border-color: var(--m-border); color: var(--m-text-2); border-radius: var(--m-radius-sm, 8px); }
 html[data-theme-family="modern"] .art-body { color: var(--m-text-2); }
 html[data-theme-family="modern"] .art-editor-label { color: var(--m-text-3); font-weight: 600; }
 html[data-theme-family="modern"] .cm-intro, html[data-theme-family="modern"] .cm-note, html[data-theme-family="modern"] .cm-sub,
 html[data-theme-family="modern"] .lb-revs, html[data-theme-family="modern"] .lb-meta { color: var(--m-text-3); }
-html[data-theme-family="modern"] .cm-empty { border: 1px dashed var(--m-border); border-radius: 12px; color: var(--m-text-2); }
+html[data-theme-family="modern"] .cm-empty { border: 1px dashed var(--m-border); border-radius: var(--m-radius-lg, 12px); color: var(--m-text-2); }
 html[data-theme-family="modern"] .cm-name { color: var(--m-text) !important; font-weight: 700; }
 html[data-theme-family="modern"] .cm-fields label, html[data-theme-family="modern"] .cm-legend { color: var(--m-text-2); }
-html[data-theme-family="modern"] .cm-bar { border: none; border-radius: 6px; }
+html[data-theme-family="modern"] .cm-bar { border: none; border-radius: var(--m-radius-sm, 6px); }
 html[data-theme-family="modern"] .cm-bill { border-top: 1px solid var(--m-border); }
 html[data-theme-family="modern"] .cm-bill-title { color: var(--m-text); font-weight: 600; }
-html[data-theme-family="modern"] .cm-stance-row { background: var(--m-surface-2); border: none; border-radius: 9px; color: var(--m-text); }
+html[data-theme-family="modern"] .cm-stance-row { background: var(--m-surface-2); border: none; border-radius: var(--m-radius, 9px); color: var(--m-text); }
 html[data-theme-family="modern"] .lb-section-title { color: var(--m-text); font-weight: 700; letter-spacing: 0; }
 html[data-theme-family="modern"] .lb-cons-title { color: var(--m-text); font-weight: 700; }
 html[data-theme-family="modern"] .lb-preamble { color: var(--m-text-2); border-bottom-color: var(--m-border); }
@@ -1453,7 +1453,7 @@ html[data-theme-family="modern"] .lb-preamble { color: var(--m-text-2); border-b
 .lp-step b { color: var(--tno-gold); font-weight: normal; }
 .lp-step.active { border-color: var(--tno-neon); color: var(--tno-neon); }
 .lp-arrow { color: #444; font-size: 0.8rem; }
-html[data-theme-family="modern"] .lp-step { border: none; background: var(--m-surface-2); color: var(--m-text-2); border-radius: 999px; font-size: 12px; padding: 4px 10px; }
+html[data-theme-family="modern"] .lp-step { border: none; background: var(--m-surface-2); color: var(--m-text-2); border-radius: var(--m-radius-lg, 999px); font-size: 12px; padding: 4px 10px; }
 html[data-theme-family="modern"] .lp-step b { color: var(--m-accent); font-weight: 700; }
 html[data-theme-family="modern"] .lp-step.active { background: var(--m-accent); color: var(--m-on-accent); }
 html[data-theme-family="modern"] .lp-step.active b { color: var(--m-on-accent); }
@@ -1466,15 +1466,15 @@ html[data-theme-family="modern"] .lp-arrow { color: var(--m-text-3); }
         .map-zoom-level { min-width: 40px; text-align: center; font-size: .72rem; color: #888; }
         .map-zoomed > svg { cursor: grab; }
         .map-dragging, .map-dragging > svg, .map-dragging > svg * { cursor: grabbing !important; }
-        html[data-theme-family="modern"] .map-zoom { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 9px; box-shadow: var(--m-shadow-sm); }
-        html[data-theme-family="modern"] .map-zoom button { color: var(--m-text); border-radius: 6px; }
+        html[data-theme-family="modern"] .map-zoom { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 9px); box-shadow: var(--m-shadow-sm); }
+        html[data-theme-family="modern"] .map-zoom button { color: var(--m-text); border-radius: var(--m-radius-sm, 6px); }
         html[data-theme-family="modern"] .map-zoom button:hover { background: var(--m-surface-2); }
         html[data-theme-family="modern"] .map-zoom-level { color: var(--m-text-3); }
         /* 선거 › 선거 기록: 기록 종류 표시 (총선 · 대선 · 총리 선거 · 지방선거 · 국민투표) */
         .elec-record-kind { display: inline-block; margin-right: 6px; padding: 0 5px; font-size: .7rem; line-height: 1.5; vertical-align: 2px; color: var(--k); border: 1px solid var(--k); }
-        html[data-theme-family="modern"] .elec-record-kind { border-radius: 6px; font-weight: 600; }
+        html[data-theme-family="modern"] .elec-record-kind { border-radius: var(--m-radius-sm, 6px); font-weight: 600; }
         .elec-record-card { background: #080b10; border: 1px solid #2a2a2a; border-left: 4px solid var(--k, var(--tno-neon)); padding: 10px; margin-bottom: 8px; }
-        html[data-theme-family="modern"] .elec-record-card { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--k, var(--m-accent)); border-radius: 10px; }
+        html[data-theme-family="modern"] .elec-record-card { background: var(--m-surface); border: 1px solid var(--m-border); border-left: 4px solid var(--k, var(--m-accent)); border-radius: var(--m-radius, 10px); }
 /* Steam 데모 빌드(tools/build-demo.js가 <html data-build="demo">)에서 숨기는 것 — 지도 올리기 · 맵 메이커 안내 등 */
 html[data-build="demo"] .hemi-full-only { display: none !important; }
 /* ===== 법안 태그 고르기 (js/legis.js — 고른 태그 칩 · 새 태그 칸 · 위원회 소관 태그) ===== */
@@ -1493,13 +1493,13 @@ html[data-build="demo"] .hemi-full-only { display: none !important; }
 .btp-opt:hover { border-color: var(--tno-neon); color: var(--tno-neon); }
 .btp-opt.on { border-style: solid; border-color: var(--tno-neon); color: var(--tno-neon); background: color-mix(in srgb, var(--tno-neon) 12%, transparent); }
 .btp-hint { color: #666; font-size: .74rem; } .btp-route b { color: var(--tno-gold); font-weight: normal; }
-html[data-theme-family="modern"] .btp-row { background: var(--m-surface, #fff); border: 1px solid var(--m-border, #e4e4e7); border-radius: 8px; }
+html[data-theme-family="modern"] .btp-row { background: var(--m-surface, #fff); border: 1px solid var(--m-border, #e4e4e7); border-radius: var(--m-radius-sm, 8px); }
 html[data-theme-family="modern"] .btp-row:focus-within { border-color: var(--m-accent, #2563eb); }
-html[data-theme-family="modern"] .btp-chip { background: color-mix(in srgb, var(--m-accent, #2563eb) 12%, transparent); border: none; color: var(--m-accent, #2563eb); border-radius: 999px; font-family: inherit; font-weight: 600; }
+html[data-theme-family="modern"] .btp-chip { background: color-mix(in srgb, var(--m-accent, #2563eb) 12%, transparent); border: none; color: var(--m-accent, #2563eb); border-radius: var(--m-radius-lg, 999px); font-family: inherit; font-weight: 600; }
 html[data-theme-family="modern"] .btp-new { color: var(--m-text, #18181b); font-family: inherit; }
 html[data-theme-family="modern"] .btp-h, html[data-theme-family="modern"] .btp-cm-name, html[data-theme-family="modern"] .btp-hint { color: var(--m-text-3, #71717a); }
 html[data-theme-family="modern"] .btp-h span { color: var(--m-text-3, #a1a1aa); }
-html[data-theme-family="modern"] .btp-opt { background: var(--m-surface-2, #f4f4f5); border: 1px solid transparent; color: var(--m-text-2, #3f3f46); border-radius: 999px; font-family: inherit; }
+html[data-theme-family="modern"] .btp-opt { background: var(--m-surface-2, #f4f4f5); border: 1px solid transparent; color: var(--m-text-2, #3f3f46); border-radius: var(--m-radius-lg, 999px); font-family: inherit; }
 html[data-theme-family="modern"] .btp-opt:hover { border-color: var(--m-accent, #2563eb); color: var(--m-accent, #2563eb); }
 html[data-theme-family="modern"] .btp-opt.on { background: color-mix(in srgb, var(--m-accent, #2563eb) 12%, transparent); color: var(--m-accent, #2563eb); border-color: transparent; font-weight: 600; }
 html[data-theme-family="modern"] .btp-route b { color: var(--m-text, #18181b); font-weight: 600; }
@@ -1527,8 +1527,8 @@ html[data-theme-family="modern"] .btp-route b { color: var(--m-text, #18181b); f
 .cm-pv.on.cm-pv-nay { background: color-mix(in srgb, #ff3355 18%, transparent); color: #ff3355; border-color: #ff3355; }
 .cm-pv.on.cm-pv-abs { background: color-mix(in srgb, #8a8f98 18%, transparent); color: #ddd; border-color: #8a8f98; }
 html[data-theme-family="modern"] .cm-mode, html[data-theme-family="modern"] .cm-pv { background: var(--m-surface, #fff); border-color: var(--m-border, #e4e4e7); color: var(--m-text-2, #3f3f46); font-family: inherit; }
-html[data-theme-family="modern"] .cm-mode { border-radius: 999px; }
-html[data-theme-family="modern"] .cm-pv:first-child { border-radius: 8px 0 0 8px; } html[data-theme-family="modern"] .cm-pv:last-child { border-radius: 0 8px 8px 0; }
+html[data-theme-family="modern"] .cm-mode { border-radius: var(--m-radius-lg, 999px); }
+html[data-theme-family="modern"] .cm-pv:first-child { border-radius: var(--m-radius-sm, 8px) 0 0 var(--m-radius-sm, 8px); } html[data-theme-family="modern"] .cm-pv:last-child { border-radius: 0 var(--m-radius-sm, 8px) var(--m-radius-sm, 8px) 0; }
 html[data-theme-family="modern"] .cm-vote-hint { color: var(--m-text-3, #71717a); }
 html[data-theme-family="modern"] .cm-hemi-num { fill: var(--m-text, #18181b); font-family: var(--m-font, inherit); font-weight: 700; }
 html[data-theme-family="modern"] .cm-hemi-sub { font-family: var(--m-font, inherit); }
@@ -1547,8 +1547,8 @@ html[data-theme-family="modern"] .cm-chair-label { fill: var(--m-text-3, #71717a
 .bill-route-btn.on { z-index: 1; }
 html[data-theme-family="modern"] .bill-route-label { color: var(--m-text-3, #71717a); }
 html[data-theme-family="modern"] .bill-route-btn { font-family: var(--m-font, inherit); border-radius: 0; padding: 3px 12px; }
-html[data-theme-family="modern"] .bill-route-seg .bill-route-btn:first-child { border-radius: 8px 0 0 8px; }
-html[data-theme-family="modern"] .bill-route-seg .bill-route-btn:last-child { border-radius: 0 8px 8px 0; }
+html[data-theme-family="modern"] .bill-route-seg .bill-route-btn:first-child { border-radius: var(--m-radius-sm, 8px) 0 0 var(--m-radius-sm, 8px); }
+html[data-theme-family="modern"] .bill-route-seg .bill-route-btn:last-child { border-radius: 0 var(--m-radius-sm, 8px) var(--m-radius-sm, 8px) 0; }
 /* 입법 › 표결 기록 — 원 · 위원회 칩, 고른 곳의 표결 수 요약 */
 .archive-body-filter:empty { display: none; }
 .archive-body-filter .tag-badge.ab-cm { border-style: dashed; }
@@ -1576,5 +1576,5 @@ html[data-exec-btn="off"] .exec-bar { display: none !important; }
         html[data-theme-family="modern"] #hemiLoad { background: var(--m-bg); }
         html[data-theme-family="modern"] .hemi-load-name { color: var(--m-text); font-weight: 700; }
         html[data-theme-family="modern"] .hemi-load-pct { color: var(--m-text); }
-        html[data-theme-family="modern"] .hemi-load-track { height: 8px; border: none; border-radius: 999px; background: var(--m-border); }
+        html[data-theme-family="modern"] .hemi-load-track { height: 8px; border: none; border-radius: var(--m-radius-lg, 999px); background: var(--m-border); }
         html[data-theme-family="modern"] .hemi-load-fill { background: var(--m-accent); }

@@ -144,7 +144,7 @@
         .hf-locked .hf-icon, .hf-locked .hf-plate { filter: grayscale(1) brightness(.7); } .hf-locked { opacity: .8; }
         .hf-blocked .hf-icon, .hf-blocked .hf-plate { filter: grayscale(1) brightness(.5); } .hf-blocked .hf-title { text-decoration: line-through; }
         html[data-theme-family="modern"] .hf-node { color: var(--m-text); }
-        html[data-theme-family="modern"] .hf-plate { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 8px; box-shadow: var(--m-shadow-sm); }
+        html[data-theme-family="modern"] .hf-plate { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm, 8px); box-shadow: var(--m-shadow-sm); }
         html[data-theme-family="modern"] .hf-title { color: var(--m-text); font-weight: 600; }
         html[data-theme-family="modern"] .hf-days { color: var(--m-text-3); }
         html[data-theme-family="modern"] .hf-icon-blank { background: radial-gradient(circle at 35% 30%, var(--m-surface-3), var(--m-border-strong)); border-color: var(--m-border); }

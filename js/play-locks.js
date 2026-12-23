@@ -192,7 +192,7 @@
     const css = document.createElement('style');
     css.textContent = `
         .hemi-lock-note { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--tno-gold, #ffd700); color: var(--tno-gold, #ffd700); font-size: .8rem; line-height: 1.6; }
-        html[data-theme-family="modern"] .hemi-lock-note { border-color: var(--m-border); color: var(--m-text); background: var(--m-surface-2); border-radius: 7px; }
+        html[data-theme-family="modern"] .hemi-lock-note { border-color: var(--m-border); color: var(--m-text); background: var(--m-surface-2); border-radius: var(--m-radius-sm, 7px); }
         [data-hemi-locked] { cursor: not-allowed !important; opacity: .5; }
     `;
     document.head.appendChild(css);

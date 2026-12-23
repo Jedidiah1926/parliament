@@ -21,8 +21,8 @@ html[data-theme-family="modern"] .campaign-studio {
     --studio-border: var(--m-border);
     --studio-control-bg: var(--m-surface);
     --studio-control-border: var(--m-border);
-    --studio-radius: 10px;
-    --studio-radius-sm: 8px;
+    --studio-radius: var(--m-radius);
+    --studio-radius-sm: var(--m-radius-sm);
 }
 .campaign-studio .scn-frame { max-width: 1800px; }
 .campaign-studio .scn-btn { min-height: 32px; }

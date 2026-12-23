@@ -14,9 +14,9 @@ html[data-campaign-clock] #dispDateControls,html[data-campaign-clock] [data-nati
 html[data-campaign-clock] #campaignDateNotice {display:block;}
 .cpe-time-settings {margin-top:14px;border-top:1px solid var(--tno-border);padding-top:14px;display:grid;gap:10px;}
 html:not([data-theme-family="modern"]) .cpe-time-settings input[type="date"] {color-scheme:dark;}
-html[data-theme-family="modern"] .cp-time-bar {background:var(--m-surface);border-color:var(--m-border);border-radius:10px;}
+html[data-theme-family="modern"] .cp-time-bar {background:var(--m-surface);border-color:var(--m-border);border-radius:var(--m-radius, 10px);}
 html[data-theme-family="modern"] .cp-time-label {color:var(--m-gold);}
-html[data-theme-family="modern"] .cp-time-button,html[data-theme-family="modern"] .cp-time-controls select {background:var(--m-surface);color:var(--m-text);border-color:var(--m-border-strong);border-radius:7px;}
+html[data-theme-family="modern"] .cp-time-button,html[data-theme-family="modern"] .cp-time-controls select {background:var(--m-surface);color:var(--m-text);border-color:var(--m-border-strong);border-radius:var(--m-radius-sm, 7px);}
 html[data-theme-family="modern"] .cp-time-note {color:var(--m-text-3);}
 @media(max-width:520px){.cp-time-controls{margin-left:0;width:100%;}.cp-time-date{font-size:.8rem;}.cp-time-bar{gap:6px;}}
 #campaignTimeBar,#worldTimeBar {grid-column:2;grid-row:1;margin:0;padding:0;border:0;border-radius:0;background:transparent;gap:0;flex-wrap:nowrap;}

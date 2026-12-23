@@ -791,13 +791,13 @@
         .rev-ec-unit { border-left: 3px solid #888; padding: 3px 8px; margin: 4px 0; font-size: .82rem; color: #ccc; }
         html[data-theme-family="modern"] .rev-intro, html[data-theme-family="modern"] .rev-dim { color: var(--m-text-3); }
         html[data-theme-family="modern"] .rev-status, html[data-theme-family="modern"] .rev-chance-head, html[data-theme-family="modern"] .rev-factor { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .rev-chance, html[data-theme-family="modern"] .rev-ec, html[data-theme-family="modern"] .rev-ecset { border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface-2); }
-        html[data-theme-family="modern"] .rev-bar, html[data-theme-family="modern"] .rev-ec-bar { background: var(--m-border); border-radius: 4px; overflow: hidden; }
-        html[data-theme-family="modern"] .rev-go { border-radius: 12px; font-weight: 600; letter-spacing: 0; }
-        html[data-theme-family="modern"] .rev-btn { border: 1px solid var(--m-border-strong); border-radius: 8px; color: var(--m-text); }
-        html[data-theme-family="modern"] .rev-result { border: 1px solid var(--m-border); border-left-width: 4px; border-radius: 10px; background: var(--m-surface); }
+        html[data-theme-family="modern"] .rev-chance, html[data-theme-family="modern"] .rev-ec, html[data-theme-family="modern"] .rev-ecset { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface-2); }
+        html[data-theme-family="modern"] .rev-bar, html[data-theme-family="modern"] .rev-ec-bar { background: var(--m-border); border-radius: var(--m-radius-sm, 4px); overflow: hidden; }
+        html[data-theme-family="modern"] .rev-go { border-radius: var(--m-radius-lg, 12px); font-weight: 600; letter-spacing: 0; }
+        html[data-theme-family="modern"] .rev-btn { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm, 8px); color: var(--m-text); }
+        html[data-theme-family="modern"] .rev-result { border: 1px solid var(--m-border); border-left-width: 4px; border-radius: var(--m-radius, 10px); background: var(--m-surface); }
         html[data-theme-family="modern"] .rev-result ul, html[data-theme-family="modern"] .rev-ec-row, html[data-theme-family="modern"] .rev-ec-unit, html[data-theme-family="modern"] .rev-ec-note { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .rev-ps, html[data-theme-family="modern"] .rev-banner { border-radius: 12px; background: color-mix(in srgb, #c0392b 8%, var(--m-surface)); }
+        html[data-theme-family="modern"] .rev-ps, html[data-theme-family="modern"] .rev-banner { border-radius: var(--m-radius-lg, 12px); background: color-mix(in srgb, #c0392b 8%, var(--m-surface)); }
         html[data-theme-family="modern"] .rev-ecset-title { color: var(--m-text); font-weight: 600; }
         html[data-theme-family="modern"] .rev-log-row { color: var(--m-text-2); border-bottom-color: var(--m-border); }
     `;
