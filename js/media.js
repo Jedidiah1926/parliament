@@ -745,7 +745,7 @@
     const css = document.createElement('style');
     css.textContent = `
         .md-seg { align-self: flex-start; }
-        .md-editor input[type=range], .md-slide input[type=range] { accent-color: var(--tno-neon); } html[data-theme-family="modern"] :is(.md-editor, .md-slide) input[type=range] { accent-color: var(--m-accent); }
+        
         .md-card { display: flex; gap: 10px; padding: 10px; border: 1px solid #2a2f36; background: rgba(255,255,255,.015); }
         .md-card.off { opacity: .65; }
         .md-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }

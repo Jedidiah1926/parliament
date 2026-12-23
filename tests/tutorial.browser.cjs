@@ -80,6 +80,15 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await run('econbloc', { 1: async () => { await p.locator('#weNewName').fill('루르 공업권'); await p.locator('#weAdd').click(); } }, 4);
         await run('country', { 1: async () => { await p.evaluate(() => document.querySelector('#sideNav .mn-group[data-main="economy"]').scrollIntoView({ block: 'center' })); if (!(await p.locator('#sideNav .mn-group[data-main="economy"] .mn-item').first().isVisible())) await p.locator('#sideNav .mn-group[data-main="economy"] button').first().click(); await p.locator('#sideNav .mn-group[data-main="economy"] .mn-item').first().click(); } }, 5);
 
+        // 봉쇄 돌파 — 누르면 버튼이 아니라 옆 반원의 애니메이션을 비추고, 어둡게 가리지 않는다
+        await p.evaluate(() => { emergencyPowers.martialLaw.active = true; HemiTutorial.goto(HemiTutorial.catalog().findIndex(l => l.id === 'siege'), 3); }); await p.waitForTimeout(400);
+        const siege = () => p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), s = r('.tut-spot'), c = r('#houseCanvas'), b = r('.tut-bubble'), on = (x, y) => x.left <= y.left + 2 && x.right >= y.right - 2 && x.top <= y.top + 2; return { stage: on(s, c), covers: b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top, clear: document.querySelector('.tut-layer').classList.contains('tut-nodim'), text: document.querySelector('.tut-text').textContent }; });
+        assert.deepEqual([(await siege()).stage, (await siege()).clear], [false, false]);
+        await p.locator('#contentSiege [data-act="break"]').click(); await p.locator('.hemi-dialog-overlay button', { hasText: '확인' }).click(); await p.waitForSelector('#siegeAnim'); await p.waitForTimeout(700);
+        let sg = await siege(); assert.deepEqual([sg.stage, sg.covers, sg.clear], [true, false, true]); assert.match(sg.text, /들어가고 있어요/); assert.equal(await nx.isDisabled(), true); await shot('siege');
+        await p.locator('#siegeAnim').click(); await p.waitForFunction(() => !document.querySelector('.tut-next').disabled); sg = await siege(); assert.equal(sg.stage, true); assert.match(sg.text, /공성전 기록/);
+        await next(); assert.equal((await siege()).clear, false);
+
         // ---- 게임 안 목차 ----
         await p.locator('.tut-toc').click(); assert.match(await p.locator('.tut-tab.active').innerText(), /기본/); await shot('menu-basic'); await p.locator('.tut-tab[data-tab="detail"]').click();
         assert.equal(await p.locator('.tut-menu .tut-folder').count(), folders.length); assert.equal(await p.locator('.tut-menu .tut-new').count(), 0); // 새 과정을 모두 마쳤다

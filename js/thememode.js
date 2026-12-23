@@ -88,6 +88,8 @@
 
     function applyAttributes(mode) {
         const root = document.documentElement;
+        // 라이트 · 다크 규칙 준비는 바꾸기 전에 — 바꾼 뒤에 하면 스타일을 처음부터 두 번 계산한다 (js/modern-style-index.js)
+        if (mode !== 'tno' && root.getAttribute('data-theme-family') === 'tno' && window.HemiModernStyleIndex) window.HemiModernStyleIndex.start();
         root.setAttribute('data-theme-mode', mode);
         root.setAttribute('data-theme-family', mode === 'tno' ? 'tno' : 'modern');
         applyModTheme(getThemeMod());
@@ -125,12 +127,18 @@
 
     applyAttributes(getThemeMode());
 
+    // 저장된 테마를 이 화면에 반영 — 설정 창이 직접 부르고(js/settings-page.js), 다른 창에서 바꾼 것은 storage 이벤트로 온다. 이미 같으면 아무것도 안 한다
+    function syncTheme() {
+        const root = document.documentElement, mode = getThemeMode(), mod = getThemeMod();
+        if (root.getAttribute('data-theme-mode') === mode && (root.getAttribute('data-theme-mod') || '') === mod) return;
+        applyAttributes(mode);
+        if (window.applyThemeColorForMode) window.applyThemeColorForMode();
+        window.dispatchEvent(new CustomEvent('thememodechange', { detail: { mode, mod } }));
+    }
+    window.syncTheme = syncTheme;
+    window.themeModBase = id => (MOD_THEMES[id] ? MOD_THEMES[id].base : '');
     window.addEventListener('storage', function (e) {
-        if (e.key === THEME_MODE_KEY || e.key === THEME_MOD_KEY || e.key === null) {
-            applyAttributes(getThemeMode());
-            if (window.applyThemeColorForMode) window.applyThemeColorForMode();
-            window.dispatchEvent(new CustomEvent('thememodechange', { detail: { mode: getThemeMode() } }));
-        }
+        if (e.key === THEME_MODE_KEY || e.key === THEME_MOD_KEY || e.key === null) syncTheme();
     });
     window.addEventListener('pageshow', function (e) {
         if (e.persisted) applyAttributes(getThemeMode());

@@ -2271,7 +2271,6 @@ html[data-theme-family="modern"] ::placeholder { color: var(--m-text-4) !importa
 html[data-theme-family="modern"] input.input-alert,
 html[data-theme-family="modern"] select.input-alert { color: var(--m-danger) !important; }
 html[data-theme-family="modern"] input[type="color"] { border-radius: var(--m-radius-sm) !important; border: 1px solid var(--m-border-strong) !important; }
-html[data-theme-family="modern"] input[type="range"] { accent-color: var(--m-accent); }
 
 html[data-theme-family="modern"] input[type="checkbox"] {
     background: var(--m-surface) !important;
@@ -2279,12 +2278,11 @@ html[data-theme-family="modern"] input[type="checkbox"] {
     border-radius: var(--m-radius-sm) !important;
 }
 html[data-theme-family="modern"] input[type="checkbox"]:hover { border-color: var(--m-text-3) !important; }
-html[data-theme-family="modern"] input[type="checkbox"]:checked { background: var(--m-accent) !important; border-color: var(--m-accent) !important; }
+html[data-theme-family="modern"] input[type="checkbox"]:checked { background: var(--ct-c) !important; border-color: var(--ct-c) !important; }
 html[data-theme-family="modern"] input[type="checkbox"]:checked::after { border-color: var(--m-on-accent) !important; }
-html[data-theme-family="modern"] input[type="checkbox"]:indeterminate { border-color: var(--m-accent) !important; }
-html[data-theme-family="modern"] input[type="checkbox"]:indeterminate:not(:checked)::after { background: var(--m-accent) !important; border: none !important; }
+html[data-theme-family="modern"] input[type="checkbox"]:indeterminate { border-color: var(--ct-c) !important; }
+html[data-theme-family="modern"] input[type="checkbox"]:indeterminate:not(:checked)::after { background: var(--ct-c) !important; border: none !important; }
 html[data-theme-family="modern"] input[type="checkbox"].chk-alert:checked { background: var(--m-danger) !important; border-color: var(--m-danger) !important; }
-html[data-theme-family="modern"] input[type="radio"] { accent-color: var(--m-accent); }
 
 /* ---- 버튼 ---- */
 html[data-theme-family="modern"] button { border-radius: var(--m-radius-sm); transition: background-color .12s, color .12s, border-color .12s; }
@@ -2730,29 +2728,6 @@ html[data-theme-family="modern"] h3 {
     font-size: 17px;
     font-weight: 700;
     border-bottom: none !important;
-}
-html[data-theme-family="modern"] input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent !important;
-    border: none !important;
-    height: 18px;
-}
-html[data-theme-family="modern"] input[type="range"]::-webkit-slider-runnable-track {
-    height: 4px !important;
-    background: var(--m-surface-3) !important;
-    border: none !important;
-    border-radius: var(--m-radius-lg);
-}
-html[data-theme-family="modern"] input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px !important;
-    height: 16px !important;
-    margin-top: -6px !important;
-    border-radius: 50%;
-    background: var(--m-accent) !important;
-    border: 2px solid var(--m-surface) !important;
-    box-shadow: var(--m-shadow-sm) !important;
 }
 /* ">> 버튼 <<"처럼 가운데 정렬된 터미널식 버튼은 원문 텍스트를 그대로 두고(네온 모드 픽셀 그대로),
    모던 모드에선 원문을 숨기고 data-modern-label의 깔끔한 라벨만 보여준다 */

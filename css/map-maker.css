@@ -113,7 +113,7 @@ html[data-theme-family="modern"] .mm-trace { border-radius: var(--m-radius); box
 .mm-trace.closed .mm-chevron { transform: rotate(180deg); }
 .mm-range { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; font-size: 13px; }
 .mm-range b { font-weight: 600; color: var(--k-accent); font-variant-numeric: tabular-nums; }
-.mm-range input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--k-accent); }
+.mm-range input { grid-column: 1 / -1; width: 100%; margin: 0; --ct-c: var(--k-accent); }
 .mm-trace .mm-pixel-only, .mm-trace.pixel .mm-smooth-only { display: none; }
 .mm-trace.pixel .mm-pixel-only { display: flex; }
 #traceInfo { font-size: 12.5px; line-height: 1.5; color: var(--k-dim); }

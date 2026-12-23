@@ -186,7 +186,7 @@ window.HEMI_OFFICIAL = Object.freeze({
         .hemi-off-title { font-size: 18px; font-weight: 700; }
         .hemi-off-desc { font-size: 13.5px; line-height: 1.6; color: #c4c9d1 !important; }
         #hemiExportModal label, #hemiExportModal .hemi-off-name, #hemiExportModal .hemi-off-fmt span { color: #e8eaed !important; opacity: 1 !important; }
-        .hemi-off-box input { accent-color: #3b82f6; }
+        .hemi-off-box { --ct-c: #3b82f6; }
         .hemi-off-dim { color: #8a93a0 !important; font-size: 12px; }
         .hemi-off-all { font-size: 13px; display: flex; align-items: center; gap: 6px; }
         .hemi-off-list { overflow: auto; border: 1px solid #2a2f38 !important; border-radius: var(--m-radius-sm, 8px); min-height: 60px; }

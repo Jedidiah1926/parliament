@@ -519,8 +519,8 @@
             vertical-align: middle;
             transition: border-color 0.15s, background 0.15s;
         }
-        input[type="checkbox"]:hover { border-color: var(--tno-neon); }
-        input[type="checkbox"]:checked { background: var(--tno-neon); border-color: var(--tno-neon); }
+        input[type="checkbox"]:hover { border-color: var(--ct-c); }
+        input[type="checkbox"]:checked { background: var(--ct-c); border-color: var(--ct-c); }
         /* 계엄령 "의회 정지" 체크박스 — 테마색 대신 계엄령 버튼과 같은 경고색으로 표시 */
         input[type="checkbox"].chk-alert:hover { border-color: var(--tno-alert); }
         input[type="checkbox"].chk-alert:checked { background: var(--tno-alert); border-color: var(--tno-alert); }
@@ -531,13 +531,13 @@
             box-shadow: 0 0 5px color-mix(in srgb, var(--tno-alert) 40%, transparent);
         }
         /* 일부만 선택됨(예: 합당 창에서 정당의 파벌 일부만 고름) — 가운데 가로줄 */
-        input[type="checkbox"]:indeterminate { border-color: var(--tno-neon); }
+        input[type="checkbox"]:indeterminate { border-color: var(--ct-c); }
         input[type="checkbox"]:indeterminate:not(:checked)::after {
             content: "";
             position: absolute;
             left: 3px; right: 3px; top: 50%;
             height: 2px; margin-top: -1px;
-            background: var(--tno-neon);
+            background: var(--ct-c);
         }
         input[type="checkbox"]:checked::after {
             content: "";
@@ -547,10 +547,6 @@
             border: solid #000;
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
-        }
-        input[type="radio"] {
-            accent-color: var(--tno-neon);
-            width: 16px; height: 16px; cursor: pointer;
         }
 
         /* 단원제/양원제/삼원제 선택 — 박스형 세그먼트 버튼 */
@@ -1282,8 +1278,6 @@
         .seat-info-card-body div { padding: 2px 0; }
     
 
-                    #elecSpeed::-webkit-slider-runnable-track{height:4px;background:var(--tno-border);}
-                    #elecSpeed::-webkit-slider-thumb{height:16px;width:10px;background:var(--tno-neon);-webkit-appearance:none;margin-top:-6px;box-shadow:0 0 5px var(--tno-neon);}
 
         /* 세이브 이름 바꾸기 입력칸 (탭 더블클릭 / 설정 > 저장 목록의 ✎) */
         .save-rename-input {

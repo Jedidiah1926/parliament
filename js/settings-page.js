@@ -25,6 +25,7 @@ document.querySelectorAll('.set-row').forEach((row, i) => {
 });
 
 // ===== 분류 전환 — 고른 분류는 주소(#display 등)에 남겨 새로고침해도 그대로 =====
+function toneCrumbs() { const g = document.querySelector('.mn-group.active'); if (g) $id('setCrumbs').style.setProperty('--tone', getComputedStyle(g).getPropertyValue('--tone')); }
 const SECTION_ALIAS = { etc: 'dev' }; // 예전 주소 (js/devmode.js 등)
 const navItems = [...document.querySelectorAll('.mn-item[data-section]')];
 function showSettingsSection(key) {
@@ -37,7 +38,7 @@ function showSettingsSection(key) {
     const group = item.closest('.mn-group');
     group.classList.remove('closed');
     $id('setCrumbs').innerHTML = `<span class="mn-crumb">${setEsc(i18n(group.querySelector('.mn-label').dataset.i18n))}</span><span class="mn-crumb-sep">›</span><h2 class="mn-crumb-current">${setEsc(i18n(item.querySelector('.mn-text').dataset.i18n))}</h2>`;
-    $id('setCrumbs').style.setProperty('--tone', getComputedStyle(group).getPropertyValue('--tone'));
+    toneCrumbs();
     if (location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
     $id('setPanel').scrollTo(0, 0);
     if (key === 'font') renderFonts();
@@ -106,9 +107,32 @@ document.addEventListener('click', e => {
     if (!c) return;
     if (c.dataset.mod) selectThemeMod(c.dataset.mod); else selectThemeMode(c.dataset.mode);
 });
-function afterTheme() { renderThemeModeButtons(); renderThemeColorInputs(); showSettingsSection('theme'); }
-function selectThemeMode(mode) { setThemeMode(mode); afterTheme(); }
-function selectThemeMod(id) { setThemeMod(id); afterTheme(); }
+// 고른 카드 표시만 옮긴다 — 다시 그리면 누른 카드의 초점이 사라진다
+function markTheme(mode, mod) {
+    document.querySelectorAll('.theme-card').forEach(c => { const on = mod ? c.dataset.mod === mod : c.dataset.mode === mode; c.classList.toggle('active', on); c.setAttribute('aria-checked', String(on)); });
+}
+// 바꾸는 순서: 카드 표시 → 새 테마의 글꼴 기다리기(이미 읽었으면 바로) → 연출과 함께 이 창과 뒤의 화면을 한꺼번에 (js/theme-show.js)
+let themeTurn = 0;
+async function switchTheme(mode, mod) {
+    const from = document.documentElement.getAttribute('data-theme-family'), to = (mod ? themeModBase(mod) : mode) === 'tno' ? 'tno' : 'modern';
+    if (mod ? getThemeMod() === mod : !getThemeMod() && getThemeMode() === mode) { themeTurn++; markTheme(mode, mod); return; }
+    markTheme(mode, mod);
+    const turn = ++themeTurn;
+    const outer = document.documentElement.classList.contains('settings-embed') && window.parent.syncTheme ? window.parent : null;
+    const family = to === 'tno' ? 'neon' : 'modern';
+    await Promise.race([Promise.all([window, outer].filter(w => w && w.HemiFont).map(w => w.HemiFont.ready(family))), new Promise(r => setTimeout(r, 400))]);
+    if (turn !== themeTurn) return; // 기다리는 사이 다른 테마를 골랐다
+    const change = () => {
+        if (mod) setThemeMod(mod); else setThemeMode(mode);
+        if (outer) outer.syncTheme();
+        renderThemeColorInputs();
+        toneCrumbs();
+    };
+    const show = (outer || window).HemiThemeShow;
+    if (show) await show.run(change, { from, to, docs: outer ? [document, outer.document] : [document] }); else change();
+}
+function selectThemeMode(mode) { return switchTheme(mode, ''); }
+function selectThemeMod(id) { return switchTheme('', id); }
 // 테마 템플릿(hemicycle-theme@1) — 지금 보이는 테마의 색 변수를 그대로 채워 둔다
 function downloadThemeTemplate() {
     const mode = getThemeMode(), cs = getComputedStyle(document.documentElement);
@@ -423,3 +447,6 @@ renderResolution();
 
 showSettingsSection((location.hash || '').slice(1));
 window.addEventListener('hashchange', () => showSettingsSection((location.hash || '').slice(1)));
+
+// 다른 테마의 글꼴 · 규칙을 미리 (js/theme-show.js)
+if (window.HemiThemeShow) HemiThemeShow.prepare();

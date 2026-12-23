@@ -10,6 +10,7 @@
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/settings-window.js"></script>
+    <script src="js/theme-show.js"></script>
     <!-- 번역 엔진은 앞에서 — 튜토리얼 · 프리셋 목록이 읽힐 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
     <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
@@ -25,6 +26,7 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/settings.css">
     <link rel="stylesheet" href="css/scrollbars.css">
+    <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
@@ -650,9 +652,11 @@
             $('tutDetailList').innerHTML = T.folders().map(f => folder(f.id, f.title, lessons.filter(l => l.folder === f.id), tutOpenFolder === f.id, `toggleTutorialFolder('${f.id}')`)).join('');
         }
         function focusTutorialFolder(id) {
-            renderTutorialSelectList();
-            const head = document.querySelector(`#tutorialOverlay [data-folder="${id}"]`);
-            if(head) { head.focus({ preventScroll: true }); head.parentElement.scrollIntoView({ block: 'nearest' }); }
+            HemiTutorial.foldSmooth(() => document.getElementById(id === 'basic' ? 'tutBasicList' : 'tutDetailList'), () => {
+                renderTutorialSelectList();
+                const head = document.querySelector(`#tutorialOverlay [data-folder="${id}"]`);
+                if(head) { head.focus({ preventScroll: true }); head.parentElement.scrollIntoView({ block: 'nearest' }); }
+            });
         }
         function toggleTutorialFolder(id) { tutOpenFolder = tutOpenFolder === id ? null : id; focusTutorialFolder(id); }
         function toggleTutorialBasic() { tutBasicOpen = !tutBasicOpen; focusTutorialFolder('basic'); }

@@ -101,6 +101,8 @@
         KEY, get: family => resolve(read()[family]), set, apply, css: f => { const c = clean(f); return c ? c.faces.map(x => rule('Hemi Preview ' + cssText(c.id).replace(/'/g, ''), x, x.weight, x.style, 100)).join('\n') : ''; },
         previewFamily: f => `'Hemi Preview ${cssText(f.id).replace(/'/g, '')}'`,
         list: () => mods.map(clean).filter(Boolean),
+        // 그 테마의 글꼴을 다 읽었는지 — 테마를 바꾸기 전에 기다린다 (js/settings-page.js)
+        ready: family => (document.fonts && document.fonts.load ? Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 16px "${family === 'neon' ? 'NeoDunggeunmo' : resolve(read().modern) ? USER : 'Pretendard Variable'}"`, '가A1'))).catch(() => {}) : Promise.resolve()),
         builtins: () => Object.keys(BUILTIN).map(id => builtin(id)), defaultId,
         setList: list => { mods = Array.isArray(list) ? list : []; apply(); },
     };

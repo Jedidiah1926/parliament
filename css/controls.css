@@ -1,0 +1,104 @@
+/* =====================================================================
+   조작부 — 슬라이더 · 라디오 · 숫자 칸 화살표 · 고르기 칸 화살표 · 색 · 날짜 · 검색 지우기 · 접는 칸 (앱 전체에서 여기 한 곳만)
+   ---------------------------------------------------------------------
+   브라우저 기본 모양 대신 우리 모양으로. 네온은 각지게, 라이트 · 다크는 둥글게.
+   색을 달리할 곳은 --ct-c만 덮어쓴다 (예: 공성전 = 주황). accent-color는 쓰지 않는다.
+   체크박스는 css/main.css · css/modern.css, 스크롤바는 css/scrollbars.css.
+   ===================================================================== */
+html {
+    /* 네온 */
+    --ct-c: var(--tno-neon, #00ffff);
+    --ct-line: color-mix(in srgb, #fff 26%, #000);   /* 테두리 */
+    --ct-field: #0a0c10;
+    --ct-arrow: color-mix(in srgb, #fff 55%, #000);  /* 쉬고 있는 화살표 */
+    --rg-track: color-mix(in srgb, #fff 17%, #000);  /* 슬라이더 빈 줄 */
+    --rg-w: 10px; --rg-h: 16px; --rg-r: 0;           /* 손잡이 */
+}
+html[data-theme-family="modern"] {
+    --ct-c: var(--m-accent);
+    --ct-line: var(--m-border-strong);
+    --ct-field: var(--m-surface);
+    --ct-arrow: var(--m-text-3);
+    --rg-track: var(--m-border);
+    --rg-w: 16px; --rg-h: 16px; --rg-r: 50%;
+}
+
+/* ---- 슬라이더 — 손잡이 왼쪽은 색으로 채운다 ---- */
+input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    height: 22px; margin: 0; padding: 0; border: none !important; background: transparent !important; box-shadow: none !important;
+    overflow: hidden; /* 채운 줄(손잡이의 border-image)을 슬라이더 안에서 자른다 */
+    cursor: pointer; vertical-align: middle; outline: none;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+    height: var(--rg-h); border: none;
+    background: linear-gradient(var(--rg-track), var(--rg-track)) center / 100% 4px no-repeat;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    box-sizing: border-box; width: var(--rg-w); height: var(--rg-h); margin: 0; border: 0 solid transparent; border-radius: var(--rg-r);
+    background: var(--ct-c);
+    border-image: linear-gradient(var(--ct-c), var(--ct-c)) 0 0 0 1 / calc(50% - 2px) 0 calc(50% - 2px) 100vw / 0 0 0 100vw;
+}
+input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb { background: color-mix(in srgb, var(--ct-c) 72%, #fff); }
+input[type="range"]:is(:active, :focus-visible):not(:disabled)::-webkit-slider-thumb { background: color-mix(in srgb, var(--ct-c) 40%, #fff); box-shadow: inset 0 0 0 2px var(--ct-c); }
+html[data-theme-family="modern"] input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb { background: var(--ct-c); box-shadow: inset 0 0 0 2px var(--ct-c), inset 0 0 0 4px var(--m-surface); }
+html[data-theme-family="modern"] input[type="range"]:is(:active, :focus-visible):not(:disabled)::-webkit-slider-thumb { background: var(--m-surface); box-shadow: inset 0 0 0 4px var(--ct-c); }
+input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---- 라디오 ---- */
+input[type="radio"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 0 0 auto; box-sizing: border-box; width: 16px; height: 16px; margin: 0; padding: 0; border: 1px solid var(--ct-line); border-radius: 50%;
+    background: var(--ct-field); cursor: pointer; vertical-align: middle;
+}
+input[type="radio"]:hover:not(:disabled), input[type="radio"]:checked { border-color: var(--ct-c); }
+input[type="radio"]:checked { background: radial-gradient(circle, var(--ct-c) 0 4px, var(--ct-field) 4.5px); }
+input[type="radio"]:focus-visible { outline: 2px solid var(--ct-c); outline-offset: 2px; }
+input[type="radio"]:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---- 숫자 칸의 위 · 아래 화살표 (마우스를 올리거나 고르면 나타난다) ---- */
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 16px; margin: 0 0 0 4px; align-self: center; cursor: pointer; background: var(--ct-arrow);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M3 6.5 7 2.5l4 4zM3 9.5l4 4 4-4z'/%3E%3C/svg%3E") center / 14px 16px no-repeat;
+}
+input[type="number"]::-webkit-inner-spin-button:hover { background: var(--ct-c); }
+
+/* ---- 고르기 칸의 화살표 ---- */
+html select:not([multiple]):not([size]) {
+    -webkit-appearance: none; appearance: none;
+    padding-right: 22px !important;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ct-arrow) 50%), linear-gradient(135deg, var(--ct-arrow) 50%, transparent 50%) !important;
+    background-position: right 11px center, right 7px center !important;
+    background-size: 4px 4px !important;
+    background-repeat: no-repeat !important;
+    cursor: pointer; text-overflow: ellipsis;
+}
+html select:not([multiple]):not([size]):hover:not(:disabled) { --ct-arrow: var(--ct-c); }
+
+/* ---- 색 고르기 — 칸을 색으로 꽉 채운다 ---- */
+input[type="color"] { cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+input[type="color"]::-webkit-color-swatch { border: none; border-radius: 0; }
+html[data-theme-family="modern"] input[type="color"]::-webkit-color-swatch { border-radius: 2px; }
+input[type="color"]:hover:not(:disabled) { border-color: var(--ct-c) !important; }
+
+/* ---- 날짜 칸의 달력 · 검색 칸의 지우기 ---- */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    width: 14px; height: 14px; padding: 0; margin-left: 4px; cursor: pointer; opacity: 1; background: var(--ct-arrow);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M3 0h2v2h4V0h2v2h3v12H0V2h3zM2 6v6h10V6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover { background: var(--ct-c); }
+input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none;
+    width: 12px; height: 12px; margin-left: 4px; cursor: pointer; background: var(--ct-arrow);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ct-c); }
+
+/* ---- 접는 칸(details)의 세모 — 위키 틀 · 시나리오 디자인 칸은 자기 표시를 쓴다 ---- */
+summary:not(.nbx2 *, .cpe-design *)::marker { content: '▸ '; color: var(--ct-arrow); }
+details[open] > summary:not(.nbx2 *, .cpe-design *)::marker { content: '▾ '; }
+summary:hover:not(.nbx2 *, .cpe-design *)::marker { color: var(--ct-c); }
+summary:focus-visible { outline: 1px solid var(--ct-c); outline-offset: 2px; }
