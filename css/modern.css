@@ -42,7 +42,9 @@ html[data-theme-mode="light"] {
     --m-danger: #dc2626;
     --m-success: #16a34a;
     --m-info: #2563eb;
-    --m-gold: #b45309;
+    --m-gold: #8a5d00; /* 글자용 — 흰 바탕에서도 읽히는 금색 */
+    --m-gold-fill: #eab308; /* 띠 · 점처럼 칠하는 곳 */
+    --m-success-text: #15803d;
     --m-purple: #7c3aed;
     --m-shadow-sm: 0 1px 2px rgba(24, 24, 27, .07);
     --m-shadow: 0 1px 2px rgba(24, 24, 27, .04), 0 6px 20px rgba(24, 24, 27, .06);
@@ -66,6 +68,8 @@ html[data-theme-mode="dark"] {
     --m-danger: #f87171;
     --m-success: #4ade80;
     --m-info: #60a5fa;
+    --m-gold-fill: var(--m-gold);
+    --m-success-text: var(--m-success);
     --m-gold: #fbbf24;
     --m-purple: #a78bfa;
     --m-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
@@ -194,7 +198,7 @@ html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style
     border-bottom-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-bottom"])) {
-    border-bottom-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-bottom-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-status-badge.senate-pass:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .bill-status-badge.third-pass:not(:where([style*="border-bottom"])),
@@ -272,7 +276,7 @@ html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style
     border-left-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-left"])) {
-    border-left-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-left-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-status-badge.senate-pass:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .bill-status-badge.third-pass:not(:where([style*="border-left"])),
@@ -341,7 +345,7 @@ html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style
     border-right-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-right"])) {
-    border-right-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-right-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-status-badge.senate-pass:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .bill-status-badge.third-pass:not(:where([style*="border-right"])),
@@ -411,7 +415,7 @@ html[data-theme-family="modern"] .bill-status-badge.third-fail:not(:where([style
     border-top-color: color-mix(in srgb, var(--m-danger) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-version-badge:not(:where([style*="border-top"])) {
-    border-top-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-top-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] .bill-status-badge.senate-pass:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .bill-status-badge.third-pass:not(:where([style*="border-top"])),
@@ -672,7 +676,7 @@ html[data-theme-family="modern"] [style^="border:1px solid #443300" i]:not(:wher
 html[data-theme-family="modern"] [style^="border:1px solid #665500" i]:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] [style^="border:2px solid #664400" i]:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] [style^="border:2px solid #666633" i]:not(:where([style*="border-bottom"])) {
-    border-bottom-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-bottom-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] [style*=" border:2px solid #6a0080" i]:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] [style*=";border:2px solid #6a0080" i]:not(:where([style*="border-bottom"])),
@@ -962,7 +966,7 @@ html[data-theme-family="modern"] [style^="border:1px solid #443300" i]:not(:wher
 html[data-theme-family="modern"] [style^="border:1px solid #665500" i]:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] [style^="border:2px solid #664400" i]:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] [style^="border:2px solid #666633" i]:not(:where([style*="border-left"])) {
-    border-left-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-left-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] [style*=" border:2px solid #6a0080" i]:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] [style*=";border:2px solid #6a0080" i]:not(:where([style*="border-left"])),
@@ -1234,7 +1238,7 @@ html[data-theme-family="modern"] [style^="border:1px solid #443300" i]:not(:wher
 html[data-theme-family="modern"] [style^="border:1px solid #665500" i]:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] [style^="border:2px solid #664400" i]:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] [style^="border:2px solid #666633" i]:not(:where([style*="border-right"])) {
-    border-right-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-right-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] [style*=" border:2px solid #6a0080" i]:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] [style*=";border:2px solid #6a0080" i]:not(:where([style*="border-right"])),
@@ -1497,7 +1501,7 @@ html[data-theme-family="modern"] [style^="border:1px solid #443300" i]:not(:wher
 html[data-theme-family="modern"] [style^="border:1px solid #665500" i]:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] [style^="border:2px solid #664400" i]:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] [style^="border:2px solid #666633" i]:not(:where([style*="border-top"])) {
-    border-top-color: color-mix(in srgb, var(--m-gold) 40%, var(--m-border)) !important;
+    border-top-color: color-mix(in srgb, var(--m-gold-fill) 40%, var(--m-border)) !important;
 }
 html[data-theme-family="modern"] [style*=" border:2px solid #6a0080" i]:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] [style*=";border:2px solid #6a0080" i]:not(:where([style*="border-top"])),
@@ -2212,7 +2216,7 @@ html[data-theme-family="modern"] .dib-btn { color: var(--m-text-3); border: none
 html[data-theme-family="modern"] .dib-btn:hover { color: var(--m-text); background: var(--m-surface-3); }
 html[data-theme-family="modern"] .dib-play { color: var(--m-text-2); }
 html[data-theme-family="modern"] .dib-next-type { background: var(--m-surface-2); color: var(--m-text-2); }
-html[data-theme-family="modern"] .dib-next-type.is-extra { background: color-mix(in srgb, var(--m-gold) 14%, var(--m-surface-2)); color: var(--m-gold); }
+html[data-theme-family="modern"] .dib-next-type.is-extra { background: color-mix(in srgb, var(--m-gold-fill) 14%, var(--m-surface-2)); color: var(--m-gold); }
 
 /* 오른쪽 화면 탭 (국회/상원/내각 등) */
 html[data-theme-family="modern"] .disp-tab-bar,
@@ -2358,6 +2362,14 @@ html[data-theme-family="modern"] .vote-panel-title {
     border-bottom: none !important;
     padding-bottom: 0;
 }
+/* 여당 · 과반 · 소수 — 옅은 바탕의 칩 (대괄호 · 영문 약자는 네온에서만) */
+html[data-theme-family="modern"] .seat-tag { --c: var(--m-gold); display: inline-block; padding: 2px 8px; border: none; border-radius: var(--m-radius-sm); background: color-mix(in srgb, var(--c) 13%, var(--m-surface)); color: var(--c); font-size: 12px; font-weight: 600; line-height: 1.5; }
+html[data-theme-family="modern"] .seat-tag i { display: none; }
+html[data-theme-family="modern"] .seat-tag.maj { --c: var(--m-success-text); }
+html[data-theme-family="modern"] .seat-tag.min { --c: var(--m-danger); }
+html[data-theme-mode="light"] .seat-tag:is(.gov, .ext) { background: #fdf1c7; }
+html[data-theme-family="modern"] .seat-ext-note { color: var(--m-text-2); opacity: 1; }
+html[data-theme-family="modern"] .stat-block.ruling { border-left-color: var(--m-gold-fill) !important; }
 html[data-theme-family="modern"] .legend-pill {
     background: var(--m-surface-2) !important;
     border: none !important;
@@ -2778,13 +2790,13 @@ html[data-theme-family="modern"] .preset-credit-tip-name { color: var(--m-text);
 html[data-theme-family="modern"] .preset-badge {
     border: none !important;
     border-radius: var(--m-radius-lg);
-    background: color-mix(in srgb, var(--m-gold) 16%, transparent);
+    background: color-mix(in srgb, var(--m-gold-fill) 16%, transparent);
     color: var(--m-gold) !important;
     font-size: 11px;
     font-weight: 700;
     padding: 2px 8px;
 }
-html[data-theme-family="modern"] .preset-card-new { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-gold) 45%, transparent) !important; }
+html[data-theme-family="modern"] .preset-card-new { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-gold-fill) 45%, transparent) !important; }
 html[data-theme-family="modern"] .preset-card-updated { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-success) 45%, transparent) !important; }
 html[data-theme-family="modern"] .preset-badge-updated { background: color-mix(in srgb, var(--m-success) 16%, transparent); color: var(--m-success) !important; }
 html[data-theme-family="modern"] .save-fav-btn {
@@ -2794,7 +2806,7 @@ html[data-theme-family="modern"] .save-fav-btn {
     color: var(--m-text-4) !important;
 }
 html[data-theme-family="modern"] .save-fav-btn:hover { color: var(--m-gold) !important; background: var(--m-surface-3) !important; }
-html[data-theme-family="modern"] .save-fav-btn.on { color: var(--m-gold) !important; background: color-mix(in srgb, var(--m-gold) 14%, var(--m-surface-2)) !important; }
+html[data-theme-family="modern"] .save-fav-btn.on { color: var(--m-gold) !important; background: color-mix(in srgb, var(--m-gold-fill) 14%, var(--m-surface-2)) !important; }
 html[data-theme-family="modern"] .save-del-btn { background: var(--m-surface-2) !important; border: none !important; border-radius: var(--m-radius); color: var(--m-text-4) !important; }
 html[data-theme-family="modern"] .save-del-btn:hover { color: var(--m-danger) !important; background: color-mix(in srgb, var(--m-danger) 12%, var(--m-surface-2)) !important; }
 html[data-theme-family="modern"] .save-select-close { border-radius: var(--m-radius-sm); border-color: var(--m-border) !important; color: var(--m-text-2) !important; background: transparent !important; }
@@ -2812,7 +2824,7 @@ html[data-theme-family="modern"] .seat-sum-line {
 }
 html[data-theme-family="modern"] .seat-sum-line b { font-weight: 700; }
 html[data-theme-family="modern"] .seat-sum-line.ok    { color: var(--m-success); background: color-mix(in srgb, var(--m-success) 11%, transparent); }
-html[data-theme-family="modern"] .seat-sum-line.under { color: var(--m-gold); background: color-mix(in srgb, var(--m-gold) 11%, transparent); }
+html[data-theme-family="modern"] .seat-sum-line.under { color: var(--m-gold); background: color-mix(in srgb, var(--m-gold-fill) 11%, transparent); }
 html[data-theme-family="modern"] .seat-sum-line.over  { color: var(--m-danger); background: color-mix(in srgb, var(--m-danger) 11%, transparent); }
 
 /* 권역 목록: 지금 칠하기 대상인 권역 (카드 기본 배경·그림자를 덮어씀) */
@@ -2880,7 +2892,7 @@ html[data-theme-family="modern"] .preset-card-date { color: var(--m-text-3); fon
 html[data-theme-family="modern"] .preset-card-soon:hover { background: transparent !important; }
 html[data-theme-family="modern"] .preset-badge-soon { background: var(--m-surface-2) !important; color: var(--m-text-3) !important; }
 html[data-theme-family="modern"] .save-tab-preset-date { color: var(--m-text-3); }
-html[data-theme-family="modern"] .save-tab-preset-badge { border: none; border-radius: var(--m-radius-lg); padding: 1px 7px; background: color-mix(in srgb, var(--m-gold) 18%, transparent); color: color-mix(in srgb, var(--m-gold) 75%, var(--m-text)); font-weight: 600; text-shadow: none; }
+html[data-theme-family="modern"] .save-tab-preset-badge { border: none; border-radius: var(--m-radius-lg); padding: 1px 7px; background: color-mix(in srgb, var(--m-gold-fill) 18%, transparent); color: color-mix(in srgb, var(--m-gold-fill) 75%, var(--m-text)); font-weight: 600; text-shadow: none; }
 html[data-theme-family="modern"] .save-tab-preset-badge.updated { background: color-mix(in srgb, var(--m-success) 16%, transparent); color: var(--m-success); }
 html[data-theme-family="modern"] .save-card { padding: 0 !important; }
 html[data-theme-family="modern"] .save-card:hover { background: var(--m-surface-2) !important; }

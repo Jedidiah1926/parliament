@@ -18,6 +18,8 @@
         'builtin:pretendard': { faces: [['fonts/pretendard/PretendardVariable.woff2', '45 920']] },
         // 나눔스퀘어 네오는 Pretendard보다 글자가 10%쯤 넓고 굵은 글씨가 가늘다 — 크기를 92%로 맞추고 700부터는 한 단계 굵은 파일로
         'builtin:nanumneo': { adjust: 92, faces: [['bRg', '1 550'], ['cBd', '551 650'], ['dEb', '651 750'], ['eHv', '751 1000']].map(([w, r]) => [`fonts/nanumsquareneo/NanumSquareNeoTTF-${w}.woff2`, r]) },
+        // 프리젠테이션은 글자가 좁아 작아 보인다 — 조금 키운다. 굵기는 Regular 하나 (굵은 글자는 브라우저가 두껍게 그림)
+        'builtin:freesentation': { adjust: 106, faces: [['fonts/freesentation/Freesentation-4Regular.woff2', '400']] },
         'builtin:neodgm': { faces: [['fonts/neodgm/neodgm.woff2', '400']] },
         'builtin:maruminya': { faces: [['fonts/maruminya/x12y12pxMaruMinyaHangul.woff2', '400']] },
     };

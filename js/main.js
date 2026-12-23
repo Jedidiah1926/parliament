@@ -17150,22 +17150,28 @@
                 return ` <span style="color:${color};font-size:0.85rem;font-weight:bold;">(${sign}${Math.abs(diff)})</span>`;
             }
 
+            // "[여당 GOV]" 꼴 — 네온은 글자 그대로, 라이트/다크는 대괄호와 영문 약자를 숨긴 칩 (css/modern.css .seat-tag)
+            function seatTag(kind, text, title) {
+                const m = String(text).match(/^\[(.+?)( [A-Z&]{2,4})?\]$/), e = escapeHtmlText;
+                return `<span class="seat-tag ${kind}"${title ? ` title="${e(title)}"` : ''}>${m ? `<i>[</i>${e(m[1])}${m[2] ? `<i>${e(m[2])}</i>` : ''}<i>]</i>` : e(text)}</span>`;
+            }
+
             function renderCard(s) {
                 let statusHtml = '';
                 let extNoteHtml = '';
                 if(s.isRuling) {
                     const effectiveCount = s.count + extSupportTotal;
-                    statusHtml = `<span style="color:var(--tno-gold);font-weight:bold;">${escapeHtmlText(i18n('sim.district.156'))}</span> `;
-                    statusHtml += effectiveCount>=maj ? `<span style="color:#0f0;font-weight:bold;">${escapeHtmlText(i18n('sim.district.157'))}</span>` : `<span style="color:#f00;font-weight:bold;">${escapeHtmlText(i18n('sim.district.158'))}</span>`;
+                    statusHtml = seatTag('gov', i18n('sim.district.156')) + ' ';
+                    statusHtml += effectiveCount>=maj ? seatTag('maj', i18n('sim.district.157')) : seatTag('min', i18n('sim.district.158'));
                     if(extSupportTotal > 0) {
                         const pct = ((effectiveCount/total)*100).toFixed(1);
                         const extLabel = extArr[0]?.externalSupport || i18n('sim.auto.23');
-                        extNoteHtml = `<div style="color:var(--tno-gold);opacity:0.75;font-size:0.78rem;margin-top:2px;">+ ${extLabel} ${extSupportTotal}${escapeHtmlText(i18n('sim.district.159'))} ${effectiveCount}${escapeHtmlText(i18n('sim.district.160'))}${pct}%)</div>`;
+                        extNoteHtml = `<div class="seat-ext-note">+ ${extLabel} ${extSupportTotal}${escapeHtmlText(i18n('sim.district.159'))} ${effectiveCount}${escapeHtmlText(i18n('sim.district.160'))}${pct}%)</div>`;
                     }
                 } else if(s.externalSupport) {
-                    statusHtml = `<span style="color:var(--tno-gold);font-weight:bold;border-bottom:2px dashed var(--tno-gold);" title="${escapeHtmlText(i18n('sim.export.12'))}">[${s.externalSupport} C&S]</span>`;
+                    statusHtml = seatTag('ext', `[${s.externalSupport} C&S]`, i18n('sim.export.12'));
                 } else if(s.count>=maj && govArr.length > 0 && govEffectiveTotal < maj) {
-                    statusHtml = `<span style="color:#f00;font-weight:bold;">${escapeHtmlText(i18n('sim.district.161'))}</span>`;
+                    statusHtml = seatTag('min', i18n('sim.district.161'));
                 }
 
                 // 대표당(leadPartyId) 조회 — 여당 연정 카드일 때 pill 순서에 사용
@@ -17252,7 +17258,7 @@
                     </div>`;
                 }
 
-                return `<div class="stat-block" style="border-left-color:${(s.coalitionName && s.isRuling) ? 'var(--tno-gold)' : (s.partyColor||s.color)};">
+                return `<div class="stat-block${s.coalitionName && s.isRuling ? ' ruling' : ''}" style="border-left-color:${(s.coalitionName && s.isRuling) ? 'var(--tno-gold)' : (s.partyColor||s.color)};">
                     <div class="dyn-row" style="display:flex;gap:8px;align-items:stretch;">
                         <!-- 사진: JS에서 오른쪽 텍스트 실측 높이에 맞춰 px로 직접 지정. "X"로 표시 안 함을 고르면 칸 자체를 없앰 -->
                         ${hidePhotoBox ? '' : `<div class="leader-photo-box dyn-photo" data-ratio="${(isLogo || logoParty)?'1':'0.75'}" style="flex-shrink:0;background:#0a0c10;border:1px solid #222;overflow:hidden;">

@@ -286,6 +286,7 @@ window.HemiLangPacks.kr = {
   "settings.font.fromSystem": "이 컴퓨터",
   "settings.font.list": "폰트 고르기",
   "settings.font.modern": "라이트 · 다크",
+  "settings.font.name.freesentation": "프리젠테이션",
   "settings.font.name.maruminya": "마루미냐 한글",
   "settings.font.name.nanumneo": "나눔스퀘어 네오",
   "settings.font.name.neodgm": "네오둥근모",
