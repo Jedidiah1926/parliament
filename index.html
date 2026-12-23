@@ -626,7 +626,7 @@
             const folder = (id, title, list, open, act) => `<div class="tut-folder${open ? ' open' : ''}">
                     <button type="button" class="tut-folder-head" data-folder="${id}" aria-expanded="${open}" onclick="${act}">
                         ${list.some(l => l.isNew) ? T.newMark : ''}${T.folderIcon}
-                        <span class="tut-lesson-main"><span class="tut-lesson-title">${esc(title)}</span><span class="tut-lesson-sum">${esc(list.map(l => l.title).join(' · '))}</span></span>
+                        <span class="tut-lesson-main"><span class="tut-lesson-title">${esc(title)}</span></span>
                         <span class="tut-folder-count">${count(list)}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
                     </button>${open ? `<div class="tut-folder-body">${list.map(item).join('')}</div>` : ''}</div>`;
             const colHead = (title, n, note) => `<span class="save-select-col-title">${esc(title)}</span>${n ? `<span class="tut-col-count">${n}</span>` : ''}<span class="settings-label">${esc(note)}</span>`;

@@ -29,6 +29,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         assert.deepEqual(cat.filter(l => l.isNew).map(l => l.id).sort(), ['country', 'econbloc', 'opinion', 'partypol']);
         assert.equal(await p.locator('#tutDetailList .tut-folder').count(), folders.length); assert.equal(await p.locator('#tutDetailList .tut-card').count(), 0); // 처음에는 모두 접혀 있다
         assert.equal(await p.locator('#tutBasicList .tut-new').count(), 1); assert.equal(await p.locator('#tutDetailList .tut-folder-head .tut-new').count(), 3); await shot('start');
+        assert.equal(await p.locator('#tutDetailList .tut-lesson-sum').count(), 0); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.tut-new')).borderRadius), '50%'); // 폴더에는 이름만, 라이트에서는 동그라미
         const head = id => p.locator(`#tutDetailList [data-folder="${id}"]`);
         await head('parliament').click(); assert.equal(await p.locator('#tutDetailList .tut-card').count(), cat.filter(l => l.folder === 'parliament').length); assert.equal(await head('parliament').getAttribute('aria-expanded'), 'true');
         assert.equal(await p.locator('#tutDetailList .tut-card .tut-new').count(), 1); await shot('start-open');
