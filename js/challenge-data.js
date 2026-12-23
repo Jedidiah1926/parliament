@@ -9,12 +9,15 @@
         ['ruling_seats', i18n('maker.challengeData.17')], ['approval', i18n('sim.news.11')], ['economy', i18n('maker.challengeData.18')], ['date_after', i18n('maker.challengeData.19')],
         ['party_status', i18n('maker.challengeData.20')], ['flag', i18n('maker.challengeData.21')], ['var', i18n('maker.challengeData.22')], ['custom', i18n('maker.challengeData.23')],
     ];
+    // 다음 업데이트의 조건 (js/preview/rules.js) — 개발자 모드가 켜져 있을 때만 고를 수 있다. 종류 이름은 'pv:' + 조건 이름
+    const PV = window.HemiPreviewRules || null, PV_KINDS = PV ? PV.list('cond').map(k => ['pv:' + k, PV.label(k, 'cond')]) : [], pvKey = kind => (/^pv:/.test(kind || '') ? kind.slice(3) : '');
     const KIND_LABEL = Object.fromEntries(KINDS);
     const partyLabel = v => ({ ruling: i18n('maker.challengeData.24'), largest: i18n('maker.challengeData.25'), opposition: i18n('maker.challengeData.26') }[v] || v || '?');
     const opLabel = o => (OPS.find(x => x[0] === o) || ['', ''])[1];
     function toCond(kind, p) {
         p = p || {};
         const n = Number(p.n) || 0, op = p.op || 'gte';
+        if (pvKey(kind)) { const { n: _n, op: _op, json: _j, ...rest } = p; Object.keys(rest).forEach(k => { if (rest[k] === '') delete rest[k]; }); return { [pvKey(kind)]: { ...rest, [op]: n } }; }
         switch (kind) {
             case 'ruling': return { ruling: p.party || 'ruling' };
             case 'not_ruling': return { not: { ruling: p.party || '' } };
@@ -32,6 +35,7 @@
     }
     function autoText(kind, p) {
         p = p || {};
+        if (pvKey(kind)) return PV && PV.COND[pvKey(kind)] ? PV.say(pvKey(kind), p, opLabel(p.op || 'gte'), partyLabel) : pvKey(kind);
         const unit = p.share || kind === 'ruling_seats' && p.share !== false ? '%' : i18n('sim.party.11');
         switch (kind) {
             case 'ruling': return i18n('maker.challengeData.27', { party: partyLabel(p.party) });
@@ -49,5 +53,5 @@
         }
     }
 
-window.HemiChallengeData={OPS,ECON,APPR,KINDS,KIND_LABEL,partyLabel,opLabel,toCond,autoText,compile(source){const d=JSON.parse(JSON.stringify(source));['goals','failures'].forEach(k=>{d[k]=(d[k]||[]).map(g=>({...g,condition:g.kind?toCond(g.kind,g.p):g.condition,text:g.text||autoText(g.kind,g.p)}));});return d;}};
+window.HemiChallengeData={OPS,ECON,APPR,KINDS,PV_KINDS,pvKey,KIND_LABEL,partyLabel,opLabel,toCond,autoText,compile(source){const d=JSON.parse(JSON.stringify(source));['goals','failures'].forEach(k=>{d[k]=(d[k]||[]).map(g=>({...g,condition:g.kind?toCond(g.kind,g.p):g.condition,text:g.text||autoText(g.kind,g.p)}));});return d;}};
 })();

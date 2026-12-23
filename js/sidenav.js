@@ -11,22 +11,30 @@
     const COLLAPSE_KEY = 'hemiSideNavCollapsed';
     const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups';
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
-    const GROUP_TONES = { campaign: 'gold', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime' };
+    const GROUP_TONES = { campaign: 'gold', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'danger' };
 
     const WARN_ICON = '<span class="mn-item-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
         + '<path d="M10 2.8 18.2 17H1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
         + '<line x1="10" y1="8" x2="10" y2="12.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
         + '<circle cx="10" cy="14.6" r="1" fill="currentColor"/></svg></span>';
 
-    // ── 최신 Teaser(1.6.9) 기준 전체 메뉴 — 이 화면(본 게임 · 각 Teaser)에 아직 없는 기능도 제자리에 🔒로 보여 준다 ──
+    // ── 최신 Teaser(1.7.9) 기준 전체 메뉴 — 이 화면(본 게임 · 각 Teaser)에 아직 없는 기능도 제자리에 🔒로 보여 준다 ──
     // 실제 탭 버튼이 있으면 그대로 쓰고, 없을 때만 잠긴 항목을 끼워 넣는다 (그래서 버전마다 따로 적을 필요가 없음).
     // after: 전체 메뉴에서 바로 앞에 오는 항목(탭 버튼 id) / 그룹(메인 탭 키)
     const FULL_MENU = {
         groups: [
             { key: 'economy', icon: '💹', label: i18n('sim.mainContentHelp.6'), ver: '1.6.9', after: 'nation' },
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
+            // 1.7.8 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다 (아래 1.7.4 ~ 1.7.9 항목도 같음)
+            { key: 'court', icon: '⚖', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
         ],
         items: [
+            { main: 'election', id: 'elecSubTabCivil', label: i18n('sim.sidenav.pv.civil'), ver: '1.7.4', after: 'elecSubTabApproval' },
+            { main: 'nation', id: 'subTabLocalgov', label: i18n('sim.sidenav.pv.localgov'), ver: '1.7.5', after: 'subTabRegions' },
+            { main: 'setup', id: 'subTabCompact', label: i18n('sim.sidenav.pv.compact'), ver: '1.7.6', after: 'subTabCoalition' },
+            { main: 'election', id: 'elecSubTabCampaigning', label: i18n('sim.sidenav.pv.campaigning'), ver: '1.7.7', after: 'elecSubTabCivil' },
+            { main: 'nation', id: 'subTabPoliticians', label: i18n('sim.sidenav.pv.politicians'), ver: '1.7.8', after: 'subTabPeople' },
+            { main: 'nation', id: 'subTabAnnals', label: i18n('sim.sidenav.pv.annals'), ver: '1.7.9', after: 'subTabPoliticians' },
             { main: 'setup', id: 'subTabTimeline', label: i18n('sim.history.196'), ver: '1.6.5', after: 'subTabList' },
             { main: 'setup', id: 'subTabWikibox', label: i18n('sim.history.198'), ver: '1.6.5', after: 'subTabTimeline' },
             { main: 'law', id: 'subTabSiege', label: i18n('sim.siege.54'), ver: '1.6.4', after: 'subTabVote' },
@@ -45,7 +53,7 @@
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver) {
-        const page = {}[ver]; // 미리보기 화면이 있는 버전 → 번호 (지금은 없음)
+        const page = /^1\.7\.[4-9]$/.test(ver) ? '7' + ver.slice(-1) : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser74 ~ teaser79)
         const msg = i18n('sim.sidenav.7', { label, ver });
         const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
         if (dev) {
@@ -193,7 +201,7 @@
             return { key, g, head, mainBtn, items };
         });
 
-        // ── 이 화면에 없는 1.6.9 기능을 제자리에 잠긴 항목 · 그룹으로 ──
+        // ── 이 화면에 없는 기능을 제자리에 잠긴 항목 · 그룹으로 ──
         const hasBtn = id => !!document.getElementById(id);
         const placeAfter = (parent, el, ref) => { if (ref && ref.parentElement === parent) parent.insertBefore(el, ref.nextSibling); else parent.appendChild(el); };
         FULL_MENU.groups.forEach(fg => {

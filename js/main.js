@@ -9222,16 +9222,18 @@
         function updateCoalition(id,k,v) { const c=coalitions.find(x=>x.id===id); if(c){c[k]=v; simulate();} }
         function updateCoalitionColorText(e,id) { if(isValidHex(e.value)) { const c=coalitions.find(x=>x.id===id); if(c){ c.color=e.value.toUpperCase(); e.nextElementSibling.value=c.color; simulate(); }}}
         function updateCoalitionColorPicker(e,id) { const c=coalitions.find(x=>x.id===id); if(c){ c.color=e.value.toUpperCase(); e.previousElementSibling.value=c.color; simulate(); }}
+        // 프리셋처럼 정당 자체에도 집권 표시(isRuling)가 붙어 있으면, 집권 연정에서 빼거나 각외협력으로 바꿔도 계속 여당으로 보였다
+        function clearPartyRuling(pid) { const p = parties.find(x=>String(x.id)===String(pid)); if(p) p.isRuling = false; }
         function toggleCoalitionMember(cid,pid,chk) {
             if(chk) { coalitions.forEach(c=>c.members=c.members.filter(x=>x!==pid)); coalitions.find(c=>c.id===cid).members.push(pid); }
-            else { const c=coalitions.find(x=>x.id===cid); c.members=c.members.filter(x=>x!==pid); }
+            else { const c=coalitions.find(x=>x.id===cid); c.members=c.members.filter(x=>x!==pid); if(c.isRuling) clearPartyRuling(pid); }
             simulate(); refreshUI();
         }
         // 각외협력(신임과 보완) — 연정에 정식 참여하지 않으면서 신임/예산 등에서만 정부를 지지하는 정당
         function toggleCoalitionExternalSupport(cid,pid,chk) {
             const c = coalitions.find(x=>x.id===cid); if(!c) return;
             if(!c.externalSupporters) c.externalSupporters = [];
-            if(chk) { if(!c.externalSupporters.includes(pid)) c.externalSupporters.push(pid); }
+            if(chk) { if(!c.externalSupporters.includes(pid)) c.externalSupporters.push(pid); clearPartyRuling(pid); }
             else c.externalSupporters = c.externalSupporters.filter(x=>x!==pid);
             simulate(); refreshUI();
         }

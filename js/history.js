@@ -27,7 +27,7 @@
     const seatsOf = (p, ch) => Number(p[seatKeyFor(ch)]) || 0;
 
     // ---- 상태 (세이브의 history 칸 — 1.6.5 미리보기 세이브는 teaser65 칸) ----
-    //   timeline: [{ id, at, date, label, source, chamber, total, parties:[{id,name,color,seats}], ruling:[id] }]
+    //   timeline: [{ id, at, date, label, source, chamber, total, parties:[{id,name,color,seats}], ruling:[id], coals:[{name,color,gov,lead,members:[id],ext:[id],extLabel}] }]  (coals: 1.7.3부터 — 예전 기록에는 없음)
     //   succession: [{ id, from, to }] — 정당 승계 관계
     //   wiki: { termStart, termEnd, frame } — 원내 구성 틀
     //   ranking: { title, rows:[{ id, name, flag, flagKey, flagImg, bloc, ideo, score, prevRank, self }] }
@@ -66,7 +66,18 @@
             total: ps.reduce((a, p) => a + seatsOf(p, ch), 0),
             parties: ps.map(p => ({ id: p.id, name: p.name, color: p.color, seats: seatsOf(p, ch) })),
             ruling: ps.filter(isGovParty).map(p => p.id),
+            coals: coalSnapshot(ps),
         };
+    }
+    // 그때의 연정 — 이 원에 의석이 있는 정당만. 파벌만 들어간 연정(정당__파벌)은 그 정당으로 본다. 무소속 의원(ind__)은 막대가 없어 뺀다
+    function coalSnapshot(ps) {
+        const pick = list => ps.filter(p => (list || []).some(id => String(id) === String(p.id) || String(id).startsWith(p.id + '__'))).map(p => p.id);
+        const gov = coalitions.find(c => c.isRuling), ext = gov ? pick(gov.externalSupporters).filter(id => !pick(gov.members).includes(id)) : [];
+        return coalitions.map(c => ({
+            name: c.name || '', color: c.color || '#888888', gov: !!c.isRuling, lead: c.leadPartyId == null ? null : c.leadPartyId,
+            members: pick(c.members).filter(id => c.isRuling || !ext.includes(id)), // 각외협력 정당은 다른 연정에 있어도 각외협력으로 (반원 · 통계와 같게)
+            ext: c.isRuling ? ext : [], extLabel: c.isRuling ? c.externalSupportLabel || '' : '',
+        })).filter(c => c.members.length || c.ext.length);
     }
     const sameSeats = (a, b) => a && b && a.parties.length === b.parties.length && a.parties.every(x => (b.parties.find(y => String(y.id) === String(x.id)) || {}).seats === x.seats);
     const lastOf = ch => S.timeline.filter(x => x.chamber === ch).sort((a, b) => a.at - b.at).pop();
@@ -150,7 +161,7 @@
 
     // ---- 정당 역사 도표 (오른쪽 시각 화면, 아래로 흐름) ----
     // 의석 변화: 기록 하나가 가로 띠 하나(폭 = 의석 비율 또는 의석 수), 시간은 위에서 아래로. 이웃한 기록 사이는 정당마다 흐르는 띠로 이어
-    //   정당이 생기고 · 커지고 · 줄고 · 사라지는 모습을 보여 준다. 승계는 앞 정당 띠가 뒤 정당으로 이어져 흐름. 집권 세력은 금색 테두리.
+    //   정당이 생기고 · 커지고 · 줄고 · 사라지는 모습을 보여 준다. 승계는 앞 정당 띠가 뒤 정당으로 이어져 흐름. 집권 세력은 막대 아래 금색 밑줄.
     // 당 변화: 정당마다 창당부터 소멸까지 세로줄, 당명이 바뀐 자리 · 승계(→) · 소멸(✕)을 표시하는 계보도
     function partyOrder(snaps) {
         const ids = [];
@@ -173,10 +184,17 @@
     const infoTag = (title, rows) => { histInfo.push({ title, rows: rows.filter(Boolean) }); return ` data-histi="${histInfo.length - 1}"`; };
     const gradient = (c1, c2, defs) => { const id = `histg${++gradSeq}`; defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/></linearGradient>`); return `url(#${id})`; };
 
+    const hexRgb = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : null);
+    // 막대 위 글자색 — 바탕이 밝으면(노랑 등) 어두운 글자
+    const inkOn = c => { const v = hexRgb(c); if (!v) return '#fff'; const [r, g, b] = v.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b > .36 ? '#17181c' : '#fff'; };
+
+    // 글자 폭 어림: 한글 · 한자는 한 칸, 나머지는 약 0.6칸 — 한글을 0.6칸으로 재면 이름이 옆 막대로 넘쳤다
+    const labelW = (t, size) => [...t].reduce((a, c) => a + (/[\u1100-\uffff]/.test(c) ? size : size * .61), 0);
+
     function seatsChart(snaps, width) {
         const W = Math.max(320, Math.round(width || 600));
         const LW = Math.min(132, Math.round(W * 0.26)), X0 = LW + 10, X1 = W - 10, CW = X1 - X0;
-        const BAR = 26, FLOW = 56, TOP = 8;
+        const BAR = 30, FLOW = 68, TOP = 24, GAP = 1; // GAP: 이웃한 정당 사이 틈의 반
         const ids = partyOrder(snaps);
         const at = (sn, id) => sn.parties.find(x => sameId(x.id, id)) || null;
         const info = id => { for (let i = snaps.length - 1; i >= 0; i--) { const p = at(snaps[i], id); if (p) return p; } const k = knownParties().find(x => sameId(x.id, id)); return k || { name: '?', color: '#888' }; };
@@ -191,15 +209,19 @@
             return m;
         });
         const yOf = i => TOP + i * (BAR + FLOW);
-        const H = yOf(snaps.length - 1) + BAR + 14;
+        const H = yOf(snaps.length - 1) + BAR + 28;
         const defs = [];
+        // 틈을 두고 그린다 (아주 좁은 조각은 그대로)
+        const inset = ([a, b]) => (b - a > GAP * 2 + 1 ? [a + GAP, b - GAP] : [a, b]);
         let flows = '', notes = '', bars = '', labels = '';
         for (let i = 0; i < snaps.length - 1; i++) {
             const yb = yOf(i) + BAR, yt = yOf(i + 1), ym = (yb + yt) / 2;
-            const ribbon = (a0, a1, c0, c1, fill, title, rows) => { flows += `<path d="M${a0},${yb} L${a1},${yb} C${a1},${ym} ${c1},${ym} ${c1},${yt} L${c0},${yt} C${c0},${ym} ${a0},${ym} ${a0},${yb} Z" fill="${fill}" fill-opacity=".45" class="hist-h-hit"${infoTag(title, rows)}/>`; };
+            // 띠의 옆선 — 곧게 가다가 가운데 40%에서만 휜다
+            const side = (x0, y0, x1, y1) => { const q = (y1 - y0) * .3; return `L${x0},${y0 + q} C${x0},${ym} ${x1},${ym} ${x1},${y1 - q} L${x1},${y1}`; };
+            const ribbon = (a0, a1, c0, c1, fill, title, rows) => { flows += `<path d="M${a0},${yb} L${a1},${yb} ${side(a1, yb, c1, yt)} L${c0},${yt} ${side(c0, yt, a0, yb)} Z" fill="${fill}" class="hist-h-hit hist-h-flow"${infoTag(title, rows)}/>`; };
             const when = sn => sn.label || sn.date || '';
             ids.forEach(id => {
-                const [a0, a1] = spans[i][id], [c0, c1] = spans[i + 1][id];
+                const [a0, a1] = inset(spans[i][id]), [c0, c1] = inset(spans[i + 1][id]);
                 if (a1 - a0 < 0.2 && c1 - c0 < 0.2) return;
                 const pa = at(snaps[i], id), pc = at(snaps[i + 1], id), p = pc || pa || info(id);
                 const fill = pa && pc && pa.color !== pc.color ? gradient(pa.color, pc.color, defs) : esc(p.color);
@@ -218,7 +240,7 @@
                 if (linkStep(l, snaps, (sn, id) => seat(sn, id) > 0) !== i) return;
                 const fa = seat(snaps[i], l.from), tb = seat(snaps[i + 1], l.to);
                 if (!(fa > 0 && tb > 0)) return;
-                const [a0, a1] = spans[i][l.from] || [0, 0], [c0, c1] = spans[i + 1][l.to] || [0, 0];
+                const [a0, a1] = inset(spans[i][l.from] || [0, 0]), [c0, c1] = inset(spans[i + 1][l.to] || [0, 0]);
                 const pf = info(l.from), pt = info(l.to);
                 ribbon(a0, a1, c0, c1, gradient(pf.color, pt.color, defs), i18n('sim.history.10'), [`${esc(pf.name)} → ${esc(pt.name)}`, i18n('sim.history.3', { snaps: esc(when(snaps[i])), snaps2: esc(when(snaps[i + 1])) }), i18n('sim.history.11', { fa, tb })]);
                 notes += `<text x="${(a0 + a1 + c0 + c1) / 4}" y="${ym + 4}" class="hist-h-note" text-anchor="middle">→ ${esc(pt.name)}</text>`;
@@ -227,8 +249,10 @@
         snaps.forEach((sn, i) => {
             const y = yOf(i);
             const ruling = new Set((sn.ruling || []).map(String));
+            const coals = sn.coals || [], govCoal = coals.find(c => c.gov), has = (l, id) => (l || []).some(x => sameId(x, id));
+            const extOf = id => !!govCoal && !ruling.has(String(id)) && has(govCoal.ext, id), extName = (govCoal && govCoal.extLabel) || i18n('sim.auto.23');
             ids.forEach(id => {
-                const [x0, x1] = spans[i][id], w = x1 - x0, n = seat(sn, id);
+                const [x0, x1] = inset(spans[i][id]), w = x1 - x0, n = seat(sn, id);
                 if (n <= 0) return;
                 const p = at(sn, id);
                 const gov = ruling.has(String(id));
@@ -238,28 +262,54 @@
                 const base = prev == null ? null : prev + preds.reduce((a2, pid) => a2 + seat(snaps[i - 1], pid), 0);
                 const d = base == null || (base === 0 && !preds.length) ? null : n - base;
                 const share = Math.round(n / (sn.total || 1) * 1000) / 10;
-                bars += `<rect x="${x0}" y="${y}" width="${w}" height="${BAR}" fill="${esc(p.color)}" class="hist-h-hit${gov ? ' hist-h-gov' : ''}"${infoTag(`${gov ? '★ ' : ''}${p.name}`, [
+                const coal = coals.find(c => has(c.members, id));
+                bars += `<rect x="${x0}" y="${y}" width="${w}" height="${BAR}" fill="${esc(p.color)}" class="hist-h-hit hist-h-bar"${infoTag(`${gov ? '★ ' : ''}${p.name}`, [
                     i18n('sim.history.12', { date: esc(sn.label || sn.date || `#${i + 1}`), date2: sn.label && sn.date ? ` (${esc(sn.date)})` : '' }),
                     `${esc(i18n('sim.history.13'))} <b>${n}${esc(i18n('sim.party.11'))}</b> / ${sn.total}${esc(i18n('sim.district.160'))}${share}%)`,
                     d ? `${esc(i18n('sim.history.14'))} <b style="color:${d > 0 ? '#2ecc71' : '#e74c3c'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>${preds.length ? esc((" " + i18n('sim.history.15', { name: preds.map(pid => esc(info(pid).name)).join(', ') }))) : ''}` : (i && base === 0 && !preds.length ? i18n('sim.history.16') : ''),
                     share > 50 ? i18n('sim.history.17') : '',
-                    gov ? i18n('sim.history.18') : '']) }/>`;
-                const dTxt = d ? ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}` : '';
-                const opts = [`${p.name} ${n}${dTxt}`, `${p.name} ${n}`, `${n}${dTxt}`, String(n)];
-                // 글자 폭(11px 글꼴): 한글 · 한자는 한 칸, 나머지는 약 0.6칸 — 한글을 0.6칸으로 재면 이름이 옆 막대로 넘쳤다
-                const segW = t => [...t].reduce((a, c) => a + (/[\u1100-\uffff]/.test(c) ? 11 : 6.6), 0);
-                const txt = opts.find(t => segW(t) + 8 < w) || '';
-                if (txt) bars += `<text x="${x0 + w / 2}" y="${y + BAR / 2 + 4}" class="hist-h-seg" text-anchor="middle">${esc(txt)}</text>`;
+                    gov ? i18n('sim.history.18') : extOf(id) ? esc(extName) : '',
+                    coal ? `${esc(i18n('sim.history.coal'))} <b>${esc(coal.name)}</b>${sameId(coal.lead, id) ? ` · ${esc(i18n('sim.history.lead'))}` : ''}` : '']) }/>`;
+                const txt = [`${p.name} ${n}`, String(n)].find(t => labelW(t, 11.5) + 6 < w) || '';
+                if (txt) bars += `<text x="${x0 + w / 2}" y="${y + BAR / 2 + 4}" class="hist-h-seg" style="fill:${inkOn(p.color)}" text-anchor="middle">${esc(txt)}</text>`;
+                // 증감은 막대 위에 작게
+                const dTxt = d ? `${d > 0 ? '▲' : '▼'}${Math.abs(d)}` : '';
+                if (dTxt && labelW(dTxt, 10) < w) bars += `<text x="${x0 + w / 2}" y="${y - 5}" class="hist-h-delta" text-anchor="middle">${dTxt}</text>`;
             });
+            // 막대 아래 선 — 집권(금색) · 각외협력(금색 점선) · 그 밖의 연정(연정 색). 붙어 있는 정당은 한 줄로, 떨어져 있으면 나눠 긋고 이름은 가장 긴 줄에
+            const under = (list, cls, color, name) => {
+                const on = list.filter(id => seat(sn, id) > 0); if (!on.length) return;
+                const runs = []; let open = null;
+                ids.forEach(id => {
+                    if (!(seat(sn, id) > 0)) return;
+                    if (!has(on, id)) { open = null; return; }
+                    const [x0, x1] = inset(spans[i][id]);
+                    if (open) open[1] = x1; else runs.push(open = [x0, x1]);
+                });
+                const ly = y + BAR + 5;
+                runs.forEach(([x0, x1]) => { bars += `<line x1="${x0}" x2="${x1}" y1="${ly}" y2="${ly}" class="hist-h-under ${cls}"${color ? ` style="stroke:color-mix(in srgb, ${esc(color)} 80%, var(--hist-text))"` : ''}/>`; });
+                const [x0, x1] = runs.slice().sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0], sum = on.reduce((n, id) => n + seat(sn, id), 0);
+                const txt = [`${name} ${sum}`, on.length > 1 ? String(sum) : ''].find(t => t && labelW(t, 10) + 4 < x1 - x0);
+                if (name && txt) bars += `<text x="${(x0 + x1) / 2}" y="${ly + 13}" class="hist-h-under-lab" text-anchor="middle">${esc(txt)}</text>`;
+            };
+            coals.filter(c => !c.gov).forEach(c => under(c.members.filter(id => !ruling.has(String(id))), 'hist-h-coal', hexRgb(c.color) ? c.color : '#888888', c.name));
+            under(ids.filter(id => ruling.has(String(id))), 'hist-h-gov', '', govCoal ? govCoal.name : '');
+            if (govCoal) under(ids.filter(extOf), 'hist-h-ext', '', extName);
             const govNames = sn.parties.filter(p => ruling.has(String(p.id))).map(p => p.name);
             const dTot = i ? sn.total - snaps[i - 1].total : 0;
-            labels += `<text x="${LW}" y="${y + 11}" class="hist-h-lab" text-anchor="end">${esc((sn.label || sn.date || `#${i + 1}`).slice(0, 16))}</text>`;
-            labels += `<text x="${LW}" y="${y + 24}" class="hist-h-sub" text-anchor="end">${esc([sn.label ? sn.date : '', i18n('sim.history.19', { total: sn.total, dTot: dTot ? ` (${dTot > 0 ? '+' : ''}${dTot})` : '' })].filter(Boolean).join(' · ').slice(0, 24))}</text>`;
-            if (govNames.length) labels += `<text x="${LW}" y="${y + BAR + 11}" class="hist-h-gov-lab" text-anchor="end">★ ${esc(govNames.join('·').slice(0, 18))}</text>`;
+            labels += `<text x="${LW}" y="${y + 12}" class="hist-h-lab" text-anchor="end">${esc((sn.label || sn.date || `#${i + 1}`).slice(0, 16))}</text>`;
+            labels += `<text x="${LW}" y="${y + 26}" class="hist-h-sub" text-anchor="end">${esc([sn.label ? sn.date : '', i18n('sim.history.19', { total: sn.total, dTot: dTot ? ` (${dTot > 0 ? '+' : ''}${dTot})` : '' })].filter(Boolean).join(' · ').slice(0, 24))}</text>`;
+            // 집권 세력 이름은 처음과 바뀐 기록에만 (늘 같은 이름이 되풀이되지 않게)
+            const govKey = x => [...new Set((x.ruling || []).map(String))].sort().join();
+            if (govNames.length && (!i || govKey(sn) !== govKey(snaps[i - 1]))) labels += `<text x="${LW}" y="${y + BAR + 10}" class="hist-h-gov-lab" text-anchor="end">★ ${esc(govNames.join('·').slice(0, 18))}</text>`;
         });
-        const half = count ? `<line x1="${X0 + CW / 2}" x2="${X0 + CW / 2}" y1="0" y2="${H}" class="hist-h-half"/>` : `<line x1="${X0 + CW / 2}" x2="${X0 + CW / 2}" y1="0" y2="${H}" class="hist-h-half"/>`;
+        const hx = X0 + CW / 2, half = `<line x1="${hx}" x2="${hx}" y1="15" y2="${H}" class="hist-h-half"/>`;
+        labels += `<text x="${hx}" y="10" class="hist-h-sub" text-anchor="middle">${esc(count ? i18n('sim.history.21', { maxTotal }) : i18n('sim.bill.7'))}</text>`;
         const legend = ids.map(id => { const p = info(id); return `<span>${dotHtml(p.color)}${esc(p.name)}</span>`; }).join('');
-        return `<div class="hist-legend hist-h-legend">${legend}<span class="hist-dim">${esc(i18n('sim.history.20'))} ${count ? esc(i18n('sim.history.21', { maxTotal })) : esc(i18n('sim.bill.7'))} ${esc(i18n('sim.history.22'))}</span></div>
+        // 선 설명은 도표에 나온 것만
+        const some = f => snaps.some(sn => (sn.coals || []).some(f)), key = (cls, t) => `<i class="hist-h-key ${cls}"></i>${esc(t)}`;
+        const keys = [key('', i18n('sim.history.18')), some(c => c.ext.length) ? key('ext', i18n('sim.auto.23')) : '', some(c => !c.gov) ? key('coal', i18n('sim.history.otherCoal')) : ''].filter(Boolean).join(' · ');
+        return `<div class="hist-legend hist-h-legend">${legend}<span class="hist-dim hist-h-hint">${keys} ${esc(i18n('sim.history.22'))} · ${esc(i18n('sim.history.20'))}</span></div>
             <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="hist-hist" role="img" aria-label="${esc(i18n('sim.history.23'))}"><defs>${defs.join('')}</defs>${flows}${half}${bars}${notes}${labels}</svg>`;
     }
 
@@ -1454,7 +1504,7 @@
         const bg = cssVar(panel, '--m-surface', '') || (isModernTheme() ? '#fff' : '#0a0c10');
         const text = cssVar(panel, '--hist-text', '#ddd');
         const clone = svgEl.cloneNode(true);
-        const PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity', 'font-size', 'font-weight', 'paint-order', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
+        const PROPS = ['rx', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity', 'font-size', 'font-weight', 'paint-order', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
         const src = [svgEl, ...svgEl.querySelectorAll('*')], dst = [clone, ...clone.querySelectorAll('*')];
         src.forEach((el, i) => {
             const t = dst[i]; if (!t || el.tagName === 'defs' || el.closest('defs')) return;
@@ -1654,16 +1704,17 @@
         .hist-hist { display: block; }
         .hist-h-hit { cursor: pointer; }
         .hist-h-hit:hover { filter: brightness(1.15); }
-        .hist-h-sel:not([fill="none"]) { stroke: #fff; stroke-width: 2px; paint-order: stroke; }
+        .hist-h-sel:not([fill="none"]) { stroke: var(--hist-text); stroke-width: 2px; paint-order: stroke; }
         .hist-h-sel[fill="none"] { opacity: .8; }
-        path.hist-h-sel { fill-opacity: .75; }
+        .hist-h-flow { fill-opacity: .24; transition: fill-opacity .12s; } .hist-h-flow:hover { fill-opacity: .4; } .hist-h-flow.hist-h-sel { fill-opacity: .5; stroke: none !important; }
+        html[data-theme-mode="light"] .hist-h-flow:not(:hover, .hist-h-sel) { fill-opacity: .2; }
         .hist-h-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
         .hist-h-note { font-size: 10.5px; fill: var(--hist-text); paint-order: stroke; stroke: var(--hist-bg, rgba(0,0,0,.55)); stroke-width: 3px; font-weight: bold; }
-        html[data-theme-family="modern"] .hist-h-note { stroke: rgba(255,255,255,.85); }
+        html[data-theme-family="modern"] .hist-h-note { stroke: var(--m-surface); }
         .hist-l-scroll { overflow-x: auto; }
         .hist-l-row { stroke: var(--hist-line); stroke-dasharray: 2 4; }
         .hist-l-name { font-size: 12px; fill: var(--hist-text); font-weight: bold; paint-order: stroke; stroke: rgba(0,0,0,.4); stroke-width: 2px; }
-        html[data-theme-family="modern"] .hist-l-name { stroke: rgba(255,255,255,.9); stroke-width: 3px; }
+        html[data-theme-family="modern"] .hist-l-name { stroke: var(--m-surface); stroke-width: 3px; }
         .hist-l-node { stroke: #fff; stroke-width: 2; }
         .hist-l-end { font-size: 14px; fill: #e05555; font-weight: bold; }
         .hist-sub-title { font-size: .8rem; color: var(--hist-text); margin: 6px 0 4px; }
@@ -1674,12 +1725,16 @@
         .hist-field select { flex: 1; min-width: 0; }
         .hist-h-legend { margin: 0 0 10px; position: sticky; top: 0; background: inherit; z-index: 1; padding: 4px 0; }
         .hist-h-chs { margin-bottom: 8px; }
-        .hist-h-seg { font-size: 11px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 2px; pointer-events: none; }
-        .hist-h-lab { font-size: 11.5px; fill: var(--hist-text); }
+        .hist-h-seg { font-size: 11.5px; font-weight: 600; pointer-events: none; }
+        .hist-h-delta { font-size: 10px; font-weight: 600; fill: var(--hist-text); opacity: .85; pointer-events: none; }
+        .hist-h-hint { flex-basis: 100%; font-size: .72rem; } .hist-h-key { display: inline-block; width: 18px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 3px solid #e0b030; } .hist-h-key.ext { border-top-style: dashed; } .hist-h-key.coal { border-color: var(--hist-dim); }
+        html[data-theme-family="modern"] .hist-h-bar { rx: 4px; }
+        .hist-h-lab { font-size: 12px; font-weight: 600; fill: var(--hist-text); }
         .hist-h-sub { font-size: 10px; fill: var(--hist-dim); }
-        .hist-h-gov-lab { font-size: 9.5px; fill: #e0b030; }
-        .hist-h-gov { stroke: #e0b030; stroke-width: 2; }
-        .hist-h-half { stroke: var(--hist-text); stroke-dasharray: 3 4; opacity: .45; }
+        .hist-h-gov-lab { font-size: 9.5px; fill: #e0b030; } html[data-theme-family="modern"] .hist-h-gov-lab { fill: var(--m-gold); }
+        .hist-h-under { stroke: #e0b030; stroke-width: 3px; pointer-events: none; } .hist-h-ext { stroke-dasharray: 6 4; }
+        .hist-h-under-lab { font-size: 10px; font-weight: 600; fill: var(--hist-text); pointer-events: none; }
+        .hist-h-half { stroke: var(--hist-text); stroke-dasharray: 2 4; opacity: .35; }
         .hist-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .75rem; color: var(--hist-dim); margin-top: 4px; }
         .hist-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
         .hist-tablewrap { overflow-x: auto; }

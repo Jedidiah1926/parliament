@@ -37,7 +37,7 @@
     <script src="js/tutorial.js"></script>
     <script src="js/credits.js"></script>
 
-    <script src="js/devmode.js"></script>
+    <script src="js/devmode.js" data-rules></script>
     <script src="js/challenge-data.js"></script>
     <script src="js/campaign-clock.js"></script>
     <script src="js/ops-rules.js"></script>
@@ -617,7 +617,7 @@
             const lessons = T && T.catalog ? T.catalog() : [];
             $('tutHero').hidden = !lessons.length;
             if(!lessons.length) { $('tutBasicHead').innerHTML = $('tutDetailHead').innerHTML = $('tutDetailList').innerHTML = ''; $('tutBasicList').innerHTML = `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`; return; }
-            const byId = id => lessons.find(l => l.id === id), count = list => `${list.filter(l => l.done).length}/${list.filter(l => l.avail).length}`;
+            const byId = id => lessons.find(l => l.id === id), count = list => (list.some(l => l.avail) ? `${list.filter(l => l.done && l.avail).length}/${list.filter(l => l.avail).length}` : '🔒');
             const basic = lessons.filter(l => l.group === 'basic'), detail = lessons.filter(l => l.group === 'detail'), avail = lessons.filter(l => l.avail);
             const next = byId(T.nextId()), doneN = avail.filter(l => l.done).length;
             const item = l => `
@@ -628,7 +628,7 @@
                         <span class="save-select-item-name">${esc(l.title)}</span>
                         ${l.done ? `<span class="tut-card-check" title="${esc(i18n('saveSelect.tut.doneTip'))}">✓</span>` : ''}
                     </span>
-                    ${l.summary ? `<span class="preset-card-desc">${esc(l.summary)}</span>` : ''}
+                    ${l.summary ? `<span class="preset-card-desc">${esc(l.avail ? l.summary : i18n('tut.ui.32', { locked: l.locked }))}</span>` : ''}
                 </button>`;
             const folder = (id, title, list, open, act) => `<div class="tut-folder${open ? ' open' : ''}">
                     <button type="button" class="tut-folder-head" data-folder="${id}" aria-expanded="${open}" onclick="${act}">
@@ -672,7 +672,7 @@
                 sessionStorage.setItem('hemiBootNewSaveName', preset.title);
                 sessionStorage.setItem('hemiTutorialStartLesson', lessonId); // main.html의 튜토리얼이 이 과정부터 연다
             } catch(e) {}
-            location.href = 'main.html';
+            location.href = window.HemiTutorial ? HemiTutorial.pageOf(lessonId) : 'main.html'; // 잠긴 과정(다음 업데이트)은 개발자 모드에서 그 미리보기 화면으로
         }
 
         function closeSaveSelectModal() {

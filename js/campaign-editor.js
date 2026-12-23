@@ -791,7 +791,7 @@
                 catch (e) { sessionStorage.removeItem('hemiBootImportedStateJSON'); await window.HemiFile.stash('bootImport', { name, text: st }); sessionStorage.setItem('hemiBootImportPending', '1'); }
             } else { sessionStorage.setItem('hemiBootPresetId', start.preset || 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', name); }
         } catch (e) { alertBox(i18n('maker.campaignEditor.383')); return; }
-        location.href = 'main.html';
+        location.href = window.HemiDev ? HemiDev.playPage(S) : 'main.html';
     }
     function pickStart() {
         return new Promise(res => {

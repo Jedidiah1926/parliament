@@ -104,7 +104,8 @@
                 case 'approval': if (need(object(v) && (v.of == null || SEATS.includes(v.of)), p, i18n('maker.campaignTools.45', { SEATS: SEATS.join(' · ') }))) compare(v, p); return;
                 case 'owns_regions': case 'in_economic_region': worldRule(k, v, p); return;
                 case 'resource': case 'facility_count': case 'unit_count': case 'military_strength': case 'tech_done': case 'trade_active': opsRule(k, v, p, Ops.COND); return;
-                default: add(p, i18n('maker.campaignTools.46', { v: k }), 'warning');
+                default: if (root.HemiPreviewRules && root.HemiPreviewRules.COND[k]) { const why = root.HemiPreviewRules.check(k, v, 'cond'); if (why) add(p, why); return; }
+                    add(p, i18n('maker.campaignTools.46', { v: k }), 'warning');
             }
         }
         function cond(v, p) {
@@ -132,7 +133,8 @@
                 case 'random_list': if (need(Array.isArray(v) && v.every(object), p, i18n('maker.campaignTools.59'))) v.forEach((o, i) => { need(Number.isFinite(Number(o.weight)) && Number(o.weight) >= 0, `${p}.${i}.weight`, i18n('maker.campaignTools.60')); effects(o.effects, `${p}.${i}.effects`); }); return;
                 case 'transfer_regions': case 'assign_economic_region': worldRule(k, v, p); return;
                 case 'add_resource': case 'set_resource': case 'add_facility': case 'add_units': case 'grant_tech': case 'start_trade': case 'end_trade': opsRule(k, v, p, Ops.EFF); return;
-                default: add(p, i18n('maker.campaignTools.61', { v: k }), 'warning');
+                default: if (root.HemiPreviewRules && root.HemiPreviewRules.EFF[k]) { const why = root.HemiPreviewRules.check(k, v, 'eff'); if (why) add(p, why); return; }
+                    add(p, i18n('maker.campaignTools.61', { v: k }), 'warning');
             }
         }
         function effects(v, p) {
