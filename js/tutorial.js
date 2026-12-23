@@ -85,20 +85,28 @@
     const elecApplied = () => (typeof elecLastResult === 'undefined' || !elecLastResult) ? true : !!elecLastResult.applied;
     // id로 찾은 요소를 감싸는 가까운 블록 (없으면 그 요소 자체)
     // ---- 잠긴 과정 (다음 업데이트 미리보기 기능) ----
-    // locked: '1.6.x' — 개발자 모드(설정 › 기타 설정)를 켜야 열리고, 그 기능이 있는 Teaser 화면에서 진행한다
-    // (1.6.x → Teaser 1.6.x — 각 Teaser 화면은 1.6.1부터 그 버전까지의 기능을 담는다).
+    // locked: '1.7.x' — 개발자 모드(설정 › 기타 설정)를 켜야 열리고, 그 기능이 있는 Teaser 화면에서 진행한다
+    // (1.7.4 → teaser74 — 각 Teaser 화면은 1.7.4부터 그 버전까지의 기능을 담는다).
     // 그 화면이 아니면 해당 teaser 화면으로 옮겨 서독 튜토리얼로 시작한 뒤 그 과정을 바로 연다.
     /* global emergencyPowers, presElectionMode */
     const devOn = () => !!(window.HemiDev && window.HemiDev.isOn());
     const DEMO_BUILD = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드 (맵 메이커 대신 맵 프리셋)
-    // 미리보기 화면마다 담긴 기능 버전 (teaser6N은 1.6.1 ~ 1.6.N)
-    const PAGE_HAS = {}; // 지금은 미리보기 화면이 없다 (1.6.9까지 본 게임에 들어감)
+    // 미리보기 화면마다 담긴 기능 버전 (teaser7N은 1.7.4 ~ 1.7.N)
+    const PAGE_HAS = Object.fromEntries(['4', '5', '6', '7', '8', '9'].map(n => ['7' + n, ['4', '5', '6', '7', '8', '9'].filter(x => x <= n).map(x => '1.7.' + x)]));
     const PREVIEW_PAGES = Object.keys(PAGE_HAS);
-    const previewPageFor = l => (l && /^1\.6\.[1-9]$/.test(l.locked) ? '6' + l.locked.slice(-1) : '69'); // 그 기능이 처음 들어간 버전의 Teaser 화면
+    const previewPageFor = l => { const m = /^1\.(\d)\.(\d)$/.exec((l && l.locked) || ''); return m && PAGE_HAS[m[1] + m[2]] ? m[1] + m[2] : PREVIEW_PAGES[PREVIEW_PAGES.length - 1]; }; // 그 기능이 처음 들어간 버전의 Teaser 화면
     const curPage = () => document.documentElement.getAttribute('data-teaser');
     // 지금 화면이 미리보기 화면인지 — 과정을 주면 그 과정의 기능이 있는 화면인지
     const onPreviewPage = l => PREVIEW_PAGES.includes(curPage()) && (!l || !l.locked || (PAGE_HAS[curPage()] || []).includes(l.locked));
-    const previewName = l => `Teaser 1.6.${previewPageFor(l).slice(-1)}`;
+    const previewName = l => `Teaser 1.${previewPageFor(l).split('').join('.')}`;
+    // 미리보기 과정용 도우미 (js/preview/*.js가 있는 Teaser 화면에서만 값이 있다)
+    const pvMod = k => (window.HemiPreview && window.HemiPreview.mods[k]) || null;
+    const pvView = (k, v) => () => { const m = pvMod(k); if (m) m.go(v); };
+    const pvLen = (k, f) => { const m = pvMod(k), v = m && m.D[f]; return v ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0; };
+    const pvFlag = k => { const m = pvMod(k); return !!m && !!m.D.on; };
+    const pvItems = () => { const m = pvMod('compact'); return m ? m.D.talks.reduce((n, t) => n + t.items.length, 0) : 0; };
+    const pvOn = () => { const m = pvMod('campaigning'); return !!m && !!m.api.on(); };
+    const pvRallies = () => { const m = pvMod('campaigning'), c = m && m.api.on(); return c ? c.rallies.length : 0; };
     const unrecLeft = () => { try { return typeof window.isDistrictUnrecovered === 'function' && Object.keys(districtGrid.house || {}).some(k => window.isDistrictUnrecovered(k)); } catch (e) { return false; } };
     const histApi = () => window.HemiHistory || null;
     const vassalApi = () => window.HemiVassals || null;
@@ -1407,7 +1415,7 @@
                     before: [call('switchDispTab', 'house')],
                     target: '#houseCanvas',
                     title: i18n('tut.view.5'),
-                    text: () => i18n('tut.view.8', { econApi: onPreviewPage() ? (" " + i18n('tut.view.7', { econApi: econApi() ? (" " + i18n('tut.view.6')) : '' })) : '' }),
+                    text: i18n('tut.view.8', { econApi: '' }),
                 },
                 {
                     target: () => (document.getElementById('mnCollapseBtn') ? '#mnCollapseBtn' : navTarget()),
@@ -1592,6 +1600,304 @@
                 },
             ],
         },
+        // ===================== 다음 업데이트 (잠긴 과정) =====================
+        {
+            id: 'civil', locked: '1.7.4',
+            title: i18n('tut.civil.1'),
+            summary: i18n('tut.civil.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('civil', 'now')],
+                    target: '#elecSubCivil',
+                    title: i18n('tut.civil.3'),
+                    text: i18n('tut.civil.4'),
+                },
+                {
+                    before: [closePanels, pvView('civil', 'now')],
+                    enter: () => { T.pvBase = pvLen('civil', 'protests'); },
+                    target: '#elecSubCivil',
+                    allow: ['#elecSubCivil'],
+                    title: i18n('tut.civil.5'),
+                    text: i18n('tut.civil.6'),
+                    task: () => pvLen('civil', 'protests') > (T.pvBase || 0),
+                    done: i18n('tut.civil.7'),
+                },
+                {
+                    before: [closePanels, pvView('civil', 'now')],
+                    target: '#elecSubCivil',
+                    title: i18n('tut.civil.8'),
+                    text: i18n('tut.civil.9'),
+                },
+                {
+                    before: [closePanels, pvView('civil', 'orgs')],
+                    target: '#elecSubCivil',
+                    title: i18n('tut.civil.10'),
+                    text: i18n('tut.civil.11'),
+                },
+                {
+                    before: [closePanels, pvView('civil', 'law')],
+                    target: '#elecSubCivil',
+                    title: i18n('tut.civil.12'),
+                    text: i18n('tut.civil.13'),
+                },
+            ],
+        },
+        {
+            id: 'localgov', locked: '1.7.5',
+            title: i18n('tut.localgov.1'),
+            summary: i18n('tut.localgov.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('localgov', 'list')],
+                    target: '#contentLocalgov',
+                    title: i18n('tut.localgov.3'),
+                    text: i18n('tut.localgov.4'),
+                },
+                {
+                    before: [closePanels, pvView('localgov', 'list')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#contentLocalgov',
+                    allow: ['#contentLocalgov'],
+                    title: i18n('tut.localgov.5'),
+                    text: i18n('tut.localgov.6'),
+                    task: () => pvLen('localgov', 'units') > 0,
+                    done: i18n('tut.localgov.7'),
+                },
+                {
+                    before: [closePanels, pvView('localgov', 'unit')],
+                    target: '#contentLocalgov',
+                    title: i18n('tut.localgov.8'),
+                    text: i18n('tut.localgov.9'),
+                },
+                {
+                    before: [closePanels, pvView('localgov', 'powers')],
+                    target: '#contentLocalgov',
+                    title: i18n('tut.localgov.10'),
+                    text: i18n('tut.localgov.11'),
+                },
+                {
+                    before: [closePanels, pvView('localgov', 'elect')],
+                    target: '#contentLocalgov',
+                    title: i18n('tut.localgov.12'),
+                    text: i18n('tut.localgov.13'),
+                },
+            ],
+        },
+        {
+            id: 'compact', locked: '1.7.6',
+            title: i18n('tut.compact.1'),
+            summary: i18n('tut.compact.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('compact', 'talks')],
+                    target: '#contentCompact',
+                    title: i18n('tut.compact.3'),
+                    text: i18n('tut.compact.4'),
+                },
+                {
+                    before: [closePanels, pvView('compact', 'talks')],
+                    enter: () => { T.pvBase = pvLen('compact', 'talks'); },
+                    target: '#contentCompact',
+                    allow: ['#contentCompact'],
+                    title: i18n('tut.compact.5'),
+                    text: i18n('tut.compact.6'),
+                    task: () => pvLen('compact', 'talks') > (T.pvBase || 0),
+                    done: i18n('tut.compact.7'),
+                },
+                {
+                    before: [closePanels, pvView('compact', 'talks')],
+                    enter: () => { T.pvBase = pvItems(); },
+                    target: '#contentCompact',
+                    allow: ['#contentCompact'],
+                    title: i18n('tut.compact.8'),
+                    text: i18n('tut.compact.9'),
+                    task: () => pvItems() > (T.pvBase || 0),
+                    done: i18n('tut.compact.10'),
+                },
+                {
+                    before: [closePanels, pvView('compact', 'talks')],
+                    target: '#contentCompact',
+                    title: i18n('tut.compact.11'),
+                    text: i18n('tut.compact.12'),
+                },
+                {
+                    before: [closePanels, pvView('compact', 'pacts')],
+                    target: '#contentCompact',
+                    title: i18n('tut.compact.13'),
+                    text: i18n('tut.compact.14'),
+                },
+            ],
+        },
+        {
+            id: 'campaigning', locked: '1.7.7',
+            title: i18n('tut.campaigning.1'),
+            summary: i18n('tut.campaigning.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('campaigning', 'plan')],
+                    enter: () => { T.pvBase = pvLen('campaigning', 'cps'); },
+                    target: '#elecSubCampaigning',
+                    allow: ['#elecSubCampaigning'],
+                    title: i18n('tut.campaigning.3'),
+                    text: i18n('tut.campaigning.4'),
+                    task: () => pvLen('campaigning', 'cps') > 0,
+                    done: i18n('tut.campaigning.5'),
+                },
+                {
+                    before: [closePanels, pvView('campaigning', 'plan')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#elecSubCampaigning',
+                    allow: ['#elecSubCampaigning'],
+                    title: i18n('tut.campaigning.6'),
+                    text: i18n('tut.campaigning.7'),
+                    task: () => pvOn(),
+                    done: i18n('tut.campaigning.8'),
+                },
+                {
+                    before: [closePanels, pvView('campaigning', 'plan')],
+                    enter: () => { T.pvBase = pvRallies(); },
+                    target: '#elecSubCampaigning',
+                    allow: ['#elecSubCampaigning'],
+                    title: i18n('tut.campaigning.9'),
+                    text: i18n('tut.campaigning.10'),
+                    task: () => pvRallies() > (T.pvBase || 0) || !pvOn(),
+                    done: i18n('tut.campaigning.11'),
+                },
+                {
+                    before: [closePanels, pvView('campaigning', 'faces')],
+                    target: '#elecSubCampaigning',
+                    title: i18n('tut.campaigning.12'),
+                    text: i18n('tut.campaigning.13'),
+                },
+                {
+                    before: [closePanels, pvView('campaigning', 'pledges')],
+                    target: '#elecSubCampaigning',
+                    title: i18n('tut.campaigning.14'),
+                    text: i18n('tut.campaigning.15'),
+                },
+                {
+                    before: [closePanels, pvView('campaigning', 'money')],
+                    target: '#elecSubCampaigning',
+                    title: i18n('tut.campaigning.16'),
+                    text: i18n('tut.campaigning.17'),
+                },
+            ],
+        },
+        {
+            id: 'politicians', locked: '1.7.8',
+            title: i18n('tut.politicians.1'),
+            summary: i18n('tut.politicians.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('politicians', 'list')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#contentPoliticians',
+                    allow: ['#contentPoliticians'],
+                    title: i18n('tut.politicians.3'),
+                    text: i18n('tut.politicians.4'),
+                    task: () => pvFlag('politicians'),
+                    done: i18n('tut.politicians.5'),
+                },
+                {
+                    before: [closePanels, pvView('politicians', 'list')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#contentPoliticians',
+                    allow: ['#contentPoliticians'],
+                    title: i18n('tut.politicians.6'),
+                    text: i18n('tut.politicians.7'),
+                    task: () => !!(pvMod('politicians') && pvMod('politicians').ui.id),
+                    done: i18n('tut.politicians.8'),
+                },
+                {
+                    before: [closePanels, pvView('politicians', 'person')],
+                    target: '#contentPoliticians',
+                    title: i18n('tut.politicians.9'),
+                    text: i18n('tut.politicians.10'),
+                },
+                {
+                    before: [closePanels, pvView('politicians', 'vacancy')],
+                    target: '#contentPoliticians',
+                    title: i18n('tut.politicians.11'),
+                    text: i18n('tut.politicians.12'),
+                },
+            ],
+        },
+        {
+            id: 'judiciary', locked: '1.7.8',
+            title: i18n('tut.judiciary.1'),
+            summary: i18n('tut.judiciary.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('court', 'bench')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#contentSupreme',
+                    allow: ['#contentSupreme'],
+                    title: i18n('tut.judiciary.3'),
+                    text: i18n('tut.judiciary.4'),
+                    task: () => pvLen('court', 'judges') > 0,
+                    done: i18n('tut.judiciary.5'),
+                },
+                {
+                    before: [closePanels, pvView('court', 'setup')],
+                    target: '#contentSupreme',
+                    title: i18n('tut.judiciary.6'),
+                    text: i18n('tut.judiciary.7'),
+                },
+                {
+                    before: [closePanels, pvView('review', 'cases')],
+                    target: '#contentReview',
+                    title: i18n('tut.judiciary.8'),
+                    text: i18n('tut.judiciary.9'),
+                },
+                {
+                    before: [closePanels, pvView('impeach', 'cases')],
+                    target: '#contentImpeach',
+                    title: i18n('tut.judiciary.10'),
+                    text: i18n('tut.judiciary.11'),
+                },
+            ],
+        },
+        {
+            id: 'annals', locked: '1.7.9',
+            title: i18n('tut.annals.1'),
+            summary: i18n('tut.annals.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('annals', 'timeline')],
+                    enter: () => { T.pvBase = 0; },
+                    target: '#contentAnnals',
+                    allow: ['#contentAnnals'],
+                    title: i18n('tut.annals.3'),
+                    text: i18n('tut.annals.4'),
+                    task: () => pvFlag('annals'),
+                    done: i18n('tut.annals.5'),
+                },
+                {
+                    before: [closePanels, pvView('annals', 'timeline')],
+                    target: '#contentAnnals',
+                    title: i18n('tut.annals.6'),
+                    text: i18n('tut.annals.7'),
+                },
+                {
+                    before: [closePanels, pvView('annals', 'regimes')],
+                    target: '#contentAnnals',
+                    title: i18n('tut.annals.8'),
+                    text: i18n('tut.annals.9'),
+                },
+                {
+                    before: [closePanels, pvView('annals', 'when')],
+                    target: '#contentAnnals',
+                    title: i18n('tut.annals.10'),
+                    text: i18n('tut.annals.11'),
+                },
+                {
+                    before: [closePanels, pvView('annals', 'report')],
+                    target: '#contentAnnals',
+                    title: i18n('tut.annals.12'),
+                    text: i18n('tut.annals.13'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
@@ -1603,6 +1909,7 @@
         { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'unrecovered', 'vassals', 'people', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['civil', 'localgov', 'compact', 'campaigning', 'politicians', 'judiciary', 'annals'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {
@@ -2027,7 +2334,7 @@
                 return `<div class="tut-folder${open ? ' open' : ''}">
                     <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}">
                         ${newBadge({ since: list.some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? NEW_FROM : '' })}${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span></span>
-                        <span class="tut-folder-count">${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
+                        <span class="tut-folder-count">${list.some(isAvail) ? `${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}` : '🔒'}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
                     </button>${open ? `<div class="tut-lesson-list tut-list-detail">${list.map(card).join('')}</div>` : ''}</div>`; }).join('')}</div>`}`;
         menuEl.querySelectorAll('.tut-lesson-btn').forEach(btn => {
             const l = LESSONS[+btn.dataset.lesson];
@@ -2136,11 +2443,12 @@
         // goto(과정, 단계) — 튜토리얼이 켜져 있을 때 특정 단계로 바로 이동 (0부터)
         goto: (li, si = 0) => { if (!active || !LESSONS[li]) return; lessonIdx = li; showStep(Math.max(0, Math.min(si, LESSONS[li].steps.length - 1))); },
         // 메인 화면(index.html) 튜토리얼 창용 목록 — 번호 · 제목 · 요약 · 마침 여부 · 열 수 있는지
-        catalog: () => { const done = doneIds(); return LESSONS.map((l, i) => ({ id: l.id, group: l.group, folder: l.folder, isNew: isNewLesson(l) && !done.has(l.id), no: noOf(i), title: typeof l.title === 'function' ? l.title() : l.title, summary: typeof l.summary === 'function' ? l.summary() : (l.summary || ''), locked: !!l.locked, avail: isAvail(i), done: done.has(l.id) })); },
+        catalog: () => { const done = doneIds(); return LESSONS.map((l, i) => ({ id: l.id, group: l.group, folder: l.folder, isNew: isNewLesson(l) && !done.has(l.id), no: noOf(i), title: typeof l.title === 'function' ? l.title() : l.title, summary: typeof l.summary === 'function' ? l.summary() : (l.summary || ''), locked: l.locked || '', avail: isAvail(i), done: done.has(l.id) })); },
         folders: () => FOLDERS.map(f => ({ id: f.id, title: f.title })), folderIcon: FOLDER_ICON, newMark: NEW_MARK,
         nextId: () => { const i = nextTodo(); return i < 0 ? null : LESSONS[i].id; }, recommended: n => recommended().slice(0, n).map(i => LESSONS[i].id),
         lessonGroups: () => LESSONS.map(l => ({ id: l.id, group: l.group, title: l.title, steps: l.steps.length, targets: l.steps.map(st => !!st.target) })),
         isActive: () => active,
+        pageOf: id => { const l = LESSONS.find(x => x.id === id); return l && l.locked && devOn() ? `teaser${previewPageFor(l)}.html` : 'main.html'; }, // 그 과정을 여는 화면
         lessons: LESSONS.map(l => ({ title: l.title, steps: l.steps.length })),
         state: () => ({ mode, lesson: lessonIdx, step: stepIdx, taskDone }),
     };

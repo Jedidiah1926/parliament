@@ -204,6 +204,7 @@
         M.set = function (path, val, elm) {
             const [root, ...ks] = path.split('/'), last = ks.pop();
             if (root === 'd' && blocked(path)) return;
+            if (root === 'd' && def.need) def.need(path); // 아직 세이브에 없는 자리는 고칠 때 만든다
             const o = pathOf(root === 'd' ? M.D : M.ui, ks); if (!o) return;
             const old = o[last]; o[last] = val;
             if (def.changed) def.changed(path, val, old, elm);
