@@ -5195,12 +5195,17 @@
         const pendingCanvasRedraws = new Set();
         const canvasResizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
             entries.forEach(e => pendingCanvasRedraws.add(e.target));
-            requestAnimationFrame(() => {
-                const targets = Array.from(pendingCanvasRedraws);
-                pendingCanvasRedraws.clear();
-                targets.forEach(cvs => { if(isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
-            });
+            requestAnimationFrame(flushCanvasRedraws);
         });
+        // 사이드바를 접고 펴는 동안에는 캔버스가 이미지처럼 함께 늘어나기만 하고, 끝나면 한 번 다시 그린다 (js/sidenav.js applyCollapsed)
+        window.addEventListener('hemi-side-nav-settled', () => { sideNavSettled = true; flushCanvasRedraws(); sideNavSettled = false; });
+        let sideNavSettled = false;
+        function flushCanvasRedraws() {
+            if(!sideNavSettled && document.body.classList.contains('side-nav-moving')) return;
+            const targets = Array.from(pendingCanvasRedraws);
+            pendingCanvasRedraws.clear();
+            targets.forEach(cvs => { if(isCanvasDistorted(cvs)) redrawCanvasForCurrentSize(cvs); });
+        }
         window.addEventListener('load', () => {
             if(!canvasResizeObserver) return;
             ['house', 'senate', 'third'].forEach(ch => {
@@ -5215,13 +5220,14 @@
         });
 
         // 다른 탭(설정 화면)에서 테마를 바꾸면, 캔버스에 직접 그린 색(좌석 수 글씨·빈 지역구 칸 등)도 새 테마로 다시 그린다
-        window.addEventListener('thememodechange', () => {
+        // 폰트를 바꿨을 때(js/fonts.js)도 마찬가지 — 캔버스 글자는 저절로 바뀌지 않는다
+        ['thememodechange', 'hemi-font-changed'].forEach(type => window.addEventListener(type, () => {
             canvasTokenCache = null;
             simulate();
             document.querySelectorAll('canvas').forEach(cvs => { if(cvs.offsetParent) redrawCanvasForCurrentSize(cvs); });
             if(document.getElementById('regionMapWrap')?.offsetParent) renderRegionMap(); // 권역 지도 바탕색(라이트/다크)
             if(districtSvgMap) { districtUpdateModeUI(); districtRenderMap(); } // 지역구 테두리 색(라이트/다크 고정색)
-        });
+        }));
         let suppressAutosaveOnUnload = false;
 
         // ── 새로 시작할 때 쓰는 깨끗한 기본 상태 ──
@@ -6621,40 +6627,33 @@
             `;
         }
 
-        // ===== 설정 창 (탭 바 오른쪽 "설정" 버튼) — 게임 화면을 떠나지 않고 settings.html을 창(iframe)으로 띄운다 =====
-        // 테마 · 테마 색은 js/thememode.js · js/theme.js가 storage 이벤트로 바로 따라오고,
-        // 디버그 모드 같은 나머지는 창을 닫을 때 다시 반영한다
-        function openSettingsPanel() {
-            let ov = document.getElementById('settingsPanelLayer');
-            if(!ov) {
-                ov = document.createElement('div');
-                ov.id = 'settingsPanelLayer';
-                ov.className = 'settings-frame-overlay';
-                ov.innerHTML = `<div class="settings-frame-box" role="dialog" aria-label="${escapeHtmlText(i18n('sim.tabBar.10'))}">
-                    <button type="button" class="settings-frame-close" title="${escapeHtmlText(i18n('sim.panels.1'))}" aria-label="${escapeHtmlText(i18n('sim.main.2'))}" onclick="closeSettingsPanel()">×</button>
-                    <iframe class="settings-frame" title="${escapeHtmlText(i18n('sim.tabBar.10'))}" allow="fullscreen"></iframe>
-                </div>`;
-                ov.addEventListener('mousedown', e => { if(e.target === ov) closeSettingsPanel(); });
-                document.body.appendChild(ov);
-            }
-            if(typeof closeSavePanel === 'function') closeSavePanel();
-            if(typeof closeDatePanel === 'function') closeDatePanel();
-            hideSaveTabAllPopups();
-            ov.querySelector('iframe').src = 'settings.html?embed=1#theme';
-            ov.style.display = '';
-            document.getElementById('saveTabSettingsBtn')?.classList.add('active');
-        }
-        function closeSettingsPanel() {
-            const ov = document.getElementById('settingsPanelLayer');
-            if(!ov || ov.style.display === 'none') return;
-            ov.style.display = 'none';
-            ov.querySelector('iframe').src = 'about:blank';
-            document.getElementById('saveTabSettingsBtn')?.classList.remove('active');
-            if(window.HemiDev && HemiDev.hiddenGov) HemiDev.hiddenGov.render();
-            try { refreshUI(); } catch(e) { /* 화면 준비 전 */ }
-        }
-        document.addEventListener('keydown', e => {
-            if(e.key === 'Escape' && document.getElementById('settingsPanelLayer')?.style.display === '') closeSettingsPanel();
+        // ===== 설정 창 (탭 바 오른쪽 "설정" 버튼) — 창 자체는 js/settings-window.js, 여기는 게임 화면에서 할 일만 =====
+        // 디버그 모드처럼 바로 따라오지 않는 것은 창을 닫을 때 다시 반영한다
+        window.HemiSettingsHooks = {
+            open() {
+                if(typeof closeSavePanel === 'function') closeSavePanel();
+                if(typeof closeDatePanel === 'function') closeDatePanel();
+                hideSaveTabAllPopups();
+                document.getElementById('saveTabSettingsBtn')?.classList.add('active');
+            },
+            close() {
+                document.getElementById('saveTabSettingsBtn')?.classList.remove('active');
+                if(window.HemiDev && HemiDev.hiddenGov) HemiDev.hiddenGov.render();
+                try { refreshUI(); } catch(e) { /* 화면 준비 전 */ }
+            },
+            // 언어를 바꾸면 저장한 뒤 같은 세이브로 다시 연다
+            language(code) {
+                confirmSaveBeforeLeaving(i18n('settings.lang.confirm'), () => {
+                    setLang(code);
+                    try { if(activeSlotId && !noOpenTab) sessionStorage.setItem('hemiBootLoadSlotId', activeSlotId); } catch(e) { /* 저장 불가 */ }
+                    suppressAutosaveOnUnload = true; location.reload();
+                });
+            },
+        };
+        // 자동 저장 켜기 · 간격은 설정 창(다른 문서)에서도 바꾼다
+        window.addEventListener('storage', e => {
+            if(e.key === AUTOSAVE_ENABLED_KEY && (e.newValue !== 'false') !== autosaveEnabled) setAutosaveEnabled(e.newValue !== 'false');
+            if(e.key === AUTOSAVE_INTERVAL_KEY && Number(e.newValue) !== autosaveIntervalSec) setAutosaveInterval(e.newValue);
         });
 
         // ===== 저장 창 (탭 바 오른쪽 "저장" 버튼) — 구 국가 > 저장을 떠 있는 창으로 =====

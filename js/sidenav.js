@@ -126,7 +126,7 @@
         nav.className = 'side-nav';
         nav.id = 'sideNav';
         nav.setAttribute('aria-label', i18n('sim.sidenav.10'));
-        // 바깥 nav는 자리(끝 폭으로 한 번에)만 잡고, 보이는 판(.mn-panel)만 폭을 움직인다 — 접기 · 펴기 동안 본문을 매 프레임 다시 배치하지 않게
+        // 바깥 nav가 자리(폭)를 잡고 보이는 판(.mn-panel)이 그 안을 채운다 — 접기 · 펴기는 nav의 폭을 움직인다 (applyCollapsed)
         nav.innerHTML = `<div class="mn-panel">
             <div class="mn-head">
                 <div class="mn-brand">
@@ -298,37 +298,29 @@
         if (nationSrc) observer.observe(nationSrc, { childList: true, characterData: true, subtree: true });
 
         const collapseBtn = nav.querySelector('#mnCollapseBtn');
-        const panel = nav.querySelector('.mn-panel');
-        let navAnims = [];
-        // 접기 · 펴기 — 본문은 끝 자리로 한 번만 배치하고(캔버스도 한 번만 다시 그림), 판의 폭과 본문의 위치만 같은 곡선으로 움직인다.
-        // 접기: 글자가 먼저 사라지고(CSS) 폭이 줄어든다. 펴기: 폭이 먼저 늘고 글자가 나타난다(CSS)
+        let navAnim = null;
+        // 접기 · 펴기 — 사이드바의 폭을 실제로 움직여, 오른쪽 시각 화면이 같은 곡선으로 매끄럽게 넓어지고 좁아진다 (조작 패널은 폭이 고정이라 옆으로만 움직임).
+        // 접기: 글자가 먼저 사라지고(CSS) 폭이 줄어든다. 펴기: 폭이 먼저 늘고 글자가 나타난다(CSS).
+        // 움직이는 동안(body.side-nav-moving) 캔버스는 이미지처럼 늘어나고, 다시 그리기는 끝난 뒤 한 번 (js/main.js canvasResizeObserver · js/economycharts.js)
         function applyCollapsed(on, animate) {
             const was = document.body.classList.contains('side-nav-collapsed');
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            animate = animate && was !== on && !reduce && nav.offsetParent !== null && typeof panel.animate === 'function';
-            navAnims.forEach(a => a.cancel()); navAnims = [];
-            let fromW = 0, movers = [], fromX = [];
-            if (animate) {
-                const nr = nav.getBoundingClientRect();
-                fromW = panel.getBoundingClientRect().width;
-                movers = Array.from(document.body.children).filter(el => el !== nav && el.offsetParent !== null && !/^(fixed|absolute|sticky)$/.test(getComputedStyle(el).position) && el.getBoundingClientRect().left >= nr.right - 1);
-                fromX = movers.map(el => el.getBoundingClientRect().left);
-            }
-            // 움직이는 동안만: 펼칠 때 항목의 강조 상자 · 선도 글자와 함께(폭이 다 늘어난 뒤) 나타나게 (평소 마우스 반응은 늦추지 않음).
-            // 상태를 바꾸기 전에 붙여야 그 지연이 이번 전환에 쓰인다
-            if (animate) document.body.classList.add('side-nav-moving');
+            animate = animate && was !== on && !reduce && nav.offsetParent !== null && typeof nav.animate === 'function';
+            const fromW = nav.getBoundingClientRect().width; // 움직이는 중에 다시 누르면 지금 폭에서 이어 간다
+            if (navAnim) { navAnim.cancel(); navAnim = null; }
+            // 펼칠 때 항목의 강조 상자 · 선도 글자와 함께(폭이 다 늘어난 뒤) 나타나게 — 상태를 바꾸기 전에 붙여야 그 지연이 이번 전환에 쓰인다
+            document.body.classList.toggle('side-nav-moving', animate);
             document.body.classList.toggle('side-nav-collapsed', on);
             safeSet(COLLAPSE_KEY, on ? '1' : '0');
             if (!animate) return;
-            const toW = nav.getBoundingClientRect().width; // 끝 폭 — 여기서 한 번 배치
-            const timing = { duration: on ? 210 : 230, delay: on ? 60 : 0, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' };
-            navAnims.push(panel.animate([{ width: fromW + 'px' }, { width: toW + 'px' }], timing));
-            movers.forEach((el, i) => {
-                const dx = fromX[i] - el.getBoundingClientRect().left;
-                if (Math.abs(dx) > 0.5) navAnims.push(el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }], timing));
-            });
-            const mine = navAnims[0];
-            mine.finished.then(() => setTimeout(() => { if (navAnims[0] === mine) document.body.classList.remove('side-nav-moving'); }, 140)).catch(() => {});
+            const toW = nav.getBoundingClientRect().width;
+            const mine = navAnim = nav.animate([{ flexBasis: fromW + 'px' }, { flexBasis: toW + 'px' }],
+                { duration: 260, delay: on ? 40 : 0, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'backwards' });
+            mine.finished.then(() => {
+                if (navAnim !== mine) return;
+                window.dispatchEvent(new Event('hemi-side-nav-settled'));
+                setTimeout(() => { if (navAnim === mine) { navAnim = null; document.body.classList.remove('side-nav-moving'); } }, 140);
+            }).catch(() => {});
         }
         collapseBtn.addEventListener('click', () => applyCollapsed(!document.body.classList.contains('side-nav-collapsed'), true));
         applyCollapsed(safeGet(COLLAPSE_KEY) === '1', false);

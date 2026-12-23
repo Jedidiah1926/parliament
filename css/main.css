@@ -86,10 +86,6 @@
         @keyframes fraudShake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(4px, 3px); } }
         @media (prefers-reduced-motion: reduce) { #fraudVeil .fraud-veil-pulse, body.fraud-shake, #fraudVeil.final .fraud-veil-text { animation: none; } #fraudVeil.final .fraud-veil-text { opacity: 1; } }
         /* 설정 창 (탭 바 "설정" 버튼 — settings.html을 iframe으로) */
-        .settings-frame-overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
-        .settings-frame-box { position: relative; width: min(1100px, 100%); height: min(820px, 100%); background: #000; border: 1px solid var(--tno-border); box-shadow: 0 0 24px rgba(0,0,0,.6); }
-        .settings-frame { width: 100%; height: 100%; border: 0; display: block; }
-        .settings-frame-close { position: absolute; top: -14px; right: -14px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--tno-border); background: #000; color: var(--tno-neon); font-size: 1.2rem; line-height: 1; cursor: pointer; font-family: inherit; }
 
         /* 저장 창 — 탭 바 아래 오른쪽에 떠 있는 창 */
         .save-panel-overlay { position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,0.45); }

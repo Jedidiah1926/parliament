@@ -164,7 +164,7 @@ function createWindow(url) {
     // ===== 단축키: 메뉴를 없애면서 사라진 기본 단축키를 되살린다 =====
     //   Ctrl/⌘ + (=)  확대 · Ctrl/⌘ −  축소 · Ctrl/⌘ 0  원래 크기 · Ctrl/⌘ R  새로고침
     //   F11  전체 화면 ↔ 창 모드 (테두리 없는 전체 화면에서는 창 모드로)
-    const ZOOM_MIN = -3, ZOOM_MAX = 4, ZOOM_STEP = 0.5;
+    const ZOOM_STEP = 0.5;
     const setZoom = z => {
         const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(z * 2) / 2));
         win.webContents.setZoomLevel(zoom);
@@ -317,6 +317,15 @@ function setResolution(width, height) {
     saveWindowState(saved);
     return resolutionInfo();
 }
+// 화면 배율 (Ctrl + 와 같은 값) — 설정 › 창 · 해상도에서 단계로 고른다
+const ZOOM_MIN = -3, ZOOM_MAX = 4;
+ipcMain.handle('zoom:get', event => event.sender.getZoomLevel());
+ipcMain.handle('zoom:set', (event, level) => {
+    const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round((Number(level) || 0) * 2) / 2));
+    event.sender.setZoomLevel(zoom);
+    saved.zoom = zoom;
+    return zoom;
+});
 ipcMain.handle('resolution:get', () => resolutionInfo());
 ipcMain.handle('resolution:set', (event, w, h) => setResolution(w, h));
 // ===== 세이브 폴더 (electron/saves.js) — 페이지의 세이브 목록을 폴더의 .hemi 파일과 맞춘다 =====
@@ -366,7 +375,21 @@ ipcMain.handle('saves:reset-dir', () => switchSaveDir(saves.defaultDir()));
 // 모드(창작마당) — 언어 팩 · 테마는 페이지가 뜰 때 바로 적용해야 해서 목록을 동기로 돌려준다 (프리셋은 목록만)
 ipcMain.on('mods:list', event => {
     try { event.returnValue = mods.listMods(); }
-    catch (e) { console.error('mods scan failed:', e); event.returnValue = { languages: [], themes: [], presets: [], scripts: [] }; }
+    catch (e) { console.error('mods scan failed:', e); event.returnValue = { languages: [], themes: [], presets: [], scripts: [], fonts: [] }; }
+});
+// 설정 › 폰트 — 폰트 파일을 모드 폴더에 넣고 · 지운다 (electron/fonts.js)
+ipcMain.handle('fonts:list', () => mods.listFonts());
+ipcMain.handle('fonts:import', async (event, title) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const r = await dialog.showOpenDialog(win, { title: String(title || '').slice(0, 120) || undefined, properties: ['openFile', 'multiSelections'], filters: [{ name: 'Fonts', extensions: ['ttf', 'otf', 'woff', 'woff2'] }] });
+    if (r.canceled || !r.filePaths.length) return { canceled: true };
+    try { return mods.importFonts(r.filePaths); }
+    catch (e) { console.error('font import failed:', e); return { ids: [], skipped: r.filePaths.length, fonts: mods.listFonts(), failed: true }; }
+});
+ipcMain.handle('fonts:remove', async (event, id) => {
+    const dir = mods.fontFolder(id);
+    if (dir) { try { await shell.trashItem(dir); } catch (e) { console.warn('font remove failed:', e && e.message); return { failed: true, fonts: mods.listFonts() }; } }
+    return { fonts: mods.listFonts() };
 });
 ipcMain.handle('mods:preset', (event, key) => mods.loadPreset(key));
 ipcMain.handle('mods:open-folder', () => shell.openPath(mods.modsDir()));

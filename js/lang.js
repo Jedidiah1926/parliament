@@ -37,7 +37,9 @@
         const style = document.createElement('style');
         style.id = 'hemiNeonFont';
         style.textContent = `@font-face { font-family: 'NeoDunggeunmo'; font-weight: normal; font-style: normal; font-display: block; src: url('${NEON_FONTS[key]}') format('woff2'); }`;
-        (document.head || document.documentElement).appendChild(style);
+        // 직접 고른 폰트(js/fonts.js)가 있으면 그것이 우선이도록 그 앞에
+        const user = document.getElementById('hemiUserFont');
+        if (user) user.before(style); else (document.head || document.documentElement).appendChild(style);
         document.documentElement.setAttribute('data-neon-font', key);
     }
 

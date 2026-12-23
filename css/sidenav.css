@@ -12,7 +12,7 @@
 .side-nav, .mn-section-title { display: none; }
 
 /* ---- 레이아웃 (공통) ---- */
-/* nav는 자리만 (끝 폭으로 한 번에 바뀜), 보이는 판 .mn-panel이 그 위에 — 접기 · 펴기 때 판의 폭만 움직인다 (js/sidenav.js applyCollapsed) */
+/* nav의 폭이 움직이면 보이는 판 .mn-panel과 오른쪽 시각 화면이 함께 따라간다 (js/sidenav.js applyCollapsed) */
 html body.has-side-nav .side-nav {
     display: block;
     position: relative;
@@ -31,9 +31,9 @@ html body.has-side-nav.side-nav-collapsed .side-nav { flex-basis: 58px; }
 .mn-brand-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mn-collapse { flex: 0 0 auto; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; cursor: pointer; }
 /* 기능 검색 (js/sidenav.js setupSearch) */
-.mn-search { position: relative; flex: 0 0 auto; margin: 6px 12px 8px; } /* 돋보기가 아이콘 열(27px)에 오게 */
-.mn-search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); opacity: .6; pointer-events: none; }
-.mn-search input { width: 100%; box-sizing: border-box; padding: 6px 8px 6px 28px; font: inherit; font-size: .82rem; background: #000; color: var(--tno-neon); border: 1px solid var(--tno-border); outline: none; }
+.mn-search { position: relative; flex: 0 0 auto; margin: 6px 6px 8px; } /* 좌우 여백은 묶음 상자와 같게 — 접혀도 같은 폭 */
+.mn-search-icon { position: absolute; left: 14px; /* 돋보기 가운데가 아이콘 열에 오게 */ top: 50%; transform: translateY(-50%); opacity: .6; pointer-events: none; }
+.mn-search input { width: 100%; box-sizing: border-box; padding: 6px 8px 6px 36px; font: inherit; font-size: .82rem; background: #000; color: var(--tno-neon); border: 1px solid var(--tno-border); outline: none; }
 .mn-search input:focus { border-color: var(--tno-neon); box-shadow: 0 0 6px color-mix(in srgb, var(--tno-neon) 40%, transparent); }
 .mn-search input::-webkit-search-cancel-button { cursor: pointer; }
 .mn-search-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 50; display: flex; flex-direction: column; background: #05070a; border: 1px solid var(--tno-neon); max-height: 60vh; overflow-y: auto; }
@@ -116,7 +116,9 @@ body.side-nav-collapsed .mn-item.active .mn-dot { opacity: 1; transform: scale(1
 body.side-nav-collapsed .mn-item.mn-locked { opacity: 1; }
 /* 검색 — 접히면 돋보기만 (누르면 펼치고 검색) */
 body.side-nav-collapsed .mn-search input { color: transparent; cursor: pointer; padding-left: 0 !important; padding-right: 0 !important; }
-body.side-nav-collapsed .mn-search input::placeholder { color: transparent; }
+body.side-nav-collapsed .mn-search input::placeholder { color: transparent !important; transition: none; } /* 테마의 자리 글자 색보다 우선 */
+/* 접히면 묶음 목록의 스크롤 막대를 숨긴다 — 막대가 자리를 차지하면 상자만 왼쪽으로 줄어 아이콘이 가운데서 벗어난다 (휠로는 그대로 넘어감) */
+body.side-nav-collapsed .mn-groups { --sb-size: 0px; }
 body.side-nav-collapsed .mn-search-results { display: none; }
 .mn-search input::placeholder { transition: color .12s ease .16s; }
 /* 접기 · 펴기 동안 본문이 옆으로 미끄러질 때 오른쪽 끝이 화면 밖으로 나가도 가로 스크롤이 생기지 않게 (body는 이미 overflow: hidden) */
