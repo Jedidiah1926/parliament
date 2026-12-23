@@ -98,6 +98,28 @@
 .tut-lesson-sum { color: #777; font-size: .78rem; }
 .tut-lesson-mark { flex: 0 0 auto; color: #666; }
 .tut-lesson-btn.done .tut-lesson-mark { color: var(--vote-yea); }
+/* 심화 폴더 · NEW! 표시 (시작 화면의 튜토리얼 탭과 게임 안 목차가 함께 쓴다) */
+.tut-folders { display: flex; flex-direction: column; gap: 6px; }
+.tut-folder-head {
+    position: relative; display: flex; align-items: center; gap: 10px; width: 100%; flex: 0 0 auto;
+    text-align: left; cursor: pointer; font-family: inherit;
+    background: transparent; border: 1px solid var(--tno-border); color: #ccc; padding: 10px 12px;
+}
+.tut-folder-head:hover, .tut-folder.open > .tut-folder-head { border-color: var(--tno-neon); }
+.tut-folder-icon { flex: 0 0 auto; color: var(--tno-gold); }
+.tut-folder-head .tut-lesson-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tut-folder-count { flex: 0 0 auto; color: #888; font-size: .78rem; }
+.tut-folder-mark { flex: 0 0 auto; color: #888; transition: transform .15s; }
+.tut-folder.open .tut-folder-mark { transform: rotate(90deg); }
+.tut-folder > .tut-lesson-list, .tut-folder-body { margin: 6px 0 4px; padding-left: 12px; border-left: 2px solid var(--tno-border); }
+.tut-folder-body { display: flex; flex-direction: column; gap: 6px; }
+.save-select-col { min-width: 0; } .tut-folder { min-width: 0; }
+.tut-lesson-btn, .tut-card { position: relative; }
+.tut-new {
+    position: absolute; top: 0; right: 0; padding: 2px 7px; pointer-events: none;
+    background: #e5484d; color: #fff; font-size: 10px; font-weight: 800; line-height: 1.3; letter-spacing: .3px;
+}
+@media (prefers-reduced-motion: reduce) { .tut-folder-mark { transition: none; } }
 
 .tut-actions { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
 .tut-spacer { flex: 1; }
@@ -152,6 +174,12 @@ html[data-theme-family="modern"] .tut-lesson-title { color: var(--m-text); font-
 html[data-theme-family="modern"] .tut-lesson-sum { color: var(--m-text-3); font-size: 12px; }
 html[data-theme-family="modern"] .tut-lesson-mark { color: var(--m-text-4); }
 html[data-theme-family="modern"] .tut-lesson-btn.done .tut-lesson-mark { color: var(--m-success); }
+html[data-theme-family="modern"] .tut-folder-head { border: none; border-radius: 12px; background: var(--m-surface-2); color: var(--m-text); }
+html[data-theme-family="modern"] .tut-folder-head:hover, html[data-theme-family="modern"] .tut-folder.open > .tut-folder-head { background: var(--m-surface-3); }
+html[data-theme-family="modern"] .tut-folder-icon { color: var(--m-accent); }
+html[data-theme-family="modern"] .tut-folder-count, html[data-theme-family="modern"] .tut-folder-mark { color: var(--m-text-3); }
+html[data-theme-family="modern"] .tut-folder > .tut-lesson-list, html[data-theme-family="modern"] .tut-folder-body { border-left-color: var(--m-border); }
+html[data-theme-family="modern"] .tut-new { border-radius: 0 10px 0 8px; }
 html[data-theme-family="modern"] .tut-group-name { color: var(--m-text); font-size: 13px; font-weight: 800; letter-spacing: 0; }
 html[data-theme-family="modern"] .tut-group-sub { color: var(--m-text-3); font-size: 12px; }
 html[data-theme-family="modern"] .tut-title { color: var(--m-text); font-size: 17px; font-weight: 700; }

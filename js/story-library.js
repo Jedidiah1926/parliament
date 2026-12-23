@@ -1,4 +1,4 @@
-// SAVE SELECT reads the makers' existing IndexedDB stores; running saves stay independent.
+// The Start window (index.html) reads the makers' existing IndexedDB stores; running saves stay independent.
 (function () {
     'use strict';
     const storage = window.HemiMakerStore;

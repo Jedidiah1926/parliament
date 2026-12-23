@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/modern.css">
+    <link rel="stylesheet" href="css/tutorial.css">
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
     <script src="js/tutorial.js"></script>
@@ -101,14 +102,21 @@
         <nav class="home-menu" data-i18n-aria-label="home.menu" aria-label="메인 메뉴">
             <a href="#" class="home-menu-item home-menu-primary" onclick="openSaveSelectModal(); return false;">
                 <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
-                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새로 만들거나 이어서 하기</span></span>
+                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 시나리오</span></span>
                 <span class="home-menu-chev" aria-hidden="true">›</span>
             </a>
-            <a href="maker.html" class="home-menu-item" id="homeMakerHub">
-                <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span>
-                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.maker">만들기</span><span class="home-menu-desc" data-i18n="home.menu.makerDesc">맵 · 시나리오 · 챌린지 제작물 만들기와 관리</span></span>
-                <span class="home-menu-chev" aria-hidden="true">›</span>
-            </a>
+            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정), 옆의 작은 버튼은 부가 기능(만들기 · 언어) -->
+            <div class="home-menu-row">
+                <button type="button" class="home-menu-item" id="homeTutorialBtn" onclick="openTutorialModal()">
+                    <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
+                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.tutorial">튜토리얼</span><span class="home-menu-desc" data-i18n="home.menu.tutorialDesc">처음이라면 여기부터</span></span>
+                    <span class="home-menu-chev" aria-hidden="true">›</span>
+                </button>
+                <a href="maker.html" class="home-lang-btn home-side-btn" id="homeMakerHub" data-i18n-title="home.menu.makerDesc" title="맵 · 시나리오 · 챌린지 제작물 만들기와 관리">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+                    <span class="home-lang-code" data-i18n="home.menu.maker">만들기</span>
+                </a>
+            </div>
             <div class="home-menu-row">
                 <a href="settings.html" class="home-menu-item">
                     <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
@@ -197,14 +205,13 @@
             <div class="corner top-left"></div>
             <div class="corner bottom-right"></div>
             <div class="save-select-head">
-                <span>SAVE SELECT</span>
+                <span data-i18n="saveSelect.title">시작하기</span>
                 <button class="save-select-close" onclick="closeSaveSelectModal()">X</button>
             </div>
-            <!-- 탭: 새로 시작(프리셋 | 빈 세이브) · 이어하기(즐겨찾기 | 세이브) · 튜토리얼(기본 | 심화) -->
+            <!-- 탭: 새로 시작(프리셋 | 빈 세이브) · 이어하기(즐겨찾기 | 세이브) · 시나리오/챌린지. 튜토리얼은 아래 tutorialOverlay -->
             <div class="save-select-tabs" role="tablist">
                 <button class="save-select-tab" role="tab" data-ss-tab="new" onclick="switchSaveSelectTab('new')" data-i18n="saveSelect.tab.new">새로 시작</button>
                 <button class="save-select-tab" role="tab" data-ss-tab="continue" onclick="switchSaveSelectTab('continue')" data-i18n="saveSelect.tab.continue">이어하기</button>
-                <button class="save-select-tab" role="tab" data-ss-tab="tutorial" onclick="switchSaveSelectTab('tutorial')" data-i18n="saveSelect.tab.tutorial">튜토리얼</button>
                 <button class="save-select-tab" role="tab" data-ss-tab="stories" onclick="switchSaveSelectTab('stories')" data-i18n="saveSelect.tab.stories">시나리오 · 챌린지</button>
             </div>
             <div class="save-select-panel" data-ss-panel="stories">
@@ -213,6 +220,7 @@
                 <div class="save-select-columns"><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.campaigns">시나리오</span> <a href="maker.html?type=campaign" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div id="campaignSelectList" class="save-select-list"></div></section><section class="save-select-col"><div class="save-select-col-title"><span data-i18n="saveSelect.stories.challenges">챌린지</span> <a href="maker.html?type=challenge" data-i18n="saveSelect.stories.makerList">제작물 목록 ↗</a></div><div id="challengeSelectList" class="save-select-list"></div></section></div>
             </div>
             <div class="save-select-panel" data-ss-panel="new">
+                <button type="button" class="ss-first" id="ssFirstHint" onclick="closeSaveSelectModal(); openTutorialModal();" hidden><span data-i18n="saveSelect.firstHint">처음이신가요? 튜토리얼부터 해보세요</span> <span aria-hidden="true">›</span></button>
                 <div class="save-select-columns">
                     <section class="save-select-col">
                         <div class="save-select-col-title" data-i18n="saveSelect.presets">프리셋</div>
@@ -250,7 +258,19 @@
                     </button>
                 </div>
             </div>
-            <div class="save-select-panel" data-ss-panel="tutorial">
+        </div>
+    </div>
+
+    <!-- 튜토리얼 창 — 메인 메뉴의 튜토리얼 -->
+    <div class="save-select-overlay" id="tutorialOverlay" style="display:none;">
+        <div class="save-select-modal save-select-wide" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+            <div class="corner top-left"></div>
+            <div class="corner bottom-right"></div>
+            <div class="save-select-head">
+                <span id="tutorialModalTitle" data-i18n="home.menu.tutorial">튜토리얼</span>
+                <button class="save-select-close" onclick="closeTutorialModal()">X</button>
+            </div>
+            <div class="save-select-panel">
                 <div class="save-select-columns">
                     <section class="save-select-col">
                         <div class="save-select-col-title" data-i18n="saveSelect.tut.basic">기본 과정</div>
@@ -259,7 +279,7 @@
                     </section>
                     <section class="save-select-col">
                         <div class="save-select-col-title" data-i18n="saveSelect.tut.detail">심화 과정</div>
-                        <div class="settings-label" data-i18n="saveSelect.tut.detailNote">필요한 기능만 골라서</div>
+                        <div class="settings-label" data-i18n="saveSelect.tut.detailNote">폴더를 열어 필요한 기능만 골라서</div>
                         <div class="save-select-list" id="tutDetailList"></div>
                     </section>
                 </div>
@@ -268,7 +288,7 @@
     </div>
 
     <script>
-        // ===== 세이브 선택 (온보딩) 모달 =====
+        // ===== 시작하기 창 (새로 시작 · 이어하기 · 시나리오/챌린지) =====
         // 시작 화면(index.html)은 main.js를 로드하지 않으므로, main.js가 쓰는 것과 같은 localStorage 키를
         // 그대로 읽어서 세이브 목록을 보여준다. 실제 상태(state) 파싱/적용은 하지 않고
         // 목록 표시와 부팅 시 넘길 sessionStorage 플래그 설정만 담당 — 무거운 state 객체를
@@ -546,22 +566,24 @@
         }
 
         function openSaveSelectModal(tab) {
+            if(tab === 'tutorial') { openTutorialModal(); return; }
             document.getElementById('newSaveNameInput').value = '';
             document.getElementById('saveSearchInput').value = '';
             renderSaveSelectList();
             renderPresetSelectList();
-            renderTutorialSelectList();
             // 처음 열 때: 세이브가 있으면 이어하기, 없으면 새로 시작 (지난번에 고른 탭이 있으면 그 탭)
             let last = null;
             try { last = localStorage.getItem('hemiSaveSelectTab'); } catch(e) {}
             const hasSaves = loadSaveSlotsForMenu().concat(loadTeaserSlotsForMenu()).length > 0;
+            // 세이브도 없고 튜토리얼도 해 본 적 없으면 튜토리얼을 권한다
+            document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || HemiTutorial.catalog().some(l => l.done);
             switchSaveSelectTab(tab || (last === 'continue' && !hasSaves ? 'new' : last) || (hasSaves ? 'continue' : 'new'), true);
             document.getElementById('saveSelectOverlay').style.display = 'flex';
         }
 
         function switchSaveSelectTab(tab, silent) {
             if(tab==='stories' && window.HemiStoryLibrary) HemiStoryLibrary.render();
-            if(!['new', 'continue', 'tutorial', 'stories'].includes(tab)) tab = 'new';
+            if(!['new', 'continue', 'stories'].includes(tab)) tab = 'new';
             document.querySelectorAll('#saveSelectOverlay [data-ss-tab]').forEach(b => {
                 const on = b.dataset.ssTab === tab;
                 b.classList.toggle('active', on);
@@ -571,11 +593,23 @@
             if(!silent) { try { localStorage.setItem('hemiSaveSelectTab', tab); } catch(e) {} }
         }
 
-        // 튜토리얼 탭 — 서독 튜토리얼 프리셋으로 새 세이브를 만들고 고른 과정을 바로 연다 (과정 목록은 js/tutorial.js)
+        // 튜토리얼 창
+        function openTutorialModal() {
+            renderTutorialSelectList();
+            document.getElementById('tutorialOverlay').style.display = 'flex';
+        }
+        function closeTutorialModal() {
+            document.getElementById('tutorialOverlay').style.display = 'none';
+            document.getElementById('homeTutorialBtn').focus({ preventScroll: true });
+        }
+
+        // 과정 목록 — 서독 튜토리얼 프리셋으로 새 세이브를 만들고 고른 과정을 바로 연다 (과정 목록은 js/tutorial.js)
         function renderTutorialSelectList() {
             const lessons = window.HemiTutorial && HemiTutorial.catalog ? HemiTutorial.catalog() : [];
+            const newBadge = `<span class="tut-new">${escapeSaveName(i18n('tut.ui.35'))}</span>`;
             const item = l => `
                 <button class="save-select-item preset-card tut-card${l.done ? ' tut-card-done' : ''}" ${l.avail ? `onclick="startTutorialLesson('${l.id}')"` : 'disabled'}>
+                    ${l.isNew ? newBadge : ''}
                     <span class="preset-card-top">
                         <span class="tut-card-no">${l.avail ? '#' + l.no : '🔒'}</span>
                         <span class="save-select-item-name">${escapeSaveName(l.title)}</span>
@@ -590,7 +624,26 @@
                 box.innerHTML = list.length ? list.map(item).join('') : `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`;
             };
             fill('tutBasicList', 'basic');
-            fill('tutDetailList', 'detail');
+            // 심화는 폴더로 — 누르면 펼치고, 한 번에 하나만 펼친다
+            const box = document.getElementById('tutDetailList'), folders = window.HemiTutorial && HemiTutorial.folders ? HemiTutorial.folders() : [];
+            if(!box) return;
+            if(!folders.length) { fill('tutDetailList', 'detail'); return; }
+            box.innerHTML = folders.map(f => {
+                const list = lessons.filter(l => l.folder === f.id), open = tutOpenFolder === f.id;
+                return `<div class="tut-folder${open ? ' open' : ''}">
+                    <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}" onclick="toggleTutorialFolder('${f.id}')">
+                        ${list.some(l => l.isNew) ? newBadge : ''}${HemiTutorial.folderIcon}
+                        <span class="tut-lesson-main"><span class="tut-lesson-title">${escapeSaveName(f.title)}</span><span class="tut-lesson-sum">${escapeSaveName(list.map(l => l.title).join(' · '))}</span></span>
+                        <span class="tut-folder-count">${list.filter(l => l.done).length}/${list.length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
+                    </button>${open ? `<div class="tut-folder-body">${list.map(item).join('')}</div>` : ''}</div>`;
+            }).join('');
+        }
+        let tutOpenFolder = null;
+        function toggleTutorialFolder(id) {
+            tutOpenFolder = tutOpenFolder === id ? null : id;
+            renderTutorialSelectList();
+            const head = document.querySelector(`#tutDetailList [data-folder="${id}"]`);
+            if(head) { head.focus({ preventScroll: true }); head.parentElement.scrollIntoView({ block: 'nearest' }); }
         }
 
         async function startTutorialLesson(lessonId) {
@@ -687,8 +740,12 @@
         document.getElementById('saveSelectOverlay').addEventListener('click', (e) => {
             if(e.target.id === 'saveSelectOverlay') closeSaveSelectModal();
         });
+        document.getElementById('tutorialOverlay').addEventListener('click', (e) => {
+            if(e.target.id === 'tutorialOverlay') closeTutorialModal();
+        });
         window.addEventListener('keydown', (e) => {
             if(e.key === 'Escape' && document.getElementById('saveSelectOverlay').style.display !== 'none') closeSaveSelectModal();
+            if(e.key === 'Escape' && document.getElementById('tutorialOverlay').style.display !== 'none') closeTutorialModal();
         });
 
         // 언어가 한국어가 아니면, 세이브 창의 목록처럼 페이지를 연 뒤에 새로 그려지는 부분도 번역한다 (js/lang.js)
@@ -780,6 +837,7 @@
         renderHomeLangMenu();
         if(location.hash==='#saves')openSaveSelectModal();
         if(location.hash==='#saves-continue')openSaveSelectModal('continue');
+        if(location.hash==='#tutorial')openTutorialModal();
         if(location.hash==='#credits')HemiCredits.open();
     </script>
     <script>

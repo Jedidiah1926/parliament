@@ -2841,7 +2841,7 @@ html[data-theme-family="modern"] .save-fav-btn.on { color: var(--m-gold) !import
 html[data-theme-family="modern"] .save-del-btn { background: var(--m-surface-2) !important; border: none !important; border-radius: 10px; color: var(--m-text-4) !important; }
 html[data-theme-family="modern"] .save-del-btn:hover { color: var(--m-danger) !important; background: color-mix(in srgb, var(--m-danger) 12%, var(--m-surface-2)) !important; }
 html[data-theme-family="modern"] .save-select-close { border-radius: 8px; border-color: var(--m-border) !important; color: var(--m-text-2) !important; background: transparent !important; }
-html[data-theme-family="modern"] #saveSelectOverlay > .save-select-modal { padding: 0 !important; overflow: hidden; }
+html[data-theme-family="modern"] :is(#saveSelectOverlay, #tutorialOverlay) > .save-select-modal { padding: 0 !important; overflow: hidden; }
 html[data-theme-family="modern"] .save-rename-input { padding: 3px 8px !important; font-size: 13px; border-radius: 7px !important; }
 html[data-theme-family="modern"] .lang-select-btn .lang-remove { color: currentColor; opacity: .55; }
 
@@ -2887,6 +2887,8 @@ html[data-theme-family="modern"] .home-menu-label { font-weight: 600; font-size:
 html[data-theme-family="modern"] .home-menu-desc { color: var(--m-text-3); font-size: 12.5px; }
 html[data-theme-family="modern"] .home-menu-primary .home-menu-desc { color: color-mix(in srgb, var(--m-on-accent) 75%, transparent); }
 html[data-theme-family="modern"] .home-lang-btn { border: none; border-radius: 14px; background: var(--m-surface-2); color: var(--m-text-2); }
+html[data-theme-family="modern"] .ss-first { border: none; border-radius: 10px; background: color-mix(in srgb, var(--m-accent) 10%, var(--m-surface)); color: var(--m-text); font-size: 14px; font-weight: 600; }
+html[data-theme-family="modern"] .ss-first:hover { background: color-mix(in srgb, var(--m-accent) 16%, var(--m-surface)); }
 html[data-theme-family="modern"] .home-lang-btn:hover, html[data-theme-family="modern"] .home-lang-btn[aria-expanded="true"] { background: var(--m-surface-3); color: var(--m-text); }
 html[data-theme-family="modern"] .home-lang-menu { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 14px; box-shadow: var(--m-shadow); }
 html[data-theme-family="modern"] .home-lang-item { border: none; border-radius: 9px; color: var(--m-text); }
