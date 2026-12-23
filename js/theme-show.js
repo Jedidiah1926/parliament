@@ -7,7 +7,8 @@
 // 연출을 쓸 수 없는 브라우저 · "동작 줄이기" 설정에서는 바로 바뀐다. 부르는 곳은 js/settings-page.js (설정 창이면 바깥 화면의 것을 쓴다)
 (function () {
     'use strict';
-    const WIPE = 560, FADE = 220, BEAM = 140; // ms, ms, 빛줄기 높이(px)
+    const WIPE = 600, FADE = 220, BEAM = 140, OUT = 150; // ms, ms, 빛줄기 높이(px), 화면 밖으로 더 지나가는 거리(px)
+    const EASE = 'cubic-bezier(.45, 0, .6, .9)'; // 끝에서도 속도가 남아 화면 가장자리에 머물지 않는다
     const root = document.documentElement;
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     const CSS_TEXT = `
@@ -16,16 +17,19 @@ html[data-theme-show]::view-transition-group(root) { animation: none; }
 html[data-theme-show]::view-transition-image-pair(root) { isolation: auto; }
 html[data-theme-show]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 html[data-theme-show]::view-transition-new(root) { mix-blend-mode: normal; animation: hemiThemeFade ${FADE}ms ease-out both; }
-html[data-theme-show="down"]::view-transition-new(root) { animation: hemiThemeDown ${WIPE}ms cubic-bezier(.6, 0, .3, 1) both; }
-html[data-theme-show="up"]::view-transition-new(root) { animation: hemiThemeUp ${WIPE}ms cubic-bezier(.6, 0, .3, 1) both; }
+html[data-theme-show="down"]::view-transition-new(root) { animation: hemiThemeDown ${WIPE}ms ${EASE} both; }
+html[data-theme-show="up"]::view-transition-new(root) { animation: hemiThemeUp ${WIPE}ms ${EASE} both; }
 html[data-theme-show]::view-transition-new(hemi-theme-beam) { animation: none; }
-html[data-theme-show="down"]::view-transition-group(hemi-theme-beam) { animation: hemiThemeBeam ${WIPE}ms cubic-bezier(.6, 0, .3, 1) both; }
-html[data-theme-show="up"]::view-transition-group(hemi-theme-beam) { animation: hemiThemeBeam ${WIPE}ms cubic-bezier(.6, 0, .3, 1) both reverse; animation-timing-function: cubic-bezier(.7, 0, .4, 1); }
+html[data-theme-show="down"]::view-transition-group(hemi-theme-beam) { animation: hemiThemeBeamDown ${WIPE}ms ${EASE} both, hemiThemeBeamOut ${WIPE}ms linear both; }
+html[data-theme-show="up"]::view-transition-group(hemi-theme-beam) { animation: hemiThemeBeamUp ${WIPE}ms ${EASE} both, hemiThemeBeamOut ${WIPE}ms linear both; }
 @keyframes hemiThemeFade { from { opacity: 0; } }
-@keyframes hemiThemeDown { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-@keyframes hemiThemeUp { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-@keyframes hemiThemeBeam { from { transform: translateY(-${BEAM}px); } to { transform: translateY(calc(100vh - ${BEAM}px)); } }
-#hemiThemeBeam { position: fixed; left: 0; top: 0; width: 100%; height: ${BEAM}px; z-index: 2147483647; pointer-events: none; view-transition-name: hemi-theme-beam;
+/* 경계선은 화면 끝에서 멈추지 않고 밖(OUT)까지 지나간다 — 드러나는 자리(clip-path)와 빛줄기의 아래 선이 늘 같은 높이 */
+@keyframes hemiThemeDown { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -${OUT}px 0); } }
+@keyframes hemiThemeUp { from { clip-path: inset(calc(100% + ${OUT}px) 0 0 0); } to { clip-path: inset(-${OUT}px 0 0 0); } }
+@keyframes hemiThemeBeamDown { from { transform: translateY(-${BEAM}px); } to { transform: translateY(calc(100vh + ${OUT - BEAM}px)); } }
+@keyframes hemiThemeBeamUp { from { transform: translateY(calc(100vh + ${OUT - BEAM}px)); } to { transform: translateY(-${OUT + BEAM}px); } }
+@keyframes hemiThemeBeamOut { 0%, 62% { opacity: 1; } 92%, 100% { opacity: 0; } }
+#hemiThemeBeam { position: fixed; left: 0; top: -${BEAM}px; /* 진짜 요소는 화면 밖 — 연출이 끝나는 순간에도 비치지 않게 */ width: 100%; height: ${BEAM}px; z-index: 2147483647; pointer-events: none; view-transition-name: hemi-theme-beam;
     border-bottom: 2px solid var(--beam); box-sizing: border-box; background: linear-gradient(to top, color-mix(in srgb, var(--beam) 34%, transparent), color-mix(in srgb, var(--beam) 8%, transparent) 45%, transparent); }
 `;
     let styled = false, current = null;

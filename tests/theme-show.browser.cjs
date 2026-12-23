@@ -67,6 +67,20 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             await p.context().close();
         }));
         console.log('PASS: 연달아 누르기');
+        // 빛줄기는 화면 끝에 머물지 않는다 — 끝나기 직전에는 화면 밖에 있고 다 옅어져 있다
+        await Promise.all([['light', 'tno'], ['tno', 'light']].map(async ([from, to]) => {
+            const p = await open(from, '/index.html'), f = await settings(p);
+            const cdp = await p.context().newCDPSession(p); await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+            await card(f, to); await p.waitForFunction(() => document.getAnimations({ subtree: true }).some(a => /beam/.test(a.effect.pseudoElement || '')));
+            const end = await p.evaluate(() => {
+                document.getAnimations({ subtree: true }).filter(a => (a.effect.pseudoElement || '').startsWith('::view-transition')).forEach(a => { a.pause(); a.currentTime = a.effect.getComputedTiming().endTime - 1; });
+                const cs = getComputedStyle(document.documentElement, '::view-transition-group(hemi-theme-beam)');
+                return { y: new DOMMatrix(cs.transform).m42, h: parseFloat(cs.height), opacity: +cs.opacity, vh: innerHeight };
+            });
+            assert.ok(end.opacity === 0 && (to === 'tno' ? end.y >= end.vh : end.y + end.h <= 0), `${from}→${to} 끝: ${JSON.stringify(end)}`);
+            await p.context().close();
+        }));
+        console.log('PASS: 빛줄기가 화면 밖으로 나가며 끝남');
         // 3) 동작 줄이기 — 연출 없이 바로
         const p = await open('light', '/index.html', { reducedMotion: 'reduce' }); await kinds(p);
         const f = await settings(p); await card(f, 'tno'); await done(p, 'tno');
