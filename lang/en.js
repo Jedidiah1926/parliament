@@ -296,6 +296,7 @@ window.HemiLangPacks.en = {
   "settings.font.fromSystem": "This PC",
   "settings.font.list": "Choose a font",
   "settings.font.modern": "Light · Dark",
+  "settings.font.name.freesentation": "Freesentation",
   "settings.font.name.maruminya": "MaruMinya Hangul",
   "settings.font.name.nanumneo": "NanumSquare Neo",
   "settings.font.name.neodgm": "NeoDunggeunmo",

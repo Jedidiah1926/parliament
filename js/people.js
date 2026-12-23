@@ -911,7 +911,7 @@
         html[data-theme-family="modern"] .op-ch { color: var(--m-text-2, #52525b); font-weight: 600; }
         html[data-theme-family="modern"] .op-table th { color: var(--m-text-3, #71717a); }
         html[data-theme-family="modern"] .op-table td { border-top-color: var(--m-border); color: var(--m-text); }
-        html[data-theme-family="modern"] .op-table .op-diff { color: #b45309; }
+        html[data-theme-family="modern"] .op-table .op-diff { color: var(--m-gold); }
         html[data-theme-family="modern"] .people-pop { border-color: var(--m-border-strong); border-radius: var(--m-radius, 10px); background: var(--m-surface-2); }
         html[data-theme-family="modern"] .people-mig { border-top-color: var(--m-border); }
         html[data-theme-family="modern"] .people-mig-title { color: var(--m-text-2); font-weight: 600; }

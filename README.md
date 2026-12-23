@@ -309,7 +309,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 
 - `hemicycle-item.json`은 없어도 됩니다. 이름과 굵기는 폰트 파일 안의 정보로 정하고, `files` · `weight` · `style`은 그걸 바꾸고 싶을 때만 적습니다. `sizeAdjust`는 글자가 크거나 작아 보일 때 맞추는 비율(%)입니다.
 - 설정 › 폰트에서 고릅니다. **폰트 파일 넣기**로 넣은 폰트도 모드 폴더에 같은 모양의 폴더(`font-…`)로 들어가므로 그대로 창작마당에 올릴 수 있습니다. 컴퓨터에 설치된 폰트도 바로 고를 수 있습니다.
-- 게임에 든 폰트(Pretendard · 나눔스퀘어 네오 · 네오둥근모 · 마루미냐 한글)는 어느 테마 · 어느 언어에서나 고를 수 있습니다.
+- 게임에 든 폰트(Pretendard · 나눔스퀘어 네오 · 프리젠테이션 · 네오둥근모 · 마루미냐 한글)는 어느 테마 · 어느 언어에서나 고를 수 있습니다.
 - 라이트 · 다크와 네온은 폰트를 따로 고릅니다. 폰트에 없는 글자는 기본 폰트로, 아이콘은 언제나 게임 아이콘으로 나옵니다.
 - 창작마당에 올리는 것은 재배포입니다. 폰트의 이용 조건이 재배포를 허용하는지 먼저 확인하세요 (SIL OFL은 허용).
 
@@ -337,6 +337,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 - **네오둥근모 (NeoDunggeunmo)** — 한글 픽셀 폰트 (SIL OFL 1.1, `fonts/neodgm/`에 함께 배포)
 - **Pretendard** — 라이트/다크 테마 글꼴 (SIL OFL 1.1, `fonts/pretendard/`에 함께 배포)
 - **나눔스퀘어 네오** — 설정 › 폰트에서 고를 수 있는 글꼴 (네이버, SIL OFL 1.1, `fonts/nanumsquareneo/`에 함께 배포)
+- **프리젠테이션 (Freesentation)** — 설정 › 폰트에서 고를 수 있는 글꼴 (피티앤, SIL OFL 1.1, `fonts/freesentation/`에 함께 배포)
 - **VT323** — 영문 모노스페이스 폰트 (Google Fonts)
 - **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다 (`fonts/hemi-icons/`)
 
