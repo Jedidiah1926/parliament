@@ -143,24 +143,24 @@ renderThemeColorInputs();
 
 // ===== 폰트 (js/fonts.js · electron/fonts.js) =====
 let fontFamily = getThemeMode() === 'tno' ? 'neon' : 'modern';
-const FONT_DEFAULT = { modern: { title: 'Pretendard', css: "'Pretendard Variable'" }, neon: { title: '네오둥근모', css: "'NeoDunggeunmo'" } };
 let systemFonts = null; // [{ family, faces }]
 const fontPreviewStyle = document.head.appendChild(document.createElement('style'));
-const fontSource = f => (f.source === 'system' ? i18n('settings.font.fromSystem') : i18n(f.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods'));
+const fontTitle = f => (f.source === 'builtin' ? i18n(f.id.replace('builtin:', 'settings.font.name.')) : f.title);
+const fontSource = f => (f.source === 'builtin' ? i18n('settings.font.builtin') : f.source === 'system' ? i18n('settings.font.fromSystem') : i18n(f.source === 'workshop' ? 'common.source.workshop' : 'common.source.mods'));
 function pickFontFamily(k) { fontFamily = k; renderFonts(); }
 function renderFonts() {
     pickSeg({ fontForModern: fontFamily === 'modern', fontForNeon: fontFamily === 'neon' });
-    const cur = HemiFont.get(fontFamily), base = FONT_DEFAULT[fontFamily];
-    const list = HemiFont.list();
-    if (cur && !list.some(f => f.id === cur.id)) list.push(cur); // PC 폰트는 고른 것만 목록에
+    const baseId = HemiFont.defaultId(fontFamily), builtins = HemiFont.builtins(), base = builtins.find(f => f.id === baseId);
+    const cur = HemiFont.get(fontFamily), now = cur || base;
+    const list = [base, ...builtins.filter(f => f !== base), ...HemiFont.list()]; // 기본 폰트가 맨 앞
+    if (!list.some(f => f.id === now.id)) list.push(now); // PC 폰트는 고른 것만 목록에
     fontPreviewStyle.textContent = list.map(f => HemiFont.css(f)).join('\n');
     const row = (id, title, note, css, on, del) => `<div class="font-row${on ? ' active' : ''}"><button type="button" class="font-pick" role="radio" aria-checked="${on}" data-font="${setEsc(id)}"><span class="font-dot"></span><span class="font-name" style="font-family:${setEsc(css)} !important">${setEsc(title)}</span><span class="font-note">${setEsc(note)}</span></button>${del ? `<button type="button" class="font-del" data-del="${setEsc(id)}" title="${setEsc(i18n('common.delete'))}" aria-label="${setEsc(i18n('common.delete'))}">🗑</button>` : ''}</div>`;
-    $id('fontList').innerHTML = row('', base.title, i18n('settings.font.default'), base.css, !cur, false)
-        + list.map(f => row(f.id, f.title, fontSource(f) + (f.author ? ' · ' + f.author : ''), HemiFont.previewFamily(f), !!cur && cur.id === f.id, f.source === 'local')).join('');
-    $id('fontPreview').style.setProperty('--fp', (cur ? HemiFont.previewFamily(cur) + ', ' : '') + base.css);
+    $id('fontList').innerHTML = list.map(f => row(f.id, fontTitle(f), f === base ? i18n('settings.font.default') : fontSource(f) + (f.author ? ' · ' + f.author : ''), HemiFont.previewFamily(f), f.id === now.id, f.source === 'local')).join('');
+    $id('fontPreview').style.setProperty('--fp', HemiFont.previewFamily(now) + ', ' + HemiFont.previewFamily(base));
     $id('fontPreview').style.setProperty('--fs', (cur ? cur.adjust : 100) / 100);
     $id('fontPreview').dataset.look = fontFamily === 'neon' ? 'tno' : (getThemeMode() === 'light' ? 'light' : 'dark');
-    $id('fontPreviewName').textContent = cur ? cur.title : base.title;
+    $id('fontPreviewName').textContent = fontTitle(now);
     $id('fontAdjustGroup').hidden = !cur;
     if (cur) { $id('fontAdjust').value = cur.adjust; $id('fontAdjustNum').textContent = cur.adjust + '%'; }
 }
@@ -177,8 +177,8 @@ $id('fontList').addEventListener('click', async e => {
         fontMessage(r.failed ? 'settings.font.removeFailed' : 'settings.font.removed', { name: f.title }, r.failed);
     } else if (pick) {
         const id = pick.dataset.font, cur = HemiFont.get(fontFamily);
-        if (!id) chooseFont(null);
-        else if (!cur || cur.id !== id) chooseFont(HemiFont.list().find(f => f.id === id));
+        if (id === HemiFont.defaultId(fontFamily)) chooseFont(null); // 기본 폰트 — 언어를 바꾸면 그 언어의 기본으로 따라간다
+        else if (!cur || cur.id !== id) chooseFont([...HemiFont.builtins(), ...HemiFont.list()].find(f => f.id === id));
     }
 });
 function fontMessage(key, vars, bad) { const m = $id('fontFileMsg'); setKey(m, key, vars); m.classList.toggle('is-error', !!bad); }

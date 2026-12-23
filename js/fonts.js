@@ -1,6 +1,7 @@
 // ===== 폰트 설정 — 직접 넣은 폰트 · 창작마당 폰트 · PC에 깔린 폰트로 화면 글꼴을 바꾼다 (설정 › 폰트) =====
 // 라이트 · 다크와 네온의 글꼴을 따로 고른다. 저장: localStorage hemiFont = { modern: 폰트 | null, neon: 폰트 | null }
-//   폰트 = { id, source: 'local'(모드 폴더) | 'workshop' | 'system'(PC), title, adjust(글자 크기 %), faces: [{ url | local, weight, style }] }
+//   폰트 = { id, source: 'builtin'(게임에 든 것) | 'local'(모드 폴더) | 'workshop' | 'system'(PC), title, adjust(글자 크기 %), faces: [{ url | local, weight, style }] }
+// - 게임에 든 폰트는 어느 테마 · 어느 언어에서나 고를 수 있다. null = 그 테마 · 언어의 기본 폰트
 // - 라이트 · 다크: --m-font 맨 앞에 끼운다. 이 폰트에 없는 글자는 Pretendard로 나온다
 // - 네온: 화면 곳곳이 'NeoDunggeunmo' 이름을 직접 쓰므로 같은 이름의 @font-face를 하나 더 넣는다. 없는 글자는 네오둥근모로 나온다
 // 이 파일은 <head>에서 css/modern.css 뒤, fonts/hemi-icons/style.css 앞에 둔다 — 아이콘은 언제나 우리 것이 먼저
@@ -12,10 +13,21 @@
     const desktop = () => { try { return window.hemicycleDesktop || (window.parent !== window && window.parent.hemicycleDesktop) || null; } catch (e) { return null; } };
     let mods = (desktop() && desktop().modFonts) || [];
 
+    // 게임에 든 폰트 — 이름은 설정 화면이 번역해서 보인다 (settings.font.name.*)
+    const BUILTIN = {
+        'builtin:pretendard': { file: 'fonts/pretendard/PretendardVariable.woff2', weight: '45 920' },
+        'builtin:neodgm': { file: 'fonts/neodgm/neodgm.woff2', weight: '400' },
+        'builtin:maruminya': { file: 'fonts/maruminya/x12y12pxMaruMinyaHangul.woff2', weight: '400' },
+    };
+    const builtin = (id, adjust) => ({ id, source: 'builtin', title: '', author: '', adjust: clampAdjust(adjust), faces: [{ url: BUILTIN[id].file, weight: BUILTIN[id].weight, style: 'normal' }] });
+    // 네온의 기본 폰트는 언어를 따른다 (일본어는 마루미냐 — js/lang.js)
+    const defaultId = family => (family === 'modern' ? 'builtin:pretendard' : document.documentElement.getAttribute('data-neon-font') === 'maruminya' ? 'builtin:maruminya' : 'builtin:neodgm');
+
     const okWeight = w => (/^\d{1,4}( \d{1,4})?$/.test(String(w)) ? String(w) : '400');
     const cssText = s => String(s).replace(/["\\\n\r<>]/g, '');
     const clampAdjust = n => Math.max(50, Math.min(200, Math.round(Number(n) || 100)));
     function clean(f) {
+        if (f && Object.hasOwn(BUILTIN, f.id)) return builtin(f.id, f.adjust);
         if (!f || typeof f !== 'object' || !f.id || !Array.isArray(f.faces)) return null;
         const faces = f.faces.slice(0, 24).map(x => {
             const face = { weight: okWeight(x && x.weight), style: x && x.style === 'italic' ? 'italic' : 'normal' };
@@ -33,7 +45,7 @@
     }
     // 폴더의 폰트는 지금 있는 파일로 (주소가 바뀌었을 수 있음). 지웠거나 구독을 끊었으면 기본 폰트로 보인다
     function resolve(f) {
-        if (!f || f.source === 'system') return f;
+        if (!f || f.source === 'system' || f.source === 'builtin') return f;
         const now = mods.find(m => m.id === f.id);
         return now ? { ...clean(now), adjust: f.adjust } : null;
     }
@@ -85,6 +97,7 @@
         KEY, get: family => resolve(read()[family]), set, apply, css: f => { const c = clean(f); return c ? c.faces.map(x => rule('Hemi Preview ' + cssText(c.id).replace(/'/g, ''), x, x.weight, x.style, 100)).join('\n') : ''; },
         previewFamily: f => `'Hemi Preview ${cssText(f.id).replace(/'/g, '')}'`,
         list: () => mods.map(clean).filter(Boolean),
+        builtins: () => Object.keys(BUILTIN).map(id => builtin(id)), defaultId,
         setList: list => { mods = Array.isArray(list) ? list : []; apply(); },
     };
     apply();
@@ -92,7 +105,7 @@
     window.addEventListener('storage', async e => {
         if (e.key !== KEY && e.key !== null) return;
         const api = desktop(), sel = read();
-        if (api && api.listFonts && FAMILIES.some(k => sel[k] && sel[k].source !== 'system' && !mods.some(m => m.id === sel[k].id))) {
+        if (api && api.listFonts && FAMILIES.some(k => sel[k] && !['system', 'builtin'].includes(sel[k].source) && !mods.some(m => m.id === sel[k].id))) {
             try { mods = await api.listFonts(); } catch (err) { /* 그대로 */ }
         }
         apply();
