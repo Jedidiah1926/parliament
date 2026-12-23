@@ -201,7 +201,9 @@ async function showSystemFonts() {
     if (!systemFonts) {
         try {
             const map = new Map();
-            (await window.queryLocalFonts()).forEach(f => {
+            // 창(iframe) 안에서는 막혀 있어 뒤의 화면에게 물어본다 (file:// 화면은 허용을 물려주지 않는다)
+            const asker = document.documentElement.classList.contains('settings-embed') ? window.parent : window;
+            (await asker.queryLocalFonts()).forEach(f => {
                 if (!map.has(f.family)) map.set(f.family, []);
                 const w = STYLE_WEIGHT.find(([re]) => re.test(f.style));
                 map.get(f.family).push({ local: f.postscriptName || f.fullName, weight: String(w ? w[1] : 400), style: /italic|oblique/i.test(f.style) ? 'italic' : 'normal' });
