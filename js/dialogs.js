@@ -181,6 +181,7 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
         return i > 0 ? [raw.slice(0, i), raw.slice(i + 1).replace(/^\n+/, '')] : [raw, ''];
     }
     function showTip(target) {
+        if (window.HemiPickers && window.HemiPickers.openFor) return; // 목록 · 색 고르는 창이 열린 동안은 조용히 (js/pickers.js)
         if (!target.isConnected || !target.getAttribute('data-hemi-tip')) return;
         if (target.dataset.tipWhen === 'collapsed' && !document.body.classList.contains('side-nav-collapsed')) return;
         ensureTip();
