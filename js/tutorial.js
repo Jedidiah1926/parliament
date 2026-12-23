@@ -2012,7 +2012,7 @@
                 const list = tabs.detail.filter(i => LESSONS[i].folder === f.id), open = menuFolder === f.id;
                 return `<div class="tut-folder${open ? ' open' : ''}">
                     <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}">
-                        ${newBadge({ since: list.some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? NEW_FROM : '' })}${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span><span class="tut-lesson-sum">${esc(list.map(i => LESSONS[i].title).join(' · '))}</span></span>
+                        ${newBadge({ since: list.some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? NEW_FROM : '' })}${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span></span>
                         <span class="tut-folder-count">${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
                     </button>${open ? `<div class="tut-lesson-list tut-list-detail">${list.map(card).join('')}</div>` : ''}</div>`; }).join('')}</div>`}`;
         menuEl.querySelectorAll('.tut-lesson-btn').forEach(btn => {

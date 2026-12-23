@@ -107,7 +107,6 @@
 }
 .tut-folder-head:hover, .tut-folder.open > .tut-folder-head { border-color: var(--tno-neon); }
 .tut-folder-icon { flex: 0 0 auto; color: var(--tno-gold); }
-.tut-folder-head .tut-lesson-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tut-folder-count { flex: 0 0 auto; color: #888; font-size: .78rem; }
 .tut-folder-mark { flex: 0 0 auto; color: #888; transition: transform .15s; }
 .tut-folder.open .tut-folder-mark { transform: rotate(90deg); }
@@ -115,8 +114,9 @@
 .tut-folder-body { display: flex; flex-direction: column; gap: 6px; }
 .save-select-col { min-width: 0; } .tut-folder { min-width: 0; }
 .tut-lesson-btn, .tut-card { position: relative; }
-/* 새로 나온 과정 — 오른쪽 위 빨간 네모, 뜻은 목록 위의 설명(.tut-new-note)에 */
+/* 새로 나온 과정 — 오른쪽 위 빨간 네모(라이트 · 다크는 동그라미), 뜻은 목록 위의 설명(.tut-new-note)에 */
 .tut-new { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: #e5484d; pointer-events: none; }
+.tut-folder-head > .tut-new { top: 4px; right: 4px; width: 7px; height: 7px; } /* 낮은 폴더 줄에서 화살표에 닿지 않게 */
 .tut-new-note { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: .74rem; font-weight: 400; color: #888; white-space: nowrap; }
 .tut-new-note::before { content: ''; width: 8px; height: 8px; background: #e5484d; }
 /* 메인 화면의 튜토리얼 창 — 위 줄(진행률 · 이어서 하기), 낮은 카드 */
@@ -143,7 +143,7 @@
 #tutorialOverlay .tut-card .save-select-item-name { font-size: .95rem; }
 #tutorialOverlay .tut-card .preset-card-desc { line-height: 1.35; }
 #tutorialOverlay .tut-card-next { border-color: var(--tno-neon); }
-#tutorialOverlay .tut-folder-head { padding: 8px 12px; }
+#tutorialOverlay .tut-folder-head { padding: 11px 12px; }
 @media (max-width: 760px) {
     .tut-hero { flex-direction: column; align-items: stretch; gap: 10px; }
     .tut-hero-go { max-width: none; } .tut-hero-go-title { flex: 1; }
@@ -210,7 +210,7 @@ html[data-theme-family="modern"] .tut-folder-head:hover, html[data-theme-family=
 html[data-theme-family="modern"] .tut-folder-icon { color: var(--m-accent); }
 html[data-theme-family="modern"] .tut-folder-count, html[data-theme-family="modern"] .tut-folder-mark { color: var(--m-text-3); }
 html[data-theme-family="modern"] .tut-folder > .tut-lesson-list, html[data-theme-family="modern"] .tut-folder-body { border-left-color: var(--m-border); }
-html[data-theme-family="modern"] .tut-new, html[data-theme-family="modern"] .tut-new-note::before { background: var(--m-danger, #e5484d); }
+html[data-theme-family="modern"] .tut-new, html[data-theme-family="modern"] .tut-new-note::before { border-radius: 50%; background: var(--m-danger, #e5484d); }
 html[data-theme-family="modern"] .tut-new-note, html[data-theme-family="modern"] .tut-col-count { color: var(--m-text-3); font-size: 12px; }
 html[data-theme-family="modern"] .tut-hero { border-bottom-color: var(--m-border); }
 html[data-theme-family="modern"] .tut-hero-text { color: var(--m-text); font-size: 14px; }
