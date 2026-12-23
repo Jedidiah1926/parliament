@@ -271,15 +271,14 @@
                 <button class="save-select-close" onclick="closeTutorialModal()">X</button>
             </div>
             <div class="save-select-panel">
+                <div class="tut-hero" id="tutHero"></div>
                 <div class="save-select-columns">
                     <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.tut.basic">기본 과정</div>
-                        <div class="settings-label" data-i18n="saveSelect.tut.basicNote">처음이라면 #1부터 순서대로</div>
+                        <div class="tut-col-head" id="tutBasicHead"></div>
                         <div class="save-select-list" id="tutBasicList"></div>
                     </section>
                     <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.tut.detail">심화 과정</div>
-                        <div class="settings-label" data-i18n="saveSelect.tut.detailNote">폴더를 열어 필요한 기능만 골라서</div>
+                        <div class="tut-col-head" id="tutDetailHead"></div>
                         <div class="save-select-list" id="tutDetailList"></div>
                     </section>
                 </div>
@@ -604,47 +603,55 @@
         }
 
         // 과정 목록 — 서독 튜토리얼 프리셋으로 새 세이브를 만들고 고른 과정을 바로 연다 (과정 목록은 js/tutorial.js)
+        // 위: 진행률 · 이어서 하기 / 왼쪽: 기본 과정(다 마치면 추천 과정) / 오른쪽: 심화 폴더
+        let tutOpenFolder = null, tutBasicOpen = false;
         function renderTutorialSelectList() {
-            const lessons = window.HemiTutorial && HemiTutorial.catalog ? HemiTutorial.catalog() : [];
-            const newBadge = `<span class="tut-new">${escapeSaveName(i18n('tut.ui.35'))}</span>`;
+            const $ = id => document.getElementById(id), T = window.HemiTutorial, esc = escapeSaveName;
+            const lessons = T && T.catalog ? T.catalog() : [];
+            $('tutHero').hidden = !lessons.length;
+            if(!lessons.length) { $('tutBasicHead').innerHTML = $('tutDetailHead').innerHTML = $('tutDetailList').innerHTML = ''; $('tutBasicList').innerHTML = `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`; return; }
+            const byId = id => lessons.find(l => l.id === id), count = list => `${list.filter(l => l.done).length}/${list.filter(l => l.avail).length}`;
+            const basic = lessons.filter(l => l.group === 'basic'), detail = lessons.filter(l => l.group === 'detail'), avail = lessons.filter(l => l.avail);
+            const next = byId(T.nextId()), doneN = avail.filter(l => l.done).length;
             const item = l => `
-                <button class="save-select-item preset-card tut-card${l.done ? ' tut-card-done' : ''}" ${l.avail ? `onclick="startTutorialLesson('${l.id}')"` : 'disabled'}>
-                    ${l.isNew ? newBadge : ''}
+                <button class="save-select-item preset-card tut-card${l.done ? ' tut-card-done' : ''}${next && l.id === next.id ? ' tut-card-next' : ''}" data-lesson="${l.id}" ${l.avail ? `onclick="startTutorialLesson('${l.id}')"` : 'disabled'}>
+                    ${l.isNew ? T.newMark : ''}
                     <span class="preset-card-top">
                         <span class="tut-card-no">${l.avail ? '#' + l.no : '🔒'}</span>
-                        <span class="save-select-item-name">${escapeSaveName(l.title)}</span>
-                        ${l.done ? `<span class="tut-card-check" title="${escapeSaveName(i18n('saveSelect.tut.doneTip'))}">✓</span>` : ''}
+                        <span class="save-select-item-name">${esc(l.title)}</span>
+                        ${l.done ? `<span class="tut-card-check" title="${esc(i18n('saveSelect.tut.doneTip'))}">✓</span>` : ''}
                     </span>
-                    ${l.summary ? `<span class="preset-card-desc">${escapeSaveName(l.summary)}</span>` : ''}
+                    ${l.summary ? `<span class="preset-card-desc">${esc(l.summary)}</span>` : ''}
                 </button>`;
-            const fill = (id, group) => {
-                const box = document.getElementById(id);
-                if(!box) return;
-                const list = lessons.filter(l => l.group === group);
-                box.innerHTML = list.length ? list.map(item).join('') : `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`;
-            };
-            fill('tutBasicList', 'basic');
-            // 심화는 폴더로 — 누르면 펼치고, 한 번에 하나만 펼친다
-            const box = document.getElementById('tutDetailList'), folders = window.HemiTutorial && HemiTutorial.folders ? HemiTutorial.folders() : [];
-            if(!box) return;
-            if(!folders.length) { fill('tutDetailList', 'detail'); return; }
-            box.innerHTML = folders.map(f => {
-                const list = lessons.filter(l => l.folder === f.id), open = tutOpenFolder === f.id;
-                return `<div class="tut-folder${open ? ' open' : ''}">
-                    <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}" onclick="toggleTutorialFolder('${f.id}')">
-                        ${list.some(l => l.isNew) ? newBadge : ''}${HemiTutorial.folderIcon}
-                        <span class="tut-lesson-main"><span class="tut-lesson-title">${escapeSaveName(f.title)}</span><span class="tut-lesson-sum">${escapeSaveName(list.map(l => l.title).join(' · '))}</span></span>
-                        <span class="tut-folder-count">${list.filter(l => l.done).length}/${list.length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
+            const folder = (id, title, list, open, act) => `<div class="tut-folder${open ? ' open' : ''}">
+                    <button type="button" class="tut-folder-head" data-folder="${id}" aria-expanded="${open}" onclick="${act}">
+                        ${list.some(l => l.isNew) ? T.newMark : ''}${T.folderIcon}
+                        <span class="tut-lesson-main"><span class="tut-lesson-title">${esc(title)}</span><span class="tut-lesson-sum">${esc(list.map(l => l.title).join(' · '))}</span></span>
+                        <span class="tut-folder-count">${count(list)}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
                     </button>${open ? `<div class="tut-folder-body">${list.map(item).join('')}</div>` : ''}</div>`;
-            }).join('');
+            const colHead = (title, n, note) => `<span class="save-select-col-title">${esc(title)}</span>${n ? `<span class="tut-col-count">${n}</span>` : ''}<span class="settings-label">${esc(note)}</span>`;
+
+            $('tutHero').innerHTML = `
+                <div class="tut-hero-main">
+                    <div class="tut-hero-text"><b>${esc(!next ? i18n('tut.ui.22') : doneN ? i18n('tut.ui.21', { size: doneN, avail: avail.length }) : i18n('saveSelect.tut.first'))}</b>${lessons.some(l => l.isNew) ? `<span class="tut-new-note">${esc(i18n('tut.ui.35'))}</span>` : ''}</div>
+                    <div class="tut-menu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${avail.length}" aria-valuenow="${doneN}" aria-label="${esc(i18n('tut.ui.21', { size: doneN, avail: avail.length }))}"><span style="width:${Math.round(doneN / Math.max(1, avail.length) * 100)}%"></span></div>
+                </div>
+                ${next ? `<button type="button" class="tut-hero-go" onclick="startTutorialLesson('${next.id}')"><span class="tut-hero-go-label">${esc(i18n(doneN ? 'tut.ui.31' : 'saveSelect.tut.start'))}</span><span class="tut-hero-go-title">#${next.no} ${esc(next.title)}</span><span aria-hidden="true">›</span></button>` : ''}`;
+            // 기본을 다 마쳤으면 왼쪽에는 추천 과정을 두고, 기본은 폴더로 접는다
+            const rec = basic.every(l => l.done || !l.avail) ? T.recommended(4).map(byId) : [];
+            $('tutBasicHead').innerHTML = rec.length ? colHead(i18n('saveSelect.tut.rec'), '', i18n('saveSelect.tut.recNote')) : colHead(i18n('saveSelect.tut.basic'), count(basic), i18n('saveSelect.tut.basicNote'));
+            $('tutBasicList').innerHTML = rec.length ? rec.map(item).join('') + folder('basic', i18n('saveSelect.tut.again'), basic, tutBasicOpen, 'toggleTutorialBasic()') : basic.map(item).join('');
+            // 심화는 폴더로 — 누르면 펼치고, 한 번에 하나만 펼친다
+            $('tutDetailHead').innerHTML = colHead(i18n('saveSelect.tut.detail'), count(detail), i18n('saveSelect.tut.detailNote'));
+            $('tutDetailList').innerHTML = T.folders().map(f => folder(f.id, f.title, lessons.filter(l => l.folder === f.id), tutOpenFolder === f.id, `toggleTutorialFolder('${f.id}')`)).join('');
         }
-        let tutOpenFolder = null;
-        function toggleTutorialFolder(id) {
-            tutOpenFolder = tutOpenFolder === id ? null : id;
+        function focusTutorialFolder(id) {
             renderTutorialSelectList();
-            const head = document.querySelector(`#tutDetailList [data-folder="${id}"]`);
+            const head = document.querySelector(`#tutorialOverlay [data-folder="${id}"]`);
             if(head) { head.focus({ preventScroll: true }); head.parentElement.scrollIntoView({ block: 'nearest' }); }
         }
+        function toggleTutorialFolder(id) { tutOpenFolder = tutOpenFolder === id ? null : id; focusTutorialFolder(id); }
+        function toggleTutorialBasic() { tutBasicOpen = !tutBasicOpen; focusTutorialFolder('basic'); }
 
         async function startTutorialLesson(lessonId) {
             const list = window.HemiPresets ? await HemiPresets.list() : [];
