@@ -25,7 +25,8 @@ Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)�
 | `index.html` | 시작 메뉴 · 시작하기 (새 플레이 · 이어하기) |
 | `maker.html` | 만들기 — 맵 · 시나리오 · 챌린지 제작물 목록, 새로 만들기 · 편집 · 삭제 |
 | `main.html` | 시뮬레이터 본체 (`js/main.js` · `css/main.css`) |
-| `settings.html` | 설정 화면 (언어 선택) |
+| `map.html` | 맵 메이커 (`css/map-maker.css` · `js/map-projects.js` · `js/maptrace.js`) |
+| `settings.html` | 설정 — 테마 · 폰트 · 화면 · 플레이 · 저장 · 언어 · 업데이트 · 개발자. 메인 메뉴와 게임 안에서 창으로 띄운다 (`js/settings-window.js` · `js/settings-page.js` · `css/settings.css`) |
 | (로드맵) | 개발 로드맵 · 업데이트 내역은 앱에 없고 웹([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb))에만 있다. 예전 화면(`old.html` · `old2.html`)도 웹으로 |
 | (미리보기 화면) | 다음 업데이트 미리보기(`teaserNN.html`, 개발자 모드에서만 열림) — 지금은 없음. 본 게임에 들어간 것: 1.6.1 — 국가 › 사람 · 시민 · 이민자 · 의장석(`js/people.js` · `js/podium.js`) · 1.6.2 — 군부 · 쿠데타 · 군정(`js/coup.js`) · 1.6.3 — 혁명 · 당-국가 체제 · 선거인단(`js/revolution.js`) · 1.6.4 — 국회공성전(`js/siege.js`) · 1.6.5 — 세력 변화 · 위키 틀 · 세계(`js/history.js`) · 1.6.6 — 왕실 · 왕정복고 · 전제군주정(`js/royal.js`) · 1.6.7 — 미수복 지역 · 영토 통일(`js/unrecovered.js`) · 1.6.8 — 종속국 · 지방선거 연대(`js/vassals.js`) · 1.6.9 — 경제 시스템(메뉴 › 경제, `js/economy.js` + 그래프 `js/economycharts.js`) · 후보 선출 방법 · 공동교섭단체 · 정권 상태별 부정선거(`js/politics.js`) · 1.7.3 — 의회 › 당내 정치(`js/party-politics.js`)는 본 게임에 들어가 `main.html`이 읽음. `teaser61.html` ~ `teaser69.html` · `teaser73.html`은 없앴고, 예전 미리보기 세이브(`hemicycleTeaserV2-번호:`)는 시작 화면이 본 게임 세이브로 옮김. 새 미리보기는 `tools/build-teaser.js`의 `TEASERS`와 `js/devmode.js`의 `TEASERS`에 적으면 `npm run build:teaser`가 만들고, 설정 › 기타 설정에서 개발자 모드를 켜야 열림. 설정 › 기타 설정 › 디버그 모드에서 숨겨진 정부 형태를 "보이기"로 하면 내각 › 정부 형태 · 권한의 정부 형태 아래에 쿠데타 · 혁명 · 왕정복고로만 들어가던 숨겨진 정부 형태(1.6.2 군정 · 1.6.3 당-국가 체제 · 1.6.6 전제군주정) 버튼이 나와 주사위 없이 바로 바꿈 (`js/devmode.js`의 `HemiDev.hiddenGov`, 저장 키 `hemicycleDebugHiddenGov`) |
 | `lang.js` | 언어 설정 저장 및 번역 엔진 — 키 번역(`lang/kr.js` · `lang/en.js`의 keys)과 한국어→영어 사전 치환 |
@@ -39,8 +40,9 @@ Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)�
 - **시작하기**: 새 나라·시나리오·챌린지를 시작하고 진행 중인 게임을 이어합니다.
 - **튜토리얼**: 기본·심화 과정을 골라 배웁니다. 메인 메뉴에서 바로 엽니다.
 - **만들기** (`maker.html`): 맵·시나리오·챌린지를 한 목록에서 검색하거나 종류별로 모아 보고, 새로 만들기·편집 이어하기·확인 후 삭제할 수 있습니다. 기존 시나리오·챌린지 저장소를 그대로 읽으므로 다시 불러올 필요가 없습니다.
-- **맵 프로젝트**: 지도를 열거나 편집하면 앱의 IndexedDB에 자동 저장됩니다. 프로젝트 이름과 저장 상태는 맵 메이커 상단에 표시되며, **프로젝트 저장**으로 즉시 저장할 수 있습니다. 도형 나누기·합치기, SVG 변환, 이름·약칭·의석·인구와 불러온 `.hemimap`의 다른 원·권역 정보도 보존합니다. 그림은 추적 후의 SVG로 저장하며, 원본 그림을 다시 추적하려면 원본 파일을 열어야 합니다.
-- **초기화 / 새로 만들기**는 새 작업을 시작하며 기존 저장 프로젝트를 삭제하지 않습니다. 제작물을 삭제해도 이미 만들어진 플레이 세이브와 내보낸 파일은 남습니다. 프로젝트 목록은 앱의 로컬 저장소이므로 외부 보관에는 각 메이커의 파일 내보내기를 사용하세요.
+- **맵 프로젝트**: 지도를 열거나 편집하면 앱의 IndexedDB에 자동 저장됩니다. 프로젝트 이름과 저장 상태는 맵 메이커 상단에 표시되며, **저장**(Ctrl+S)으로 즉시 저장할 수 있습니다. 도형 나누기·합치기, SVG 변환, 이름·약칭·의석·인구와 불러온 `.hemimap`의 다른 원·권역 정보도 보존합니다. 그림은 추적 후의 SVG로 저장하며, 원본 그림을 다시 추적하려면 원본 파일을 열어야 합니다.
+- **맵 메이커 조작**: 파일을 끌어다 놓아 열기 · 휠로 확대 · 끌어서 이동 · 클릭으로 고르기 · Shift+끌기로 여러 곳 고르기. 고르면 지도 아래에 합치기 · 나누기 · 삭제(Delete)가 나오고, Ctrl+Z / Ctrl+Shift+Z로 되돌리고 다시 합니다(파일을 새로 연 것도 되돌림).
+- **새 지도로 비우기 / 새로 만들기**는 새 작업을 시작하며 기존 저장 프로젝트를 삭제하지 않습니다. 제작물을 삭제해도 이미 만들어진 플레이 세이브와 내보낸 파일은 남습니다. 프로젝트 목록은 앱의 로컬 저장소이므로 외부 보관에는 각 메이커의 파일 내보내기를 사용하세요.
 
 ---
 
@@ -264,20 +266,20 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 
 ### 모드 폴더 · Steam 창작마당 (데스크톱 앱)
 
-언어 팩 · 테마 · 프리셋 · 스크립트 모드는 **폴더 하나**에 담으면 그 폴더가 그대로 Steam 창작마당 아이템이 됩니다.
+언어 팩 · 테마 · 폰트 · 프리셋 · 스크립트 모드는 **폴더 하나**에 담으면 그 폴더가 그대로 Steam 창작마당 아이템이 됩니다.
 
 ```
 내-모드/
-├─ <내용 파일>          언어 팩(.json) · 테마(.json) · 프리셋(세이브 .hemi / .json)
+├─ <내용 파일>          언어 팩(.json) · 테마(.json) · 폰트(.ttf · .otf · .woff · .woff2) · 프리셋(세이브 .hemi / .json)
 ├─ hemicycle-item.json  (선택) 종류 · 창작마당 정보
 └─ preview.png          (선택) 창작마당 미리보기 그림
 ```
 
 ```json
-{ "type": "language | theme | preset | script", "file": "pack.json", "title": "…", "description": "…", "tags": ["Language"] }
+{ "type": "language | theme | font | preset | script", "file": "pack.json", "title": "…", "description": "…", "tags": ["Language"] }
 ```
 
-`hemicycle-item.json`이 없으면 폴더 안 파일을 보고 종류를 알아서 정합니다 — `"format": "dno-lang-pack@1"`은 언어 팩, `"format": "hemicycle-theme@1"`은 테마, `"format": "hemicycle-script@1"`은 스크립트 모드, `.hemi` 파일이나 세이브 형식 `.json`은 프리셋(제목은 폴더 이름).
+`hemicycle-item.json`이 없으면 폴더 안 파일을 보고 종류를 알아서 정합니다 — `"format": "dno-lang-pack@1"`은 언어 팩, `"format": "hemicycle-theme@1"`은 테마, `"format": "hemicycle-script@1"`은 스크립트 모드, 폰트 파일만 들어 있으면 폰트, `.hemi` 파일이나 세이브 형식 `.json`은 프리셋(제목은 폴더 이름).
 
 **스크립트 모드** (`hemicycle-script@1`, `js/scriptmods.js`) — 코드 없이 JSON으로 이벤트 · 결정 · 국가 변수 · 플래그를 더합니다 (국가 › 결정 탭, 날짜를 넘길 때 · 총선 결과를 반영할 때 이벤트 검사). 형식 · 조건 · 효과 목록은 [`docs/MODDING.md`](docs/MODDING.md), 예제는 `docs/example-script-mod/`. 모드 폴더에 넣지 않고도 국가 › 결정 › 모드 › "모드 파일 불러오기"로 시험할 수 있습니다.
 
@@ -298,6 +300,18 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 - `base`: `light` · `dark` · `neon`. `colors`에는 `--m-…`(라이트/다크 — `css/modern.css` 맨 위 목록) · `--tno-…`(네온) 변수만 쓸 수 있습니다.
 - 설정 › 테마의 **모드 테마**에서 고릅니다. 테마가 없어지면(구독 해제 등) 바탕 테마로 열립니다.
 
+**폰트** (`electron/fonts.js` · `js/fonts.js`) — 폴더에 폰트 파일을 넣으면 됩니다. 굵기마다 파일이 따로면 한 폴더에 함께 넣습니다.
+
+```json
+{ "type": "font", "title": "내 폰트", "author": "만든 사람", "sizeAdjust": 100,
+  "files": ["Regular.ttf", { "file": "Bold.ttf", "weight": 700, "style": "normal" }] }
+```
+
+- `hemicycle-item.json`은 없어도 됩니다. 이름과 굵기는 폰트 파일 안의 정보로 정하고, `files` · `weight` · `style`은 그걸 바꾸고 싶을 때만 적습니다. `sizeAdjust`는 글자가 크거나 작아 보일 때 맞추는 비율(%)입니다.
+- 설정 › 폰트에서 고릅니다. **폰트 파일 넣기**로 넣은 폰트도 모드 폴더에 같은 모양의 폴더(`font-…`)로 들어가므로 그대로 창작마당에 올릴 수 있습니다. 컴퓨터에 설치된 폰트도 바로 고를 수 있습니다.
+- 라이트 · 다크와 네온은 폰트를 따로 고릅니다. 폰트에 없는 글자는 기본 폰트로, 아이콘은 언제나 게임 아이콘으로 나옵니다.
+- 창작마당에 올리는 것은 재배포입니다. 폰트의 이용 조건이 재배포를 허용하는지 먼저 확인하세요 (SIL OFL은 허용).
+
 **프리셋** — 게임에서 **파일로 저장**한 `.hemi`를 폴더에 넣고, `hemicycle-item.json`에 `"type": "preset"` · `title` · `description` · `date`(게임 속 시작 날짜) · `author`를 적습니다. 시작 화면과 `+` 탭의 프리셋 목록에 나오고, 고르면 복사본이 새 세이브로 만들어집니다.
 
 **언어별 프리셋 파일** — 그 언어로 화면을 쓰면 그 언어 파일을 엽니다 (없으면 기본 파일).
@@ -312,7 +326,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 **창작마당 켜기 (Steam 출시 후)** — 지금은 꺼져 있고 모드 폴더만 동작합니다.
 1. `electron/steam.json`의 `appId`에 Steamworks App ID를 넣고 `npm install steamworks.js`
 2. 앱이 켜질 때 구독 아이템의 설치 폴더를 읽습니다 (`electron/mods.js`)
-3. 올리기: Steam에 로그인한 상태에서 `node tools/workshop-upload.js <폴더> [--note "변경 내용"]` — 종류는 폴더 내용으로 정하고(태그 기본값 `Language` · `Theme` · `Preset`), 처음 올리면 만든 아이템 id를 `hemicycle-item.json`의 `workshopId`에 적어 두고 다음부터는 그 아이템을 업데이트합니다.
+3. 올리기: Steam에 로그인한 상태에서 `node tools/workshop-upload.js <폴더> [--note "변경 내용"]` — 종류는 폴더 내용으로 정하고(태그 기본값 `Language` · `Theme` · `Font` · `Preset`), 처음 올리면 만든 아이템 id를 `hemicycle-item.json`의 `workshopId`에 적어 두고 다음부터는 그 아이템을 업데이트합니다.
 
 ## 디자인
 
@@ -322,6 +336,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 - **네오둥근모 (NeoDunggeunmo)** — 한글 픽셀 폰트 (SIL OFL 1.1, `fonts/neodgm/`에 함께 배포)
 - **Pretendard** — 라이트/다크 테마 글꼴 (SIL OFL 1.1, `fonts/pretendard/`에 함께 배포)
 - **VT323** — 영문 모노스페이스 폰트 (Google Fonts)
+- **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다 (`fonts/hemi-icons/`)
 
 ---
 

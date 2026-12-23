@@ -86,7 +86,9 @@ html[data-theme-family="modern"] .mm-float { border-radius: var(--m-radius); box
 .mm-main .mm-float .mm-btn { border-color: transparent; background: none; }
 .mm-selbar .mm-btn:hover:not(:disabled) { background: var(--k-hover); }
 body:has(.mm-selbar:not([hidden])) .mm-hint { display: none; }
-@media (max-width: 1240px) { .mm-hint { display: none; } .mm-selbar { left: auto; right: 14px; transform: none; } }
+/* 지도가 좁으면 고른 것 도구를 확대 단추 위로 올린다 */
+@media (max-width: 1500px) { .mm-selbar { bottom: 62px; } }
+@media (max-width: 1240px) { .mm-hint { display: none; } }
 
 /* 지도를 열기 전 · 파일을 끌어다 놓는 동안 */
 .mm-empty { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; overflow: auto; }
