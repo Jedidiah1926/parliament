@@ -20,7 +20,7 @@
             const text=JSON.stringify(start.state);
             try{sessionStorage.setItem('hemiBootImportedStateJSON',text);sessionStorage.setItem('hemiBootImportedName',name);}catch(e){sessionStorage.removeItem('hemiBootImportedStateJSON');await HemiFile.stash('bootImport',{name,text});sessionStorage.setItem('hemiBootImportPending','1');}
         }else {sessionStorage.setItem('hemiBootPresetId',start.preset||'builtin:tutorial');sessionStorage.setItem('hemiBootNewSaveName',name);}
-        location.href='main.html';
+        location.href=window.HemiDev?HemiDev.playPage(data):'main.html';
     }
     async function launch(kind,item,startId) {
         let d=item.data;

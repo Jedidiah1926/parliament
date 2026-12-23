@@ -10,6 +10,10 @@
     const OPS_C = [['resource',i18n('maker.campaignGuide.20')],['facility_count',i18n('maker.campaignGuide.21')],['unit_count',i18n('maker.campaignGuide.22')],['military_strength',i18n('maker.campaignGuide.23')],['tech_done',i18n('maker.campaignGuide.24')],['trade_active',i18n('maker.campaignGuide.25')]];
     const OPS_E = [['add_resource',i18n('maker.campaignGuide.26')],['set_resource',i18n('maker.campaignGuide.27')],['add_facility',i18n('maker.campaignGuide.28')],['add_units',i18n('maker.campaignGuide.29')],['grant_tech',i18n('maker.campaignGuide.30')],['start_trade',i18n('maker.campaignGuide.31')],['end_trade',i18n('maker.campaignGuide.32')]];
     CONDITIONS.push(...OPS_C); EFFECTS.push(...OPS_E);
+    // 다음 업데이트의 조건 · 효과 (js/preview/rules.js) — 개발자 모드가 켜져 있을 때만 있다. 칸은 그 표대로 그린다
+    const PV = () => window.HemiPreviewRules || null, pvDef = (key, kind) => { const t = PV() && (kind === 'cond' ? PV().COND : PV().EFF); return t && Object.prototype.hasOwnProperty.call(t, key) ? t[key] : null; };
+    const typeSelect = (kind, key) => select('type', kind === 'cond' ? CONDITIONS : EFFECTS, key).replace('</select>', `${PV() ? `<optgroup label="${esc(i18n('pv.rule.group'))}">${PV().list(kind).map(k => `<option value="${k}" ${k === key ? 'selected' : ''}>${esc(PV().label(k, kind))}</option>`).join('')}</optgroup>` : ''}</select>`);
+    const pvFields = (key, v, kind) => { const d = pvDef(key, kind), op = kind === 'cond' && OPS.find(([k]) => k in v)?.[0]; return d.fields.map(x => { const y = v[x.k] ?? x.def; return x.t === 'sel' ? `<label class="cpg-field"><span>${esc(x.label)}</span>${select('pf:' + x.k, x.opts, y)}</label>` : input('pf:' + x.k, y ?? '', esc(x.label), x.t === 'num' ? 'number' : 'text'); }).join('') + (op ? select('op', OPS, op) + input('number', v[op], i18n('maker.campaignGuide.35'), 'number') : ''); };
     const OPS_REF = { resource: 'resources', facility_count: 'facilities', unit_count: 'units', tech_done: 'tech', trade_active: 'trades', add_resource: 'resources', set_resource: 'resources', add_facility: 'facilities', add_units: 'units', grant_tech: 'tech', start_trade: 'trades', end_trade: 'trades', military_strength: null };
     const OPS_STR = new Set(['tech_done', 'trade_active', 'grant_tech', 'start_trade', 'end_trade']);
     const OPS_NUMKEY = { add_resource: 'value', set_resource: 'value', add_facility: 'count', add_units: 'count' };
@@ -48,6 +52,7 @@
     }
     const OPS = [['gte',i18n('maker.campaignGuide.47')],['lte',i18n('maker.campaignGuide.48')],['gt',i18n('maker.campaignGuide.49')],['lt',i18n('maker.campaignGuide.50')],['eq',i18n('maker.campaignGuide.51')],['ne',i18n('maker.campaignGuide.52')]];
     const defaults = (key, kind, data) => {
+        if (pvDef(key, kind)) return PV().defaults(key, kind);
         if (key in OPS_REF) { const ref = OPS_REF[key], first = ref ? opsList(data || {}, ref)[0]?.id || '' : ''; if (OPS_STR.has(key)) return first; if (kind === 'cond') return key === 'military_strength' ? { gte: 10 } : { id: first, gte: 1 }; return { id: first, [OPS_NUMKEY[key]]: 1 }; }
         if (WORLD[key]) { const [refField, idField] = WORLD[key], first = idField === 'key' ? countriesOf(data || {})[0]?.key : catalog(data || {}).zones[0]?.id; return { [refField]: first ? { [idField]: first } : { unassigned: true }, regions: [] }; }
         if (key === 'var') return { name: 'tension', gte: 50 };
@@ -61,6 +66,7 @@
     function simpleRule(rule, kind) {
         if (!rule || typeof rule !== 'object' || Array.isArray(rule) || Object.keys(rule).length !== 1) return false;
         const key = Object.keys(rule)[0], v = rule[key];
+        if (pvDef(key, kind)) return !PV().check(key, v, kind) && (kind !== 'cond' || OPS.filter(([k]) => k in v).length === 1);
         if (!(kind === 'cond' ? CONDITIONS : EFFECTS).some(([k]) => k === key)) return false;
         if (key in OPS_REF) {
             if (OPS_STR.has(key)) return typeof v === 'string';
@@ -104,8 +110,9 @@
             const key = rule && Object.keys(rule)[0], v = rule && rule[key];
             let fields = '';
             if (simpleRule(rule, kind)) {
-                fields = select('type', kind === 'cond' ? CONDITIONS : EFFECTS, key);
-                if (WORLD[key]) fields += worldFields(key, v, kind, data);
+                fields = typeSelect(kind, key);
+                if (pvDef(key, kind)) fields += pvFields(key, v, kind);
+                else if (WORLD[key]) fields += worldFields(key, v, kind, data);
                 else if (key in OPS_REF) fields += opsFields(key, v, kind, data);
                 else if (typeof v === 'string') {
                     fields += input('text', v, key.startsWith('date_') ? i18n('maker.campaignGuide.54') : key === 'toast' ? i18n('maker.campaignGuide.55') : key === 'fire_event' ? i18n('maker.campaignGuide.56') : i18n('maker.campaignGuide.57'));
@@ -119,7 +126,7 @@
             } else fields = `<div class="cpg-custom"><b>${esc(i18n('maker.campaignGuide.62'))}</b><code>${esc(JSON.stringify(rule))}</code><small>${esc(i18n('maker.campaignGuide.63'))}</small></div>`;
             return `<div class="cpg-rule" data-gr="${i}">${fields}<button type="button" class="scn-x" data-gr-remove aria-label="${esc(i18n('maker.campaignGuide.64'))}">×</button></div>`;
         }).join('');
-        return `<section class="cpg-rules" data-guide="${esc(path)}" data-gkind="${kind}"><div class="scn-row"><b>${esc(label)}</b><span class="scn-grow"></span>${kind === 'cond' ? select('join',[['all',esc(i18n('maker.campaignGuide.65'))],['any',esc(i18n('maker.campaignGuide.66'))]],join) : ''}</div>${html || `<p class="scn-dim">${kind === 'cond' ? esc(i18n('maker.campaignGuide.67')) : esc(i18n('maker.campaignGuide.68'))}</p>`}<button type="button" class="scn-btn" data-gr-add>+ ${kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70'))} ${esc(i18n('sim.contentTerritory.3'))}</button></section>`;
+        return `<section class="cpg-rules" data-guide="${esc(path)}" data-gkind="${kind}"><div class="scn-row"><b>${esc(label)}</b><span class="scn-grow"></span>${kind === 'cond' ? select('join',[['all',esc(i18n('maker.campaignGuide.65'))],['any',esc(i18n('maker.campaignGuide.66'))]],join) : ''}</div>${html && PV() && items.some(x => x && pvDef(Object.keys(x)[0], kind)) ? html + `<p class="scn-dim">${esc(i18n('pv.rule.note', { ver: HemiDev.usedVer(items) }))}</p>` : html || `<p class="scn-dim">${kind === 'cond' ? esc(i18n('maker.campaignGuide.67')) : esc(i18n('maker.campaignGuide.68'))}</p>`}<button type="button" class="scn-btn" data-gr-add>+ ${kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70'))} ${esc(i18n('sim.contentTerritory.3'))}</button></section>`;
     }
     function bind(body, api) {
         body.querySelectorAll('[data-guide]').forEach(box => {
@@ -144,6 +151,7 @@
                     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
                         const r = get(), rule = r.items[i], key = Object.keys(rule)[0], v = rule[key], field = el.dataset.gf;
                         if (field === 'type') { r.items[i] = {[el.value]:defaults(el.value,kind,api.data&&api.data())}; put(r.items,r.join,true); return; }
+                        if (field.startsWith('pf:')) { const k = field.slice(3), num = el.type === 'number'; if (num && (!el.value || !Number.isFinite(+el.value))) return; if (el.value === '') delete v[k]; else v[k] = num ? +el.value : el.value; put(r.items,r.join); return; }
                         if (field === 'opsid') { if (OPS_STR.has(key)) rule[key] = el.value; else v.id = el.value; put(r.items,r.join); return; }
                         if (key in OPS_REF && field === 'number') { if (!el.value || !Number.isFinite(+el.value)) return; const k2 = kind === 'cond' ? OPS.find(([k])=>k in v)[0] : OPS_NUMKEY[key]; v[k2] = +el.value; put(r.items,r.join); return; }
                         if (field === 'ref') { const [refField, idField] = WORLD[key]; v[refField] = el.value === NONE ? { unassigned: true } : { [idField]: el.value }; put(r.items,r.join); return; }

@@ -128,6 +128,11 @@
     const fileBase = () => (NW.util.fileBase ? NW.util.fileBase() : 'hemicycle');
     function save(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && !Number.isFinite(Number(s))) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    // 그래프 선 — 바탕에 묻히는 색(아주 어둡거나 밝은 정당 색)에는 옅은 테두리를 깐다
+    function line(pts, color, w = 2.2) {
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color || ''), lum = m ? .3 * parseInt(m[1], 16) + .59 * parseInt(m[2], 16) + .11 * parseInt(m[3], 16) : 128, d = `points="${pts}" fill="none" stroke-linejoin="round"`;
+        return `${lum < 45 || lum > 225 ? `<polyline ${d} stroke="currentColor" stroke-width="${w + 2}" opacity=".55"/>` : ''}<polyline ${d} stroke="${esc(color)}" stroke-width="${w}"/>`;
+    }
     const csv = (name, rows) => save(`${fileBase()}_${name}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
     // 글로 된 카드 그림 — sections: [{ title, lines: [글 | { l, r, color }] }]
     function cardImage(name, o) {
@@ -312,7 +317,7 @@
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;
     window.HemiPreview = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
-        realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
+        realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
 })();
 // 지역구 성향 표는 main.js의 let이라 전역 이름으로만 닿는다
 window.HemiPreviewTend = k => { try { return districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef

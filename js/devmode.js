@@ -90,9 +90,20 @@
         render: renderHiddenGov,
     };
 
+    // 미리보기 조건 · 효과를 쓴 이야기라면 필요한 버전 (js/preview/rules.js를 읽은 화면에서만 안다)
+    function usedVer(data) {
+        const R = window.HemiPreviewRules; let ver = ''; if (!R) return ver;
+        const walk = x => { if (!x || typeof x !== 'object') return; Object.entries(x).forEach(([k, v]) => { if (!Array.isArray(x)) [['cond', R.COND], ['eff', R.EFF]].forEach(([kind, t]) => { if (Object.prototype.hasOwnProperty.call(t, k) && !R.check(k, v, kind) && t[k].ver > ver) ver = t[k].ver; }); if (k !== 'state') walk(v); }); };
+        walk(data); return ver;
+    }
+    // 시나리오 · 챌린지 편집기와 메인 화면 (<script src="js/devmode.js" data-rules>) — 개발자 모드가 켜져 있을 때만 미리보기 조건 · 효과 표를 이어서 읽는다
+    if (document.currentScript && document.currentScript.hasAttribute('data-rules') && isOn()) document.write('<script src="lang/preview.js"><\/script><script src="js/preview/rules.js"><\/script>');
+
     window.HemiDev = { isOn, anyOn, access, canOpen, unlock, lock, demo: DEMO, debug, hiddenGov,
         // 열 수 있는 티저 (개발자 모드면 전부)
         pageFor: ver => { const t = TEASERS.find(x => x.ver === ver); return t ? t.file : ''; },
+        // 이야기(시나리오 · 챌린지)를 열 화면 — 미리보기 조건 · 효과를 썼으면 그 기능이 있는 미리보기, 아니면 본편
+        playPage: data => { const v = usedVer(data); return (v && isOn() && TEASERS.find(x => x.ver === v) || { file: 'main.html' }).file; }, usedVer,
         get teasers() { return DEMO ? [] : TEASERS.filter(t => canOpen(t.id)); } };
 
     // 티저 페이지 잠금 — 개발자 모드가 아니면 설정 › 기타 설정으로

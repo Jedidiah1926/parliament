@@ -52,8 +52,31 @@ const LESSONS = { civil: '1.7.4', localgov: '1.7.5', compact: '1.7.6', campaigni
         assert.equal(await p.evaluate(() => HemiTutorial.state().mode), 'complete', id); await ctx.close();
     };
     const link = async () => { const { ctx, p } = await open(true); await boot(p, 'main.html'); assert.equal(await p.evaluate(() => typeof window.HemiPreview), 'undefined'); await p.locator('#sideNav [data-locked-id="subTabLocalgov"]').evaluate(e => e.click()); await p.locator('.hemi-dialog-overlay button').first().click(); await p.waitForURL(/teaser75/); await ctx.close(); };
+    // 시나리오 · 챌린지 편집기 — 개발자 모드에서만 다음 업데이트의 조건 · 효과를 고를 수 있고, 시험 플레이는 그 기능이 있는 미리보기로 간다
+    const editorsOff = async () => {
+        const { ctx, p } = await open(false); await p.goto(base + '/challenge.html'); await p.waitForFunction(() => !!window.HemiChallengeEditor); await p.locator('[data-add="goals"]').click(); assert.equal(await p.locator('optgroup').count(), 0); assert.equal(await p.evaluate(() => typeof window.HemiPreviewRules), 'undefined');
+        assert.deepEqual(await p.evaluate(() => [HemiChallengeEditor.toCond('pv:protest', { of: 'count', op: 'gte', n: 1 }), HemiDev.playPage({ goals: [{ condition: { protest: { of: 'count', gte: 1 } } }] })]), [{ protest: { of: 'count', gte: 1 } }, 'main.html']);
+        await p.goto(base + '/scenario.html'); await p.waitForSelector('[data-starter]'); await p.locator('[data-starter]').click(); await p.locator('[data-node="dialogue"]').click(); await p.waitForSelector('[data-guide]'); assert.equal(await p.locator('optgroup').count(), 0); await ctx.close();
+    };
+    const challenge = async () => {
+        const { ctx, p } = await open(true); await p.goto(base + '/challenge.html'); await p.waitForFunction(() => !!window.HemiChallengeEditor); await p.locator('[data-f="title"]').fill('시위 시험'); while (await p.locator('[data-list="goals"] [data-del]').count()) await p.locator('[data-list="goals"] [data-del]').first().click();
+        await p.locator('[data-add="goals"]').click(); const row = p.locator('[data-list="goals"]').first(); await row.locator('[data-kind]').selectOption('pv:protest'); await row.locator('[data-p="of"]').selectOption('count'); await row.locator('[data-p="n"]').fill('1'); assert.match(await row.locator('[data-text]').getAttribute('placeholder'), /집회 · 파업 \(열린 수\) 1/); assert.match(await row.innerText(), /1\.7\.4 미리보기 화면/); if (SHOT) await p.screenshot({ path: SHOT + '-chl.png' });
+        assert.deepEqual(await p.evaluate(() => HemiChallengeEditor.data.goals[0].condition), { protest: { of: 'count', gte: 1 } });
+        await p.locator('#scnPlay').click(); await p.waitForURL(/teaser74/); await p.waitForFunction(() => window.HemiChallenge && HemiChallenge.state && !document.getElementById('hemiLoad')); const met = () => p.evaluate(() => HemiScriptMods.test({ protest: { of: 'count', gte: 1 } }));
+        const before = await met(); await p.evaluate(() => HemiPreview.mods.civil.api.start({ name: '시위', mood: 60 })); assert.deepEqual([before, await met()], [false, true]); await ctx.close();
+    };
+    const scenario = async () => {
+        const { ctx, p } = await open(true); await p.goto(base + '/scenario.html'); await p.waitForSelector('[data-starter]'); await p.locator('[data-starter]').click(); await p.locator('[data-node="dialogue"]').click(); const eff = p.locator('[data-guide="focus.1.effects"]'), r = eff.locator('[data-gr="0"]'), at = () => p.evaluate(() => HemiCampaignEditor.data.focus[1].effects[0]);
+        await r.locator('[data-gf="type"]').selectOption('politician'); await r.locator('[data-gf="pf:name"]').fill('홍길동'); await r.locator('[data-gf="pf:of"]').selectOption('trust'); await r.locator('[data-gf="pf:value"]').fill('-15'); assert.deepEqual(await at(), { politician: { name: '홍길동', of: 'trust', value: -15 } }); assert.match(await eff.innerText(), /1\.7\.8 미리보기 화면/); if (SHOT) await p.screenshot({ path: SHOT + '-scn.png' });
+        assert.deepEqual(await p.evaluate(() => HemiCampaignTools.validate(HemiCampaignEditor.data).filter(x => /politician/.test(x.path + x.message)).length), 0); assert.ok(await p.evaluate(() => { const d = JSON.parse(JSON.stringify(HemiCampaignEditor.data)); d.focus[1].effects[0].politician.of = 'x'; return HemiCampaignTools.validate(d).some(x => x.level === 'error' && /politician/.test(x.path)); }));
+        // 조건 · 효과마다 기본값이 검사를 통과하고 편집 칸으로 그려진다
+        for (const kind of ['eff', 'cond']) for (const k of await p.evaluate(k => HemiPreviewRules.list(k), kind)) { const box = await p.evaluate(([k, kind]) => { const v = { [k]: HemiPreviewRules.defaults(k, kind) }; return [HemiPreviewRules.check(k, v[k], kind), HemiCampaignGuide.rules('x', 'x', kind, [v], HemiCampaignEditor.data)]; }, [k, kind]); assert.equal(box[0], '', k); assert.doesNotMatch(box[1], /cpg-custom|undefined|pv\.rule/, k); }
+        // 미리보기마다 규칙이 실제로 등록돼 있다
+        await boot(p, 'teaser79.html'); assert.deepEqual(await p.evaluate(() => [...HemiPreviewRules.list('cond').filter(k => !HemiPreview.ruleFns.cond[k]), ...HemiPreviewRules.list('eff').filter(k => !HemiPreview.ruleFns.eff[k])]), []);
+        await p.evaluate(() => { HemiPreviewRules.list('cond').forEach(k => HemiPreview.ruleFns.cond[k](HemiPreviewRules.defaults(k, 'cond'))); HemiPreviewRules.list('eff').forEach(k => HemiPreview.ruleFns.eff[k](HemiPreviewRules.defaults(k, 'eff'))); }); await ctx.close();
+    };
     try {
-        const jobs = [off, link, ...pages.map(n => () => page(n)), ...Object.keys(LESSONS).map(id => () => lesson(id))]; const bad = [];
+        const jobs = [off, editorsOff, challenge, scenario, link, ...pages.map(n => () => page(n)), ...Object.keys(LESSONS).map(id => () => lesson(id))]; const bad = [];
         await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()().catch(e => bad.push(e.stack)); })); assert.deepEqual([...bad, ...errors], []); console.log('미리보기 통과');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
