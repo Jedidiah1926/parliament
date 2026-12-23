@@ -2953,7 +2953,7 @@ window.HemiLangPacks.kr = {
   "sim.history.17": "단독 과반",
   "sim.history.18": "집권 세력",
   "sim.history.19": "{total}석{dTot}",
-  "sim.history.20": "막대 · 흐름을 누르면 자세히 · ★ 집권 · ┆",
+  "sim.history.20": "막대 · 흐름을 누르면 자세히",
   "sim.history.21": "최대 의석({maxTotal})의 절반",
   "sim.history.22": "· ▲▼ 앞 기록 대비",
   "sim.history.23": "의석 변화",

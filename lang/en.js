@@ -2963,7 +2963,7 @@ window.HemiLangPacks.en = {
   "sim.history.17": "Sole majority",
   "sim.history.18": "In government",
   "sim.history.19": "{total} seats{dTot}",
-  "sim.history.20": "Click a bar · flow for details · ★ government · ┆",
+  "sim.history.20": "Click a bar or flow for details",
   "sim.history.21": "half of the largest total ({maxTotal})",
   "sim.history.22": "· ▲▼ vs previous record",
   "sim.history.23": "Seat changes",
