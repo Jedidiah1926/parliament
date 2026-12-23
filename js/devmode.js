@@ -1,4 +1,4 @@
-// 개발자 모드 — 설정 › 기타 설정에서 개발자 코드를 넣으면 켜지고, 켜져 있어야 티저(teaserNN) 화면을 열 수 있다 (지금은 미리보기 화면이 없음 — 1.7.3까지 본 게임에 들어감).
+// 개발자 모드 — 설정 › 기타 설정에서 개발자 코드를 넣으면 켜지고, 켜져 있어야 티저(teaserNN) 화면을 열 수 있다 (teaser74 ~ teaser79 — 1.7.4 ~ 1.7.9 미리보기).
 // 코드는 원문 대신 해시로만 비교한다. 정적 페이지라 진짜 보안은 아니고, 미리보기를 일반 사용자에게 숨기는 용도.
 // main.html(과 그 복사본인 티저 페이지)은 <head>에서 이 파일을 먼저 읽는다 — 티저 페이지(<html data-app-mode="teaser">)는 개발자 모드가 아니면 설정 화면으로 돌려보내고,
 // 본 게임은 튜토리얼의 "미리보기" 과정(1.6.2 ~ 1.6.4) 잠금을 푸는 데 HemiDev.isOn()을 쓴다.
@@ -11,7 +11,7 @@
     const CODE_HASH = '22zsze7nlqm';
     // 열 수 있는 티저 — { id, file, title, note } (1.6.9 경제 미리보기와 그 전용 코드는 1.6.9가 본 게임에 들어가며 없앰)
     // 글자(title · note)는 언어 팩(js/lang.js)이 이 파일보다 늦게 오므로 getter로 적는다
-    const TEASERS = [];
+    const TEASERS = ['74', '75', '76', '77', '78', '79'].map(id => ({ id, ver: '1.7.' + id[1], file: `teaser${id}.html`, get title() { return i18n('sim.devmode.teaser', { ver: this.ver }); }, get note() { return i18n(`sim.devmode.note${id}`); } }));
 
     // cyrb53 — 짧은 53비트 문자열 해시
     function hash(str, seed = 1926) {
@@ -92,6 +92,7 @@
 
     window.HemiDev = { isOn, anyOn, access, canOpen, unlock, lock, demo: DEMO, debug, hiddenGov,
         // 열 수 있는 티저 (개발자 모드면 전부)
+        pageFor: ver => { const t = TEASERS.find(x => x.ver === ver); return t ? t.file : ''; },
         get teasers() { return DEMO ? [] : TEASERS.filter(t => canOpen(t.id)); } };
 
     // 티저 페이지 잠금 — 개발자 모드가 아니면 설정 › 기타 설정으로
