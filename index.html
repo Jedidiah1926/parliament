@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/modern.css">
+    <link rel="stylesheet" href="css/tutorial.css">
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
     <script src="js/tutorial.js"></script>
@@ -101,7 +102,7 @@
         <nav class="home-menu" data-i18n-aria-label="home.menu" aria-label="메인 메뉴">
             <a href="#" class="home-menu-item home-menu-primary" onclick="openSaveSelectModal(); return false;">
                 <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
-                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새로 만들거나 이어서 하기</span></span>
+                <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 튜토리얼 · 시나리오</span></span>
                 <span class="home-menu-chev" aria-hidden="true">›</span>
             </a>
             <a href="maker.html" class="home-menu-item" id="homeMakerHub">
@@ -197,7 +198,7 @@
             <div class="corner top-left"></div>
             <div class="corner bottom-right"></div>
             <div class="save-select-head">
-                <span>SAVE SELECT</span>
+                <span data-i18n="saveSelect.title">시작하기</span>
                 <button class="save-select-close" onclick="closeSaveSelectModal()">X</button>
             </div>
             <!-- 탭: 새로 시작(프리셋 | 빈 세이브) · 이어하기(즐겨찾기 | 세이브) · 튜토리얼(기본 | 심화) -->
@@ -259,7 +260,7 @@
                     </section>
                     <section class="save-select-col">
                         <div class="save-select-col-title" data-i18n="saveSelect.tut.detail">심화 과정</div>
-                        <div class="settings-label" data-i18n="saveSelect.tut.detailNote">필요한 기능만 골라서</div>
+                        <div class="settings-label" data-i18n="saveSelect.tut.detailNote">폴더를 열어 필요한 기능만 골라서</div>
                         <div class="save-select-list" id="tutDetailList"></div>
                     </section>
                 </div>
@@ -268,7 +269,7 @@
     </div>
 
     <script>
-        // ===== 세이브 선택 (온보딩) 모달 =====
+        // ===== 시작하기 창 (새로 시작 · 이어하기 · 튜토리얼 · 시나리오/챌린지) =====
         // 시작 화면(index.html)은 main.js를 로드하지 않으므로, main.js가 쓰는 것과 같은 localStorage 키를
         // 그대로 읽어서 세이브 목록을 보여준다. 실제 상태(state) 파싱/적용은 하지 않고
         // 목록 표시와 부팅 시 넘길 sessionStorage 플래그 설정만 담당 — 무거운 state 객체를
@@ -574,8 +575,10 @@
         // 튜토리얼 탭 — 서독 튜토리얼 프리셋으로 새 세이브를 만들고 고른 과정을 바로 연다 (과정 목록은 js/tutorial.js)
         function renderTutorialSelectList() {
             const lessons = window.HemiTutorial && HemiTutorial.catalog ? HemiTutorial.catalog() : [];
+            const newBadge = `<span class="tut-new">${escapeSaveName(i18n('tut.ui.35'))}</span>`;
             const item = l => `
                 <button class="save-select-item preset-card tut-card${l.done ? ' tut-card-done' : ''}" ${l.avail ? `onclick="startTutorialLesson('${l.id}')"` : 'disabled'}>
+                    ${l.isNew ? newBadge : ''}
                     <span class="preset-card-top">
                         <span class="tut-card-no">${l.avail ? '#' + l.no : '🔒'}</span>
                         <span class="save-select-item-name">${escapeSaveName(l.title)}</span>
@@ -590,7 +593,26 @@
                 box.innerHTML = list.length ? list.map(item).join('') : `<div class="save-select-empty">${i18n('saveSelect.tut.loadFailed')}</div>`;
             };
             fill('tutBasicList', 'basic');
-            fill('tutDetailList', 'detail');
+            // 심화는 폴더로 — 누르면 펼치고, 한 번에 하나만 펼친다
+            const box = document.getElementById('tutDetailList'), folders = window.HemiTutorial && HemiTutorial.folders ? HemiTutorial.folders() : [];
+            if(!box) return;
+            if(!folders.length) { fill('tutDetailList', 'detail'); return; }
+            box.innerHTML = folders.map(f => {
+                const list = lessons.filter(l => l.folder === f.id), open = tutOpenFolder === f.id;
+                return `<div class="tut-folder${open ? ' open' : ''}">
+                    <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}" onclick="toggleTutorialFolder('${f.id}')">
+                        ${list.some(l => l.isNew) ? newBadge : ''}${HemiTutorial.folderIcon}
+                        <span class="tut-lesson-main"><span class="tut-lesson-title">${escapeSaveName(f.title)}</span><span class="tut-lesson-sum">${escapeSaveName(list.map(l => l.title).join(' · '))}</span></span>
+                        <span class="tut-folder-count">${list.filter(l => l.done).length}/${list.length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
+                    </button>${open ? `<div class="tut-folder-body">${list.map(item).join('')}</div>` : ''}</div>`;
+            }).join('');
+        }
+        let tutOpenFolder = null;
+        function toggleTutorialFolder(id) {
+            tutOpenFolder = tutOpenFolder === id ? null : id;
+            renderTutorialSelectList();
+            const head = document.querySelector(`#tutDetailList [data-folder="${id}"]`);
+            if(head) { head.focus({ preventScroll: true }); head.parentElement.scrollIntoView({ block: 'nearest' }); }
         }
 
         async function startTutorialLesson(lessonId) {

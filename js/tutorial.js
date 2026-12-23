@@ -1,6 +1,6 @@
 // ===== Hemicycle — 튜토리얼(조작법 안내) =====
 // "서독"(1983년 독일연방공화국) 튜토리얼 프리셋으로 시작하면 자동으로 켜지는 단계별 안내. 짧은 과정(#1 · #2 · #3 …)으로 나뉘어 있고,
-// 과정은 기본 튜토리얼(핵심 흐름, 순서대로)과 세부 튜토리얼(기능별, 골라서)로 나뉜다.
+// 과정은 기본 튜토리얼(핵심 흐름, 순서대로)과 심화 튜토리얼(기능별, 폴더에서 골라서)로 나뉜다.
 // 각 단계마다 화면의 한 곳을 밝게 비추고(나머지는 어둡게) 옆에 설명 말풍선을 띄운다.
 // 필요한 탭은 단계에 들어갈 때 알아서 연다.
 //
@@ -116,6 +116,15 @@
     const byId = (id, up) => () => { const el = document.getElementById(id); return el ? ((up && el.closest(up)) || el) : null; };
     const helpTarget = () => (document.querySelector('#sideNav .mn-group[data-tone="muted"]') ? '#sideNav .mn-group[data-tone="muted"]' : navTarget());
 
+    // ---- 여론과 언론 · 경제권 · 당내 정치 과정용 도우미 ----
+    const pubCount = () => (window.HemiNews ? window.HemiNews.state.articles.filter(a => a.status === 'published').length : 0);
+    const pollCount = () => (window.HemiMedia ? window.HemiMedia.state.polls.length : 0);
+    const zoneCount = () => (window.HemiWorldMap ? window.HemiWorldMap.economic.zones.length : 0);
+    const ppView = v => () => { const b = document.querySelector(`#contentPartypol [data-view="${v}"]`); if (b && !b.classList.contains('on')) b.click(); };
+    const ppRecs = () => (window.HemiPartyPolitics ? Object.values(window.HemiPartyPolitics.state.parties) : []);
+    const ppElected = () => ppRecs().reduce((n, x) => n + (x.history || []).filter(h => h.kind === 'elect').length, 0);
+    const ppCands = () => Math.max(0, ...ppRecs().map(x => (x.contest ? x.contest.cands.length : 0)));
+
     // ---- 후보 단일화 · 부정선거 과정용 도우미 ----
     /* global candidateUnions */
     const unionList = () => (typeof candidateUnions !== 'undefined' && Array.isArray(candidateUnions)) ? candidateUnions : [];
@@ -124,12 +133,12 @@
     const fraudCheckbox = () => document.querySelector('#fraudPartyList input[onchange^="toggleFraudAttempt"]');
     const fraudBlock = () => { const on = document.querySelector('#fraudPartyList input[onchange^="toggleFraudAttempt"]:checked'); return on ? on.closest('div[style*="border:1px solid"]') || on.closest('label') : null; };
 
-    // group: 'basic'(기본 — 처음이라면 순서대로) · 'detail'(세부 — 필요한 기능만 골라서)
+    // 기본/심화 · 폴더 · 순서는 아래 BASIC · FOLDERS가 정한다 (여기 적힌 순서와 상관없음). since: 과정이 처음 나온 버전 — NEW! 표시
     // id: 마친 과정 기록용 고유 이름 (순서가 바뀌거나 과정이 늘어도 ✓ 표시가 어긋나지 않게)
     const LESSONS = [
         // ===================== 기본 튜토리얼 =====================
         {
-            id: 'tour', group: 'basic',
+            id: 'tour',
             title: i18n('tut.tour.1'),
             summary: i18n('tut.tour.2'),
             steps: [
@@ -170,7 +179,7 @@
             ],
         },
         {
-            id: 'parties', group: 'basic',
+            id: 'parties',
             title: i18n('tut.parties.1'),
             summary: i18n('tut.parties.2'),
             steps: [
@@ -246,7 +255,7 @@
             ],
         },
         {
-            id: 'law', group: 'basic',
+            id: 'law',
             title: i18n('tut.law.1'),
             summary: i18n('tut.law.2'),
             steps: [
@@ -299,7 +308,7 @@
             ],
         },
         {
-            id: 'election', group: 'basic',
+            id: 'election',
             title: i18n('tut.election.1'),
             summary: i18n('tut.election.2'),
             steps: [
@@ -348,7 +357,7 @@
             ],
         },
         {
-            id: 'cabinet', group: 'basic',
+            id: 'cabinet',
             title: i18n('tut.cabinet.1'),
             summary: i18n('tut.cabinet.2'),
             steps: [
@@ -392,7 +401,7 @@
             ],
         },
         {
-            id: 'save', group: 'basic',
+            id: 'save',
             title: i18n('tut.save.1'),
             summary: i18n('tut.save.2'),
             steps: [
@@ -430,9 +439,9 @@
             ],
         },
 
-        // ===================== 세부 튜토리얼 =====================
+        // ===================== 심화 튜토리얼 =====================
         {
-            id: 'ideology', group: 'detail',
+            id: 'ideology',
             title: i18n('tut.ideology.1'),
             summary: i18n('tut.ideology.2'),
             steps: [
@@ -457,7 +466,7 @@
             ],
         },
         {
-            id: 'party-adv', group: 'detail',
+            id: 'party-adv',
             title: i18n('tut.partyAdv.1'),
             summary: i18n('tut.partyAdv.2'),
             steps: [
@@ -488,7 +497,7 @@
             ],
         },
         {
-            id: 'assembly', group: 'detail',
+            id: 'assembly',
             title: i18n('tut.assembly.1'),
             summary: i18n('tut.assembly.2'),
             steps: [
@@ -525,7 +534,7 @@
             ],
         },
         {
-            id: 'history', group: 'detail',
+            id: 'history',
             title: i18n('tut.history.1'),
             summary: i18n('tut.history.2'),
             steps: [
@@ -566,7 +575,7 @@
             ],
         },
         {
-            id: 'wiki', group: 'detail',
+            id: 'wiki',
             title: i18n('tut.wiki.1'),
             summary: i18n('tut.wiki.2'),
             steps: [
@@ -602,7 +611,7 @@
             ],
         },
         {
-            id: 'map', group: 'detail',
+            id: 'map',
             title: i18n('tut.map.1'),
             summary: i18n('tut.map.2'),
             steps: [
@@ -668,7 +677,7 @@
             ],
         },
         {
-            id: 'unrecovered', group: 'detail',
+            id: 'unrecovered',
             title: i18n('tut.unrecovered.1'),
             summary: i18n('tut.unrecovered.2'),
             steps: [
@@ -710,7 +719,7 @@
             ],
         },
         {
-            id: 'economy', group: 'detail',
+            id: 'economy',
             title: i18n('tut.economy.1'),
             summary: i18n('tut.economy.2'),
             steps: [
@@ -785,7 +794,7 @@
             ],
         },
         {
-            id: 'vassals', group: 'detail',
+            id: 'vassals',
             title: i18n('tut.vassals.1'),
             summary: i18n('tut.vassals.2'),
             steps: [
@@ -832,7 +841,7 @@
             ],
         },
         {
-            id: 'people', group: 'detail',
+            id: 'people',
             title: i18n('tut.people.1'),
             summary: i18n('tut.people.2'),
             steps: [
@@ -867,7 +876,7 @@
             ],
         },
         {
-            id: 'citizens', group: 'detail',
+            id: 'citizens',
             title: i18n('tut.citizens.1'),
             summary: i18n('tut.citizens.2'),
             steps: [
@@ -906,7 +915,7 @@
             ],
         },
         {
-            id: 'world', group: 'detail',
+            id: 'world',
             title: i18n('tut.world.1'),
             summary: i18n('tut.world.2'),
             steps: [
@@ -947,7 +956,7 @@
             ],
         },
         {
-            id: 'election-adv', group: 'detail',
+            id: 'election-adv',
             title: i18n('tut.electionAdv.1'),
             summary: i18n('tut.electionAdv.2'),
             steps: [
@@ -990,7 +999,7 @@
             ],
         },
         {
-            id: 'electoral', group: 'detail',
+            id: 'electoral',
             title: i18n('tut.electoral.1'),
             summary: i18n('tut.electoral.2'),
             steps: [
@@ -1033,7 +1042,7 @@
             ],
         },
         {
-            id: 'union', group: 'detail',
+            id: 'union',
             title: i18n('tut.union.1'),
             summary: i18n('tut.union.2'),
             steps: [
@@ -1072,7 +1081,7 @@
             ],
         },
         {
-            id: 'fraud', group: 'detail',
+            id: 'fraud',
             title: i18n('tut.fraud.1'),
             summary: i18n('tut.fraud.2'),
             steps: [
@@ -1109,7 +1118,7 @@
             ],
         },
         {
-            id: 'law-adv', group: 'detail',
+            id: 'law-adv',
             title: i18n('tut.lawAdv.1'),
             summary: i18n('tut.lawAdv.2'),
             steps: [
@@ -1140,7 +1149,7 @@
             ],
         },
         {
-            id: 'government', group: 'detail',
+            id: 'government',
             title: i18n('tut.government.1'),
             summary: i18n('tut.government.2'),
             steps: [
@@ -1171,7 +1180,7 @@
             ],
         },
         {
-            id: 'coup', group: 'detail',
+            id: 'coup',
             title: i18n('tut.coup.1'),
             summary: i18n('tut.coup.2'),
             steps: [
@@ -1215,7 +1224,7 @@
             ],
         },
         {
-            id: 'revolution', group: 'detail',
+            id: 'revolution',
             title: i18n('tut.revolution.1'),
             summary: i18n('tut.revolution.2'),
             steps: [
@@ -1250,7 +1259,7 @@
             ],
         },
         {
-            id: 'royal', group: 'detail',
+            id: 'royal',
             title: i18n('tut.royal.1'),
             summary: i18n('tut.royal.2'),
             steps: [
@@ -1289,7 +1298,7 @@
             ],
         },
         {
-            id: 'siege', group: 'detail',
+            id: 'siege',
             title: i18n('tut.siege.1'),
             summary: i18n('tut.siege.2'),
             steps: [
@@ -1346,7 +1355,7 @@
             ],
         },
         {
-            id: 'date', group: 'detail',
+            id: 'date',
             title: i18n('tut.tour.11'),
             summary: i18n('tut.date.1'),
             steps: [
@@ -1382,7 +1391,7 @@
             ],
         },
         {
-            id: 'view', group: 'detail',
+            id: 'view',
             title: i18n('tut.view.1'),
             summary: i18n('tut.view.2'),
             steps: [
@@ -1409,7 +1418,200 @@
                 },
             ],
         },
+        // ===================== 1.7.x에서 더한 과정 =====================
+        {
+            id: 'country', since: '1.7.3',
+            title: i18n('tut.country.1'),
+            summary: i18n('tut.country.2'),
+            steps: [
+                {
+                    before: [closePanels, go('nation', 'symbol')],
+                    target: '#contentSymbol',
+                    title: i18n('tut.country.3'),
+                    text: i18n('tut.country.4'),
+                },
+                {
+                    before: [closePanels, go('nation', 'symbol')],
+                    target: navTarget,
+                    allow: () => [navTarget()],
+                    title: i18n('tut.country.5'),
+                    text: i18n('tut.country.6'),
+                    task: () => isActive('mainTabEconomy') && isActive('contentEcoOverview'),
+                    done: i18n('tut.country.7'),
+                },
+                {
+                    before: [go('economy', 'overview'), showEco('overview')],
+                    target: () => document.querySelector('#dispPanelEconomy .econ-toprow') || '#dispPanelEconomy',
+                    title: i18n('tut.country.8'),
+                    text: i18n('tut.country.9'),
+                },
+                {
+                    before: [go('world', 'ranking')],
+                    target: '#contentRanking',
+                    title: i18n('tut.country.10'),
+                    text: i18n('tut.country.11'),
+                },
+                {
+                    target: () => (hasEl('mnSearchInput') ? document.getElementById('mnSearchInput').closest('.mn-search') : navTarget()),
+                    title: i18n('tut.country.12'),
+                    text: i18n('tut.country.13'),
+                },
+            ],
+        },
+        {
+            id: 'opinion', since: '1.7.2',
+            title: i18n('tut.opinion.1'),
+            summary: i18n('tut.opinion.2'),
+            steps: [
+                {
+                    before: [closePanels, call('switchMainTab', 'election'), call('elecSwitchSub', 'approval')],
+                    target: '#elecSubApproval',
+                    title: i18n('tut.opinion.3'),
+                    text: i18n('tut.opinion.4'),
+                },
+                {
+                    before: [call('switchMainTab', 'election'), call('elecSwitchSub', 'articles')],
+                    enter: () => { T.pubBase = pubCount(); },
+                    target: '#elecSubArticles',
+                    allow: ['#elecSubArticles', '.nw-overlay'],
+                    title: i18n('tut.opinion.5'),
+                    text: i18n('tut.opinion.6'),
+                    task: () => pubCount() > T.pubBase,
+                    done: i18n('tut.opinion.7'),
+                },
+                {
+                    before: [call('switchDispTab', 'news')],
+                    // 그려진 뒤(news.js가 잠깐 늦게 그린다) 신문 보기로
+                    enter: () => setTimeout(() => { const b = document.querySelector('#nwDispBar [data-view="paper"]'); if (b) b.click(); }, 40),
+                    target: '#dispPanelNews',
+                    title: i18n('tut.opinion.8'),
+                    text: i18n('tut.opinion.9'),
+                },
+                {
+                    before: [call('switchMainTab', 'election'), call('elecSwitchSub', 'outlets')],
+                    target: '#elecSubOutlets',
+                    title: i18n('tut.opinion.10'),
+                    text: i18n('tut.opinion.11'),
+                },
+                {
+                    before: [call('switchMainTab', 'election'), call('elecSwitchSub', 'polls')],
+                    enter: () => { T.pollBase = pollCount(); },
+                    target: '#elecSubPolls',
+                    allow: ['#elecSubPolls'],
+                    title: i18n('tut.opinion.12'),
+                    text: i18n('tut.opinion.13'),
+                    task: () => pollCount() > T.pollBase,
+                    done: i18n('tut.opinion.14'),
+                },
+            ],
+        },
+        {
+            id: 'econbloc', since: '1.7.1',
+            title: i18n('tut.econbloc.1'),
+            summary: i18n('tut.econbloc.2'),
+            steps: [
+                {
+                    before: [closePanels, go('world', 'econblocs')],
+                    target: '#contentEconblocs',
+                    title: i18n('tut.econbloc.3'),
+                    text: i18n('tut.econbloc.4'),
+                },
+                {
+                    before: [go('world', 'econblocs')],
+                    enter: () => { T.zoneBase = zoneCount(); },
+                    target: () => { const el = document.getElementById('weNewName'); return el ? el.closest('.wm-row') : '#contentEconblocs'; },
+                    allow: () => { const el = document.getElementById('weNewName'); return [el ? el.closest('.wm-row') : '#contentEconblocs']; },
+                    title: i18n('tut.econbloc.5'),
+                    text: i18n('tut.econbloc.6'),
+                    task: () => zoneCount() > T.zoneBase,
+                    done: i18n('tut.econbloc.7'),
+                },
+                {
+                    before: [go('world', 'econblocs')],
+                    target: () => { const el = document.querySelector('#contentEconblocs .wm-tools'); return el || '#contentEconblocs'; },
+                    title: i18n('tut.econbloc.8'),
+                    text: i18n('tut.econbloc.9'),
+                },
+                {
+                    before: [go('world', 'econblocs')],
+                    target: () => document.querySelector('#contentEconblocs .ez-box') || '#contentEconblocs',
+                    title: i18n('tut.econbloc.10'),
+                    text: i18n('tut.econbloc.11'),
+                },
+            ],
+        },
+        {
+            id: 'partypol', since: '1.7.3',
+            title: i18n('tut.partypol.1'),
+            summary: i18n('tut.partypol.2'),
+            steps: [
+                {
+                    before: [closePanels, go('setup', 'partypol'), ppView('overview')],
+                    target: '#contentPartypol',
+                    title: i18n('tut.partypol.3'),
+                    text: i18n('tut.partypol.4'),
+                },
+                {
+                    before: [go('setup', 'partypol'), ppView('factions')],
+                    target: '#contentPartypol',
+                    title: i18n('tut.partypol.5'),
+                    text: i18n('tut.partypol.6'),
+                },
+                {
+                    before: [go('setup', 'partypol'), ppView('contest')],
+                    enter: () => { T.electBase = ppElected(); },
+                    target: '#contentPartypol',
+                    allow: ['#contentPartypol'],
+                    title: i18n('tut.partypol.7'),
+                    text: i18n('tut.partypol.8'),
+                    task: () => ppCands() > 1 || ppElected() > T.electBase,
+                    done: i18n('tut.partypol.9'),
+                },
+                {
+                    before: [go('setup', 'partypol'), ppView('contest')],
+                    target: '#contentPartypol',
+                    allow: ['#contentPartypol'],
+                    title: i18n('tut.partypol.10'),
+                    text: i18n('tut.partypol.11'),
+                    task: () => ppElected() > (T.electBase || 0),
+                    done: i18n('tut.partypol.12'),
+                },
+                {
+                    before: [go('setup', 'partypol'), ppView('line')],
+                    target: '#contentPartypol',
+                    title: i18n('tut.partypol.13'),
+                    text: i18n('tut.partypol.14'),
+                },
+                {
+                    before: [go('setup', 'partypol'), ppView('split')],
+                    target: '#contentPartypol',
+                    title: i18n('tut.partypol.15'),
+                    text: i18n('tut.partypol.16'),
+                },
+            ],
+        },
     ];
+    // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
+    const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
+    const FOLDERS = [
+        { id: 'parliament', title: i18n('tut.folder.parliament'), lessons: ['ideology', 'party-adv', 'partypol', 'assembly'] },
+        { id: 'law', title: i18n('tut.folder.law'), lessons: ['law-adv', 'siege'] },
+        { id: 'election', title: i18n('tut.folder.election'), lessons: ['opinion', 'election-adv', 'electoral', 'union', 'fraud'] },
+        { id: 'government', title: i18n('tut.folder.government'), lessons: ['government', 'coup', 'revolution', 'royal'] },
+        { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'unrecovered', 'vassals', 'people', 'citizens'] },
+        { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
+        { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
+    ];
+    const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
+    LESSONS.forEach(l => {
+        const f = FOLDERS.find(x => x.lessons.includes(l.id));
+        l.group = BASIC.includes(l.id) ? 'basic' : 'detail';
+        l.folder = f ? f.id : l.group === 'detail' ? FOLDERS[FOLDERS.length - 1].id : null;
+    });
+    LESSONS.sort((a, b) => (ORDER.indexOf(a.id) + 1 || 999) - (ORDER.indexOf(b.id) + 1 || 999));
+    // NEW! — 이 버전부터 나온 과정(since)에 붙고, 마치면 사라진다. 많아지면 NEW_FROM을 올린다
+    const NEW_FROM = '1.7.0';
+    const isNewLesson = l => !!l.since && l.since.localeCompare(NEW_FROM, 'en', { numeric: true }) >= 0;
     const basicCount = LESSONS.filter(l => l.group === 'basic').length;
     // 잠긴 과정은 개발자 모드가 꺼져 있으면 목차에 🔒로만 보이고, 진행 수 · "다음 과정"에서 빠진다
     // 번호는 잠긴 과정 자리도 그대로 세어 건너뛴다 (#11 → 🔒 → #13)
@@ -1738,7 +1940,10 @@
         requestAnimationFrame(place);
     }
 
-    // 목차: 전체 진행 막대 · "이어서 하기" · 기본/세부 탭 · 과정 카드 (세부는 넓은 화면에서 두 줄)
+    // 목차: 전체 진행 막대 · "이어서 하기" · 기본/심화 탭 · 과정 카드 (심화는 폴더로 묶고, 한 번에 하나만 펼친다)
+    const newBadge = (l, done) => (isNewLesson(l) && !done ? `<span class="tut-new">${esc(i18n('tut.ui.35'))}</span>` : '');
+    const FOLDER_ICON = '<svg class="tut-folder-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    let menuFolder; // 펼친 폴더 id (null이면 모두 접음, 처음에는 이어서 할 과정이 든 폴더)
     let menuTab = null; // 'basic' | 'detail' — 목차를 다시 열어도 보던 탭 유지
     function showMenu() {
         leaveCurrent();
@@ -1769,6 +1974,18 @@
             detail: [i18n('tut.ui.29'), i18n('tut.ui.30')],
         };
         const pct = Math.round(done.size / Math.max(1, avail.length) * 100);
+        if (menuFolder === undefined) menuFolder = firstTodo >= 0 ? LESSONS[firstTodo].folder : null;
+        const card = i => (isAvail(i) ? `
+                <button type="button" class="tut-lesson-btn${done.has(i) ? ' done' : ''}${i === firstTodo ? ' next' : ''}" data-lesson="${i}">
+                    ${newBadge(LESSONS[i], done.has(i))}<span class="tut-lesson-no">#${noOf(i)}</span>
+                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
+                    <span class="tut-lesson-mark">${done.has(i) ? '✓' : '›'}</span>
+                </button>` : `
+                <button type="button" class="tut-lesson-btn tut-lesson-locked" data-lesson="${i}" aria-disabled="true" title="${esc(i18n('tut.ui.32', { locked: LESSONS[i].locked }))}">
+                    <span class="tut-lesson-no">🔒</span>
+                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
+                    <span class="tut-lesson-mark"></span>
+                </button>`);
         menuEl.innerHTML = `
             <div class="tut-menu-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
             ${!allDone && done.size > 0 ? `<button type="button" class="tut-continue" data-lesson="${firstTodo}"><span class="tut-continue-label">${esc(i18n('tut.ui.31'))}</span><span class="tut-continue-title"></span><span class="tut-lesson-mark">›</span></button>` : ''}
@@ -1779,19 +1996,13 @@
                 </button>`).join('')}
             </div>
             <div class="tut-tab-sub">${TAB_INFO[menuTab][1]}</div>
-            <div class="tut-lesson-list tut-list-${menuTab}">
-                ${tabs[menuTab].map(i => isAvail(i) ? `
-                <button type="button" class="tut-lesson-btn${done.has(i) ? ' done' : ''}${i === firstTodo ? ' next' : ''}" data-lesson="${i}">
-                    <span class="tut-lesson-no">#${noOf(i)}</span>
-                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
-                    <span class="tut-lesson-mark">${done.has(i) ? '✓' : '›'}</span>
-                </button>` : `
-                <button type="button" class="tut-lesson-btn tut-lesson-locked" data-lesson="${i}" aria-disabled="true" title="${esc(i18n('tut.ui.32', { locked: LESSONS[i].locked }))}">
-                    <span class="tut-lesson-no">🔒</span>
-                    <span class="tut-lesson-main"><span class="tut-lesson-title"></span><span class="tut-lesson-sum"></span></span>
-                    <span class="tut-lesson-mark"></span>
-                </button>`).join('')}
-            </div>`;
+            ${menuTab === 'basic' ? `<div class="tut-lesson-list tut-list-basic">${tabs.basic.map(card).join('')}</div>` : `<div class="tut-folders">${FOLDERS.map(f => {
+                const list = tabs.detail.filter(i => LESSONS[i].folder === f.id), open = menuFolder === f.id;
+                return `<div class="tut-folder${open ? ' open' : ''}">
+                    <button type="button" class="tut-folder-head" data-folder="${f.id}" aria-expanded="${open}">
+                        ${newBadge({ since: list.some(i => isNewLesson(LESSONS[i]) && !done.has(i)) ? NEW_FROM : '' })}${FOLDER_ICON}<span class="tut-lesson-main"><span class="tut-lesson-title">${esc(f.title)}</span><span class="tut-lesson-sum">${esc(list.map(i => LESSONS[i].title).join(' · '))}</span></span>
+                        <span class="tut-folder-count">${list.filter(i => done.has(i)).length}/${list.filter(isAvail).length}</span><span class="tut-folder-mark" aria-hidden="true">›</span>
+                    </button>${open ? `<div class="tut-lesson-list tut-list-detail">${list.map(card).join('')}</div>` : ''}</div>`; }).join('')}</div>`}`;
         menuEl.querySelectorAll('.tut-lesson-btn').forEach(btn => {
             const l = LESSONS[+btn.dataset.lesson];
             btn.querySelector('.tut-lesson-title').textContent = l.title;
@@ -1807,6 +2018,12 @@
             cont.querySelector('.tut-continue-title').textContent = `#${noOf(firstTodo)} ${LESSONS[firstTodo].title}`;
             cont.addEventListener('click', () => startLesson(firstTodo));
         }
+        menuEl.querySelectorAll('.tut-folder-head').forEach(btn => btn.addEventListener('click', () => {
+            menuFolder = menuFolder === btn.dataset.folder ? null : btn.dataset.folder;
+            showMenu();
+            const again = q(`.tut-folder-head[data-folder="${btn.dataset.folder}"]`);
+            if (again) { again.focus({ preventScroll: true }); again.parentElement.scrollIntoView({ block: 'nearest' }); }
+        }));
         menuEl.querySelectorAll('.tut-tab').forEach(btn => btn.addEventListener('click', () => {
             if (menuTab === btn.dataset.tab) return;
             menuTab = btn.dataset.tab;
@@ -1875,7 +2092,8 @@
         // goto(과정, 단계) — 튜토리얼이 켜져 있을 때 특정 단계로 바로 이동 (0부터)
         goto: (li, si = 0) => { if (!active || !LESSONS[li]) return; lessonIdx = li; showStep(Math.max(0, Math.min(si, LESSONS[li].steps.length - 1))); },
         // 시작 화면(index.html) 튜토리얼 탭용 목록 — 번호 · 제목 · 요약 · 마침 여부 · 열 수 있는지
-        catalog: () => { const done = doneIds(); return LESSONS.map((l, i) => ({ id: l.id, group: l.group, no: noOf(i), title: typeof l.title === 'function' ? l.title() : l.title, summary: typeof l.summary === 'function' ? l.summary() : (l.summary || ''), locked: !!l.locked, avail: isAvail(i), done: done.has(l.id) })); },
+        catalog: () => { const done = doneIds(); return LESSONS.map((l, i) => ({ id: l.id, group: l.group, folder: l.folder, isNew: isNewLesson(l) && !done.has(l.id), no: noOf(i), title: typeof l.title === 'function' ? l.title() : l.title, summary: typeof l.summary === 'function' ? l.summary() : (l.summary || ''), locked: !!l.locked, avail: isAvail(i), done: done.has(l.id) })); },
+        folders: () => FOLDERS.map(f => ({ id: f.id, title: f.title })), folderIcon: FOLDER_ICON,
         lessonGroups: () => LESSONS.map(l => ({ id: l.id, group: l.group, title: l.title, steps: l.steps.length, targets: l.steps.map(st => !!st.target) })),
         isActive: () => active,
         lessons: LESSONS.map(l => ({ title: l.title, steps: l.steps.length })),

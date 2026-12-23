@@ -1,4 +1,4 @@
-// Pure challenge condition compiler, shared by the maker and SAVE SELECT.
+// Pure challenge condition compiler, shared by the maker and the Start window.
 (function(){
 'use strict';
     const OPS = [['gte', i18n('maker.challengeData.1')], ['lte', i18n('maker.challengeData.2')], ['gt', i18n('maker.challengeData.3')], ['lt', i18n('maker.challengeData.4')], ['eq', i18n('maker.challengeData.5')]];
