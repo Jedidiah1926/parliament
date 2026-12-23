@@ -6,7 +6,7 @@
 
 ## 개요
 
-Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)나 **설치형 앱**(Windows — [Releases](https://github.com/Jedidiah1926/parliament/releases)에서 받기)으로 플레이하는 의회 시뮬레이션 게임입니다. 브라우저 판은 한때 닫았다가 v1.7.1-obt.8에서 다시 열었습니다(아래 **브라우저 판 종료 스위치**, 지금 꺼짐). 게임 소개 · 트레일러 · 로드맵은 홍보 웹([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb))에 있습니다.
+Hemicycle(구 DATANET Parliament Simulation)은 **설치형 앱**(Windows — [Releases](https://github.com/Jedidiah1926/parliament/releases)에서 받기)으로 플레이하는 의회 시뮬레이션 게임입니다. 게임 소개 · 트레일러 · 로드맵은 홍보 웹([Jedidiah1926/hemicycleweb](https://github.com/Jedidiah1926/hemicycleweb))에 있습니다.
 
 - 단원제 / 양원제 / 삼원제 자유 전환
 - 이념 스펙트럼에 따른 정당·연정 구성, 무소속 개별 의원 관리
@@ -31,7 +31,7 @@ Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)�
 | (미리보기 화면) | 다음 업데이트 미리보기(`teaserNN.html`, 개발자 모드에서만 열림) — 지금은 없음. 본 게임에 들어간 것: 1.6.1 — 국가 › 사람 · 시민 · 이민자 · 의장석(`js/people.js` · `js/podium.js`) · 1.6.2 — 군부 · 쿠데타 · 군정(`js/coup.js`) · 1.6.3 — 혁명 · 당-국가 체제 · 선거인단(`js/revolution.js`) · 1.6.4 — 국회공성전(`js/siege.js`) · 1.6.5 — 세력 변화 · 위키 틀 · 세계(`js/history.js`) · 1.6.6 — 왕실 · 왕정복고 · 전제군주정(`js/royal.js`) · 1.6.7 — 미수복 지역 · 영토 통일(`js/unrecovered.js`) · 1.6.8 — 종속국 · 지방선거 연대(`js/vassals.js`) · 1.6.9 — 경제 시스템(메뉴 › 경제, `js/economy.js` + 그래프 `js/economycharts.js`) · 후보 선출 방법 · 공동교섭단체 · 정권 상태별 부정선거(`js/politics.js`) · 1.7.3 — 의회 › 당내 정치(`js/party-politics.js`)는 본 게임에 들어가 `main.html`이 읽음. `teaser61.html` ~ `teaser69.html` · `teaser73.html`은 없앴고, 예전 미리보기 세이브(`hemicycleTeaserV2-번호:`)는 시작 화면이 본 게임 세이브로 옮김. 새 미리보기는 `tools/build-teaser.js`의 `TEASERS`와 `js/devmode.js`의 `TEASERS`에 적으면 `npm run build:teaser`가 만들고, 설정 › 기타 설정에서 개발자 모드를 켜야 열림. 설정 › 기타 설정 › 디버그 모드에서 숨겨진 정부 형태를 "보이기"로 하면 내각 › 정부 형태 · 권한의 정부 형태 아래에 쿠데타 · 혁명 · 왕정복고로만 들어가던 숨겨진 정부 형태(1.6.2 군정 · 1.6.3 당-국가 체제 · 1.6.6 전제군주정) 버튼이 나와 주사위 없이 바로 바꿈 (`js/devmode.js`의 `HemiDev.hiddenGov`, 저장 키 `hemicycleDebugHiddenGov`) |
 | `lang.js` | 언어 설정 저장 및 번역 엔진 — 키 번역(`lang/kr.js` · `lang/en.js`의 keys)과 한국어→영어 사전 치환 |
 
-브라우저로 GitHub Pages 주소를 열어 바로 플레이하거나, [Releases](https://github.com/Jedidiah1926/parliament/releases)에서 설치 프로그램을 받습니다(개발 중에는 `npm start`, 아래 **데스크톱 앱**). 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 한글 글꼴(네오둥근모 · Pretendard)은 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 보이고, 영문 보조 글꼴 VT323만 Google Fonts에서 불러옵니다.
+[Releases](https://github.com/Jedidiah1926/parliament/releases)에서 설치 프로그램을 받습니다(개발 중에는 `npm start`, 아래 **데스크톱 앱**). 개발 · 테스트할 때는 `index.html` · `main.html`을 파일로 직접 열거나 이 컴퓨터의 테스트 서버(`python3 -m http.server 8000` → `http://127.0.0.1:8000`)로 열어도 됩니다. 한글 글꼴(네오둥근모 · Pretendard)은 `fonts/` 폴더에 함께 들어 있어 인터넷 없이도 보이고, 영문 보조 글꼴 VT323만 Google Fonts에서 불러옵니다.
 
 ---
 
