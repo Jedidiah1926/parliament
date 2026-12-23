@@ -96,7 +96,7 @@
         btn: (a, label, cls, v, off) => `<button type="button" class="nw-btn ${cls || ''}" data-a="${a}" ${v != null ? `data-v="${esc(v)}"` : ''} ${off ? 'disabled' : ''}>${esc(label)}</button>`,
         x: (a, v) => `<button type="button" class="nw-x" data-a="${a}" data-v="${esc(v)}" aria-label="${CE('remove')}">✕</button>`,
         sec: (label, body, hint) => `<section class="pvk-sec"><div class="nw-sec">${esc(label)}</div>${hint ? `<div class="nw-dim">${esc(hint)}</div>` : ''}${body}</section>`,
-        grid: html => `<div class="pvk-grid">${html}</div>`, row: html => `<div class="nw-row">${html}</div>`, card: (html, cls) => `<div class="pp-card pvk-card ${cls || ''}">${html}</div>`,
+        post: html => `<div class="pvk-post">${html}</div>`, grid: html => `<div class="pvk-grid">${html}</div>`, row: html => `<div class="nw-row">${html}</div>`, card: (html, cls) => `<div class="pp-card pvk-card ${cls || ''}">${html}</div>`,
         dot: c => `<i class="pp-dot" style="background:${esc(c || '#888')}"></i>`,
         badge: (t, tone) => `<span class="pp-badge ${tone || ''}">${esc(t)}</span>`,
         dim: t => `<div class="nw-dim">${esc(t)}</div>`,
@@ -223,7 +223,7 @@
                 const f = def.on[a.dataset.a]; if (f && f(a.dataset.v, a) !== false) M.done();
             });
             c.addEventListener('input', e => { if (e.target.type === 'range') { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value + (o.dataset.unit || ''); } });
-            c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { e.preventDefault(); e.target.closest('.nw-row,.pp-card,.pvk-sec').querySelector(`[data-a="${e.target.dataset.enter}"]`)?.click(); } });
+            c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { e.preventDefault(); e.stopPropagation(); e.target.closest('.nw-row,.pp-card,.pvk-sec').querySelector(`[data-a="${e.target.dataset.enter}"]`)?.click(); } });
             c.addEventListener('change', e => {
                 if (drawing) return; const t = e.target; if (!t.dataset || t.dataset.set == null) return;
                 let v = t.type === 'checkbox' ? t.checked : t.value;
@@ -299,7 +299,7 @@
         .pvk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px 10px; align-items: end; }
         .pvk-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--pv-dim); font-size: .74rem; } .pvk .pvk-f .nw-in { width: 100% !important; box-sizing: border-box; font-size: .82rem; } .pvk-wide { grid-column: span 2; } .pvk-full { grid-column: 1 / -1; }
         .pvk-u { display: flex; align-items: center; gap: 5px; } .pvk-u small { flex: 0 0 auto; color: var(--pv-dim); }
-        .pvk .pvk-u .nw-in { flex: 1 1 0; width: auto !important; min-width: 0; } .pvk :is(.pvk-card, .pvk-sec, .pvk-list, .pvk-disp) > .pp-bar, .pvk > .pp-bar, .pvk details > .pp-bar { flex: 0 0 10px; } .pvk .nw-row:has(> .pvk-f) { align-items: flex-end; } .pvk-nb { white-space: nowrap; margin-right: 8px; }
+        .pvk .pvk-u .nw-in { flex: 1 1 0; width: auto !important; min-width: 0; } .pvk :is(.pvk-card, .pvk-sec, .pvk-list, .pvk-disp) > .pp-bar, .pvk > .pp-bar, .pvk details > .pp-bar { flex: 0 0 10px; } .pvk .nw-row:has(> .pvk-f) { align-items: flex-end; } .pvk .pvk-post { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 5px; align-items: center; } .pvk .pvk-post > * { min-width: 0; width: 100%; box-sizing: border-box; } .pvk .pvk-post > .nw-x { width: auto; } .pvk-nb { white-space: nowrap; margin-right: 8px; }
         .pvk-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; } .pvk-card > .nw-row > b { color: var(--pv-text); }
         .pvk-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .pvk-stats.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pvk-disp .pvk-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } .pvk-stats > div { border: 1px solid var(--pv-line); background: var(--pv-soft); padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; } .pvk-stats span, .pvk-stats small { color: var(--pv-dim); font-size: .7rem; } .pvk-stats b { color: var(--pv-text); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
         .pvk-meter > div:first-child { display: flex; justify-content: space-between; font-size: .74rem; color: var(--pv-dim); margin-bottom: 3px; } .pvk-meter b { color: var(--pv-text); font-weight: 600; } .pvk-meter.bad .nw-meter i { background: #e5484d; } .pvk-meter.mid .nw-meter i { background: #d9a441; } .pvk-meter.good .nw-meter i { background: #3ecf8e; }
