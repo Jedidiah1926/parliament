@@ -37,7 +37,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:8000';
  await page.locator('#btnSaveProject').click();await page.waitForFunction(()=>document.querySelector('#mapSaveStatus')?.textContent.includes('저장됨'));await page.reload();await page.waitForFunction(()=>document.querySelector('#mapSaveStatus')?.textContent.includes('불러옴'));
  assert.equal(await page.evaluate(()=>loadedPreset.district.seatCounts.a.senate),2);assert.equal(await page.evaluate(()=>loadedPreset.regions.regions.house[0].name),'수도권');
  // A reset starts another draft, retaining the saved project in the hub.
- await page.locator('#btnClear').click();await page.locator('#mapMakerBack').click();await page.waitForSelector('[data-kind="map"]');
+ await page.locator('#btnMoreMenu').click();await page.locator('#btnClear').click();await page.locator('#mapMakerBack').click();await page.waitForSelector('[data-kind="map"]');
  assert.match(await page.locator('.maker-project').innerText(),/서울 지역구/);
  await page.locator('[data-new="campaign"]').click();await page.waitForSelector('[data-starter]');
  await page.locator('[data-f="title"]').fill('허브 시나리오');await page.locator('a.scn-back').click();await page.waitForSelector('[data-kind="campaign"]');

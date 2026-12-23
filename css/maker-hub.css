@@ -1,7 +1,8 @@
 /* Layout only. The shared editor stylesheet supplies the neon/modern skin. */
 .maker-body { padding: 14px; display: grid; gap: 14px; }
 .maker-create { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.maker-new { text-decoration: none; color: inherit; }
+.maker-new { position: relative; padding-left: 66px !important; text-decoration: none; color: inherit; }
+.maker-new-icon { position: absolute; left: 18px; top: 16px; font-size: 32px; line-height: 1; color: var(--tno-neon); }
 .maker-new:hover { border-color: var(--tno-neon); }
 .maker-new-action { color: var(--tno-neon); font-size: .85rem; margin-top: 10px; }
 .maker-new[aria-disabled="true"] { opacity: .5; }
@@ -10,6 +11,9 @@
 .maker-search { display: flex; gap: 8px; align-items: center; font-size: .8rem; }
 .maker-projects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .maker-project { min-width: 0; }
+/* 카드 위의 그림 — 카드 안쪽 여백만큼 밖으로 넓혀 테두리에 붙인다 */
+.maker-thumb { height: 128px; margin: -12px -14px 8px; padding: 10px; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--tno-border-dim, #2a323c); background: #0a0c11; color: #4a5a6a; font-size: 42px; line-height: 1; }
+.maker-thumb img { width: 100%; height: 108px; object-fit: contain; }
 .maker-project h2 { margin: 0; font: inherit; color: var(--tno-text); overflow-wrap: anywhere; }
 .maker-project p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .maker-project-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: .75rem; color: #8a94a3; }
@@ -20,6 +24,8 @@
 .maker-empty h2 { font: inherit; color: var(--tno-gold); }
 .maker-error { color: #ef6461; }
 .maker-hub :is(a, button, input):focus-visible { outline: 2px solid var(--tno-neon); outline-offset: 3px; }
+html[data-theme-family="modern"] .maker-new-icon { color: var(--m-text-2); }
+html[data-theme-family="modern"] .maker-thumb { background: var(--m-surface-2); border-bottom-color: var(--m-border); color: var(--m-text-3); }
 html[data-theme-family="modern"] .maker-project-meta { color: var(--m-text-3); }
 html[data-theme-family="modern"] .maker-kind, html[data-theme-family="modern"] .maker-empty h2 { color: var(--m-gold); }
 @media(max-width: 900px) { .maker-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
