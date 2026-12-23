@@ -97,7 +97,7 @@ html[data-theme-family="modern"] .set-btn.primary { background: var(--m-accent);
 html[data-theme-family="modern"] .set-input { border: 1px solid var(--m-border-strong); border-radius: var(--m-radius); background: var(--m-surface); font-size: 13px; color: var(--m-text); }
 .set-hex { width: 92px; text-align: center; text-transform: uppercase; }
 .settings-page input[type="color"] { width: 40px; height: 34px; padding: 3px; box-sizing: border-box; border: 1px solid var(--s-line); background: var(--s-field); cursor: pointer; }
-.settings-page input[type="range"] { width: 190px; accent-color: var(--s-on); }
+.settings-page input[type="range"] { width: 190px; --ct-c: var(--s-on); }
 .set-num { min-width: 46px; text-align: right; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .set-step { display: inline-flex; align-items: center; border: 1px solid var(--s-line); background: var(--s-field); }
 .set-step button { width: 34px; height: 32px; border: none; background: none; color: var(--s-text); font: inherit; font-size: 1.1rem; cursor: pointer; }

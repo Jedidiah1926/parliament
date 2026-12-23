@@ -51,7 +51,7 @@
 @keyframes tut-blink { to { visibility: hidden; } }
 
 /* 목차 */
-.tut-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: min(60vh, 520px); overflow-y: auto; padding-right: 2px; }
+.tut-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; height: min(60vh, 520px); /* 폴더를 펼쳐도 창 크기는 그대로 */ overflow-y: auto; scrollbar-gutter: stable; margin-right: calc(-4px - var(--sb-size)); padding-right: 4px; }
 .tut-mode-menu .tut-bubble { width: 560px; }
 /* 전체 진행 막대 · 이어서 하기 · 기본/세부 탭 */
 .tut-menu-bar { height: 4px; background: #2a2a2a; flex: 0 0 auto; }
@@ -138,7 +138,8 @@
 .tut-col-count { color: #888; font-size: .8rem; }
 #tutorialOverlay .save-select-modal { height: min(650px, 88vh); }
 #tutorialOverlay .save-select-col { padding: 14px 22px; }
-#tutorialOverlay .save-select-list { gap: 6px; padding-right: 0; }
+/* 스크롤바 자리는 늘 비워 두고 오른쪽 여백 쪽으로 낸다 — 폴더를 펼치고 접을 때 줄 폭이 변하지 않게 */
+#tutorialOverlay .save-select-list { gap: 6px; scrollbar-gutter: stable; margin-right: calc(-4px - var(--sb-size)); padding-right: 4px; }
 #tutorialOverlay .tut-card { padding: 7px 12px; gap: 1px; flex: 0 0 auto; }
 #tutorialOverlay .tut-card .save-select-item-name { font-size: .95rem; }
 #tutorialOverlay .tut-card .preset-card-desc { line-height: 1.35; }
@@ -148,7 +149,8 @@
     .tut-hero { flex-direction: column; align-items: stretch; gap: 10px; }
     .tut-hero-go { max-width: none; } .tut-hero-go-title { flex: 1; }
     #tutorialOverlay .save-select-columns { display: block; } /* 두 단을 이어 붙이고 함께 스크롤 */
-    #tutorialOverlay .save-select-list { flex: 0 0 auto; overflow: visible; }
+    #tutorialOverlay .save-select-list { flex: 0 0 auto; overflow: visible; margin-right: 0; padding-right: 0; }
+    #tutorialOverlay .save-select-columns { scrollbar-gutter: stable; }
 }
 @media (prefers-reduced-motion: reduce) { .tut-folder-mark { transition: none; } }
 

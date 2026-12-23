@@ -1336,7 +1336,9 @@
                     target: () => document.querySelector('#contentSiege [data-act="break"]') || '#contentSiege',
                     allow: ['#contentSiege', '#dispPanelHouse'],
                     title: i18n('tut.siege.10'),
-                    text: i18n('tut.siege.11'),
+                    // 누른 뒤에는 버튼이 아니라 옆 반원의 애니메이션을 비춘다
+                    stage: () => { const a = document.getElementById('siegeAnim'); return a && a.parentElement; },
+                    text: () => (taskDone ? i18n('tut.siege.18') : stageEl ? i18n('tut.siege.17') : i18n('tut.siege.11')),
                     task: () => logLen('HemiSiege') > (T.siegeBase || 0),
                     done: i18n('tut.siege.12'),
                 },
@@ -1655,6 +1657,16 @@
     const curStep = () => (mode === 'step' ? LESSONS[lessonIdx].steps[stepIdx] : null);
     const stepText = (step, key) => (typeof step[key] === 'function' ? step[key]() : step[key]) || '';
     const q = sel => layer.querySelector(sel);
+    // 실습에서 볼거리가 다른 곳에 나오는 단계(step.stage) — 나타나면 그쪽을 비추고 어둡게 가리지 않는다 (단계를 옮길 때까지)
+    let stageEl = null;
+    function followStage(step) {
+        if (stageEl || !step.stage) return;
+        stageEl = step.stage() || null;
+        if (!stageEl) return;
+        layer.classList.add('tut-nodim');
+        stageEl.scrollIntoView({ block: 'nearest' });
+        renderTaskState();
+    }
 
     function build() {
         layer = document.createElement('div');
@@ -1710,7 +1722,7 @@
 
     function resolveTarget(step) {
         if (!step || !step.target) return null;
-        const el = toElement(typeof step.target === 'function' ? step.target() : step.target);
+        const el = (stageEl && stageEl.isConnected && stageEl) || toElement(typeof step.target === 'function' ? step.target() : step.target);
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return (r.width > 0 && r.height > 0) ? el : null;
@@ -1802,7 +1814,7 @@
             nextBtn.classList.toggle('tut-ready', mode === 'complete');
             return;
         }
-        taskEl.style.display = '';
+        taskEl.style.display = stageEl && !taskDone ? 'none' : ''; // 애니메이션이 나오는 동안에는 지켜보기만
         taskEl.classList.toggle('done', taskDone);
         q('.tut-task-icon').textContent = taskDone ? '✓' : '●';
         q('.tut-task-text').textContent = taskDone ? stepText(step, 'done') : i18n('tut.ui.5');
@@ -1815,6 +1827,7 @@
         if (!active) return;
         const step = curStep();
         if (step) {
+            followStage(step);
             if (step.task && !taskDone) {
                 let ok = false;
                 try { ok = !!step.task(); } catch (e) { ok = false; }
@@ -1876,6 +1889,7 @@
         leaveCurrent();
         setMode('step');
         stepIdx = i;
+        stageEl = null;
         const step = steps[i];
         (step.before || []).forEach(fn => { try { fn(); } catch (e) { /* 탭 전환 실패는 안내만 계속 */ } });
         if (step.enter) { try { step.enter(); } catch (e) { /* 무시 */ } }
@@ -2032,9 +2046,13 @@
         }
         menuEl.querySelectorAll('.tut-folder-head').forEach(btn => btn.addEventListener('click', () => {
             menuFolder = menuFolder === btn.dataset.folder ? null : btn.dataset.folder;
-            showMenu();
-            const again = q(`.tut-folder-head[data-folder="${btn.dataset.folder}"]`);
-            if (again) { again.focus({ preventScroll: true }); again.parentElement.scrollIntoView({ block: 'nearest' }); }
+            foldSmooth(() => q('.tut-menu'), () => {
+                const at = menuEl.scrollTop;
+                showMenu();
+                q('.tut-menu').scrollTop = at;
+                const again = q(`.tut-folder-head[data-folder="${btn.dataset.folder}"]`);
+                if (again) { again.focus({ preventScroll: true }); again.parentElement.scrollIntoView({ block: 'nearest' }); }
+            });
         }));
         menuEl.querySelectorAll('.tut-tab').forEach(btn => btn.addEventListener('click', () => {
             if (menuTab === btn.dataset.tab) return;
@@ -2099,8 +2117,22 @@
         GUARDED.forEach(t => window.removeEventListener(t, guard, true));
     }
 
+    // 폴더를 펼치고 접을 때 — 다시 그린 뒤, 폴더 줄은 있던 자리에서 새 자리로 미끄러지고 펼친 목록은 서서히 나타난다
+    function foldSmooth(list, draw) {
+        const heads = () => [...list().querySelectorAll('.tut-folder-head')];
+        const before = new Map(heads().map(h => [h.dataset.folder, h.getBoundingClientRect().top]));
+        draw();
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const easing = 'cubic-bezier(.3, .8, .3, 1)';
+        heads().map(h => [h, before.get(h.dataset.folder) - h.getBoundingClientRect().top]).forEach(([h, dy]) => {
+            if (dy) h.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 200, easing });
+        });
+        const body = list().querySelector('.tut-folder.open > .tut-folder-head + *');
+        if (body) body.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    }
+
     window.HemiTutorial = {
-        start, stop, next, showMenu,
+        start, stop, next, showMenu, foldSmooth,
         // goto(과정, 단계) — 튜토리얼이 켜져 있을 때 특정 단계로 바로 이동 (0부터)
         goto: (li, si = 0) => { if (!active || !LESSONS[li]) return; lessonIdx = li; showStep(Math.max(0, Math.min(si, LESSONS[li].steps.length - 1))); },
         // 메인 화면(index.html) 튜토리얼 창용 목록 — 번호 · 제목 · 요약 · 마침 여부 · 열 수 있는지

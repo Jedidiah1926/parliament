@@ -208,7 +208,7 @@
         #contentFraud .fl-note { color: var(--fp-dim); font-size: .66rem; margin-left: 106px; }
         #contentFraud .fl-fine { color: #7a3a44; font-size: .66rem; line-height: 1.5; border-top: 1px dashed var(--fp-line); padding-top: 6px; }
         #contentFraud .fl-empty { color: var(--fp-dim); font-size: .76rem; }
-        #contentFraud input[type=checkbox] { accent-color: var(--fp-red); }
+        #contentFraud input[type=checkbox] { --ct-c: var(--fp-red); }
         #contentFraud input[type=checkbox]:not(:checked) { background-color: #020302 !important; border-color: var(--fp-dim) !important; }
         /* 스크롤바도 음지 화면에 맞춰 — css/scrollbars.css의 #contentFraud · #dispPanelFraud 변수 */
         /* 부정선거 탭에서는 국기를 내린다 — 음지에서 국가의 얼굴은 보이지 않게 */

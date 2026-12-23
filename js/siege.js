@@ -265,7 +265,8 @@
 
     // ---- 애니메이션 공통 무대: 하원 반원 위에 겹친 캔버스 + 본회의장 구조 ----
     // 아래쪽 계엄군 봉쇄선 → 본회의장 입구(가운데 아래) → 안쪽 둘레(가운데 빈 곳에 의장석) → 방사형 통로 → 자기 줄(호)
-    function animScene(cvs) {
+    // crowd(몰려드는 의원 수)를 주면 반원을 줄여 위로 올리고, 아래에 봉쇄선과 의원들이 모일 자리를 만든다
+    function animScene(cvs, crowd = 0, walled = false) {
         const wrap = cvs.parentElement;
         wrap.style.position = 'relative';
         document.getElementById('siegeAnim')?.remove();
@@ -286,8 +287,19 @@
         const dark = root.getAttribute('data-theme-mode') === 'dark';
         const C = modern ? { bg: dark ? 'rgba(10,10,12,.88)' : 'rgba(255,255,255,.9)', seat: dark ? '#3f3f46' : '#d4d4d8', text: dark ? '#fafafa' : '#18181b', dim: dark ? '#a1a1aa' : '#71717a', wood: dark ? '#5b4636' : '#c8a27a', font: 'Pretendard, system-ui, sans-serif' }
             : { bg: 'rgba(5,7,10,.9)', seat: '#333', text: '#e6e6e6', dim: '#888', wood: '#6b5233', font: "'NeoDunggeunmo', monospace" };
-        const dots = dotCache.house;
-        const d0 = dots[0] || { cx: W / 2, cy: H - 60, r: 4 };
+        let dots = dotCache.house, fit = 1;
+        let d0 = dots[0] || { cx: W / 2, cy: H - 60, r: 4 };
+        if (crowd) {
+            const TOP = 46, arc = d0.cy - Math.min(...dots.map(d => d.y - d.r));
+            const gap = d0.r * (walled ? 10 : 7.5) + 12;                                         // 반원 바닥 ~ 봉쇄선
+            const zone = Math.min(H * 0.32, Math.max(H * 0.2, crowd * 4.8 * d0.r * d0.r / W + d0.r * 4)); // 봉쇄선 아래
+            fit = Math.max(0.6, Math.min(1, (H - TOP - gap - zone) / arc));
+            const X = d0.cx, Y = d0.cy, y0 = TOP + arc * fit;
+            dots = dots.map(d => ({ ...d, x: X + (d.x - X) * fit, y: y0 + (d.y - Y) * fit, r: d.r * fit, cx: X, cy: y0 }));
+            d0 = dots[0] || d0;
+            C.bg = modern ? (dark ? '#0f0f11' : '#fff') : '#05070a';   // 뒤의 원래 반원이 비치지 않게
+            ov.animate([{ opacity: 0 }, { opacity: 1 }], 250);
+        }
         const CX = d0.cx, CY = d0.cy, dotR = d0.r;
         const seatR = d => Math.hypot(d.x - CX, CY - d.y);
         const rIn = Math.max(12, Math.min(...dots.filter(d => d.partyName !== 'Vacant').map(seatR)) - dotR * 1.6);
@@ -295,13 +307,13 @@
             ov, ctx, C, W, H, CX, CY, dotR, dots, rIn, modern,
             ALERT: '#e05555', OK: '#3fbf7f', GOLD: '#e0b030',
             barrierY: Math.min(H - 14, CY + 42), gateY: CY + 14, gateHalf: Math.max(14, rIn * 0.75),
-            AISLES: [0.08, 0.3, 0.5, 0.7, 0.92].map(k => k * Math.PI),
+            AISLES: [0.08, 0.25, 0.4, 0.6, 0.75, 0.92].map(k => k * Math.PI),
             V: Math.max(0.25, W / 1700),
         };
         g.pol = (rad, a) => [CX + rad * Math.cos(a), CY - rad * Math.sin(a)];
         // 의장석: 가운데 빈 곳, 의석을 바라보는 단상 — 반원 화면과 같은 자리 (js/podium.js)
         const TP = window.TeaserPodium;
-        g.podium = TP ? TP.geom(CX, CY, W, 'house') : { x: CX, y: CY - rIn * 0.42, w: Math.max(26, rIn * 0.62), h: Math.max(9, dotR * 1.8) };
+        g.podium = TP ? TP.geom(CX, CY, W * fit, 'house') : { x: CX, y: CY - rIn * 0.42, w: Math.max(26, rIn * 0.62), h: Math.max(9, dotR * 1.8) };
         if (g.podium.speakerY == null) g.podium.speakerY = g.podium.y - g.podium.h;
         g.showPodium = kind => (TP ? TP.showIn(kind) : true);
         // 자리 → 자기 줄을 따라 가까운 통로 → 통로를 따라 안쪽 둘레까지
@@ -321,6 +333,12 @@
             ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
             if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke(); }
             ctx.globalAlpha = 1;
+        };
+        const dim = {};
+        g.edge = color => { // 어두운 바탕에서 묻히는 짙은 색 점의 옅은 테두리
+            if (modern && !dark) return null;
+            if (!(color in dim)) { const m = /^#(..)(..)(..)$/.exec(color); dim[color] = m && parseInt(m[1], 16) * 0.3 + parseInt(m[2], 16) * 0.59 + parseInt(m[3], 16) * 0.11 < 60 ? '#8a8a8a' : null; }
+            return dim[color];
         };
         g.label = (text, x, y, color, align = 'left') => {
             ctx.font = `11px ${C.font}`; ctx.textAlign = align;
@@ -367,9 +385,9 @@
                 ctx.fillText(i18n('sim.siege.16'), pd.x, pd.y + pd.h / 2 + 11);
             }
         };
-        // 재생: frame(t)가 true를 돌려주면 끝. 속도(ui.animSpeed)만큼 빨리, 누르면 끝으로, 끝나면 잠깐 두었다 사라짐
+        // 재생: total(ms, 또는 건너뛰는지를 받아 ms를 돌려주는 함수 — 아직 모르면 Infinity)까지. 속도(ui.animSpeed)만큼 빨리, 누르면 끝으로, 끝나면 잠깐 두었다 사라짐
         g.run = (frame, total, finish) => {
-            const speed = ui.animSpeed || 1;
+            const speed = ui.animSpeed || 1, len = typeof total === 'function' ? total : () => total;
             let t0 = null, raf = 0, holdTimer = 0, skipped = false;
             const close = () => {
                 cancelAnimationFrame(raf); clearTimeout(holdTimer);
@@ -379,9 +397,9 @@
             };
             const step = now => {
                 if (t0 == null) t0 = now;
-                const t = skipped ? total + 1 : (now - t0) * speed;
-                frame(Math.min(t, total + 1));
-                if (t >= total) { if (!holdTimer) holdTimer = setTimeout(close, 2200); finish(); return; }
+                const at = (now - t0) * speed, t = skipped ? len(true) + 1 : at;
+                frame(Math.min(t, len(skipped) + 1));
+                if (t >= len(skipped)) { if (!holdTimer) holdTimer = setTimeout(close, 2200); finish(); return; }
                 raf = requestAnimationFrame(step);
             };
             ov.addEventListener('click', () => {
@@ -395,107 +413,224 @@
     const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
     // ---- 봉쇄 돌파 애니메이션 ----
-    // 의원들이 아래에서 올라와 계엄군 봉쇄선을 지나, 입구 → 통로 → 자기 줄을 따라 걸어 자리에 앉는다.
-    // 봉쇄선이나 입구 저지 인원에게 막히면 물러나고, 과반에 못 미치면 들어간 의원들도 봉쇄선 밖으로 끌려 나간다.
-    function runBreakthroughAnim(cvs, r, finish) {
-        const g = animScene(cvs);
-        const { ctx, C, W, H, CX, dotR, dots, V, barrierY, gateY, gateHalf, ALERT, OK } = g;
+    // 의원들이 아래에서 몰려와 계엄군 봉쇄선 앞에 빽빽이 모이고, 뚫린 곳마다 한 명씩 줄지어 입구 → 통로 → 자기 줄로 들어가 앉는다.
+    // 봉쇄선에 막힌 의원은 그 앞에서 밀치고, 입구 저지에 막힌 의원은 저지 인원 앞에 멈춘다.
+    // 과반에 못 미치면 들어간 의원들이 온 길을 되돌아 끌려 나오고, 모두 물러난다.
+    // 점은 서로 겹치지 않는다: 봉쇄선 밖은 서로 미는 원판으로 계산하고, 안쪽은 통로마다 간격을 지켜 바깥 줄 · 먼 자리부터 채운다.
+    let lastCrowd = null;                                     // 마지막 장면 (시험용)
+    function planCrowd(g, r) {
+        const { W, H, CX, CY, dotR, dots, rIn } = g;
+        const GAP = dotR * 2.14, RAD = GAP / 2, OUT_K = 2;
+        const wallOn = r.wallSeats.length > 0;
+        const gateY = g.gateY = CY + dotR * 2.2 + 4;
+        const barrierY = g.barrierY = gateY + (wallOn ? GAP * 3.2 : GAP * 2.2) + 6;
+        const floorY = barrierY + RAD + 3;                    // 밖의 점이 올라올 수 있는 끝
+        // 통로마다 줄 하나 — 왼쪽부터. 입구에서는 나란히, 봉쇄선에서는 넓게 벌어져 뚫는다
+        const lanes = g.AISLES.slice().sort((a, b) => b - a).map((al, k, all) => {
+            const off = k - (all.length - 1) / 2, side = Math.sign(off);
+            const x = CX + (wallOn ? off * GAP * 3 : side * Math.max(Math.abs(off) * GAP * 1.6, rIn * (0.36 + 0.26 * Math.abs(off))));
+            return { al, x, bx: wallOn ? x : CX + (x - CX) * 1.8, order: [], leads: [], wait: new Map(), pass: -1e9, last: 0 };
+        });
+        const laneOf = d => { const th = Math.atan2(CY - d.y, d.x - CX); return lanes.reduce((b, l) => (Math.abs(l.al - th) < Math.abs(b.al - th) ? l : b), lanes[0]); };
+        // 저지 인원과 그 앞에 멈추는 자리 — 줄 사이사이 (넘치는 인원은 숫자로만)
+        const cols = [];
+        if (wallOn) for (let k = -10.5; k <= 10.5; k++) { const x = CX + k * GAP; if (lanes.every(l => Math.abs(l.x - x) > GAP * 0.9)) cols.push(x); }
+        cols.sort((a, b) => Math.abs(a - CX) - Math.abs(b - CX));
+        const colorOf = s => (dots[s.i] && dots[s.i].color) || s.party.color || '#888';
         const hurtSet = new Set(r.hurtSeats.map(s => s.i));
-        const SPREAD = 1800, WALK = 650, BOUNCE = 700, HOLD = 500;
-        // 입구를 막는 저지 인원 — 입구 앞에 여러 줄로 미리 서 있다 (넘치는 인원은 숫자로만)
-        const sp = dotR * 1.9;
-        const cols = Math.max(1, Math.floor((2 * gateHalf) / sp));
-        const rowOff = [0, -1, 1, -2].map(k => k * sp * 0.9);
-        const wallers = r.wallSeats.slice(0, cols * rowOff.length).map((s, k) => {
-            const d = dots[s.i];
-            const row = Math.floor(k / cols), col = k % cols;
-            return { color: (d && d.color) || s.party.color, x: CX - gateHalf + sp / 2 + col * sp + (row % 2 ? sp / 2 : 0), y: gateY + 4 + rowOff[row], hurt: hurtSet.has(s.i) };
+        const wallers = r.wallSeats.slice(0, cols.length * 2).map((s, k) => ({ color: colorOf(s), hurt: hurtSet.has(s.i), x: cols[k % cols.length], y: gateY + Math.floor(k / cols.length) * GAP }));
+        const movers = [];
+        const add = (s, kind) => { const m = { s, kind, color: colorOf(s), hurt: hurtSet.has(s.i), at: Infinity }; movers.push(m); return m; };
+        let slot = 0;
+        r.walled.forEach(s => {
+            const m = add(s, 'wall');
+            const x = slot < Math.min(cols.length, wallers.length) ? cols[slot++] : null;
+            if (x == null) return;           // 자리가 없으면 봉쇄선 앞에
+            const l = lanes.reduce((b, c) => (Math.abs(c.x - x) < Math.abs(b.x - x) ? c : b), lanes[0]);
+            const y = gateY + 2 * GAP;
+            m.lane = l; l.order.push({ m, far: Math.abs(x - l.x), path: [[l.x, y], [x, y]] });
         });
-        const wallFront = wallers.length ? Math.max(...wallers.map(w => w.y)) + dotR * 1.6 : gateY;
-        const movers = r.entered.map(s => ({ s, kind: 'in' })).concat(r.blocked.map(s => ({ s, kind: 'troops' })), r.walled.map(s => ({ s, kind: 'wall' }))).sort(() => Math.random() - 0.5);
-        let lastArrive = 0;
-        movers.forEach((m, k) => {
-            const d = dots[m.s.i];
-            m.color = (d && d.color) || m.s.party.color || '#888';
-            m.sx = 12 + Math.random() * (W - 24);
-            m.bx = CX + (m.sx - CX) * 0.6 + (Math.random() - 0.5) * 20;
-            m.start = (k / Math.max(1, movers.length)) * SPREAD + Math.random() * 120;
-            m.hurt = hurtSet.has(m.s.i);
-            m.gx = CX + (Math.random() * 2 - 1) * gateHalf;
-            if (m.kind === 'in') {
-                m.path = [[m.bx, barrierY]].concat(d ? g.seatPath(d, m.gx) : [[m.gx, gateY]]);
-                m.len = polyLen(m.path);
-                lastArrive = Math.max(lastArrive, m.start + WALK + m.len / V);
-            } else if (m.kind === 'wall') {
-                m.path = [[m.bx, barrierY], [m.gx, Math.min(barrierY - 4, wallFront)]];
-                m.len = polyLen(m.path);
-                m.end = m.start + WALK + m.len / V + HOLD + BOUNCE;
-            } else m.end = m.start + WALK + BOUNCE;
+        lanes.forEach(l => l.order.sort((a, b) => b.far - a.far));
+        const seatsBy = new Map(lanes.map(l => [l, []]));
+        r.entered.forEach(s => {
+            const m = add(s, 'in'), d = dots[s.i];
+            m.lane = d ? laneOf(d) : lanes[Math.floor(lanes.length / 2)];
+            const foot = d ? g.seatToFoot(d).reverse() : [g.pol(rIn, m.lane.al)];
+            const rad = d ? Math.hypot(d.x - CX, CY - d.y) : 0, th = d ? Math.atan2(CY - d.y, d.x - CX) : 0;
+            seatsBy.get(m.lane).push({ s, color: m.color, rad: Math.round(rad / dotR), side: th > m.lane.al ? 1 : -1, far: Math.abs(th - m.lane.al) * rad, path: [[m.lane.x, gateY]].concat(foot) });
+            if (!m.lane.wait.has(m.color)) m.lane.wait.set(m.color, new Set());
+            m.lane.wait.get(m.color).add(m);
         });
-        // 과반 미달이면 다 들어간 뒤 계엄군이 의원들을 봉쇄선 밖으로 끌어낸다 (자리 → 통로 → 입구 → 봉쇄선 밖)
-        const expelAt = lastArrive + 700;
-        let expelEnd = expelAt;
-        if (!r.success) movers.filter(m => m.kind === 'in').forEach(m => {
-            m.back = m.path.slice().reverse().concat([[m.bx, H + 24]]);
-            m.backLen = polyLen(m.back);
-            m.expelStart = expelAt + Math.random() * 600;
-            expelEnd = Math.max(expelEnd, m.expelStart + m.backLen / (V * 1.5));
-        });
-        const total = Math.max(SPREAD + 120 + WALK + BOUNCE + HOLD, r.success ? lastArrive : expelEnd, ...movers.map(m => m.end || 0)) + 250;
-
-        g.run(t => {
-            g.base(null, 'breakthrough');
-            // 계엄군 봉쇄선
-            ctx.save();
-            ctx.strokeStyle = ALERT; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
-            ctx.beginPath(); ctx.moveTo(6, barrierY); ctx.lineTo(W - 6, barrierY); ctx.stroke();
-            ctx.restore();
-            wallers.forEach(w => g.dot(w.x, w.y, w.color, 1, w.hurt && t > SPREAD ? ALERT : (g.modern ? '#00000055' : '#ffffff55')));
-            let stopped = 0, walledNow = 0, inCount = 0;
-            movers.forEach(m => {
-                const lt = t - m.start;
-                if (lt < 0) return;
-                let x, y, alpha = 1, ring = null;
-                if (lt < WALK) { const k = ease(lt / WALK); x = m.sx + (m.bx - m.sx) * k; y = H + 8 + (barrierY - H - 8) * k; }
-                else if (m.kind === 'troops') {
-                    stopped++;
-                    const k = Math.min(1, (lt - WALK) / BOUNCE);
-                    x = m.bx + Math.sin(k * Math.PI * 6) * 3 * (1 - k); y = barrierY + 4 + k * 40; alpha = 1 - k;
-                    if (m.hurt) ring = ALERT;
-                } else if (m.kind === 'wall') {
-                    const d = (lt - WALK) * V;
-                    if (d < m.len) [x, y] = polyAt(m.path, d);
-                    else {
-                        walledNow++;
-                        const k = Math.min(1, (lt - WALK - m.len / V - HOLD) / BOUNCE);
-                        const [ex, ey] = m.path[m.path.length - 1];
-                        if (k <= 0) { x = ex + Math.sin(lt / 30) * 2; y = ey; }
-                        else { x = ex + (m.bx - ex) * k; y = ey + (barrierY + 40 - ey) * k; alpha = 1 - k; }
-                        if (m.hurt) ring = ALERT;
-                    }
-                } else {
-                    const d = (lt - WALK) * V;
-                    if (d >= m.len) inCount++;
-                    if (m.back && t >= m.expelStart) {
-                        const bd = (t - m.expelStart) * V * 1.5;   // 끌려 나감
-                        if (bd >= m.backLen) return;
-                        [x, y] = polyAt(m.back, bd);
-                        ring = ALERT;
-                        if (y > barrierY) alpha = Math.max(0, 1 - (y - barrierY) / 24);
-                    } else if (d < m.len) [x, y] = polyAt(m.path, d);
-                    else [x, y] = m.path[m.path.length - 1];
-                }
-                if (alpha <= 0) return;
-                g.dot(x, y, m.color, alpha, ring);
+        seatsBy.forEach((list, l) => l.order.push(...list.sort((a, b) => b.rad - a.rad || b.far - a.far)));
+        // 막힌 의원은 뚫린 곳을 비켜 그 사이사이에서 밀친다
+        const free = [];
+        for (let x = RAD; x <= W - RAD; x += GAP / 2) if (lanes.every(l => !l.order.length || Math.abs(l.bx - x) > GAP * 2.2)) free.push(x);
+        r.blocked.forEach(s => add(s, 'troops'));
+        movers.forEach(m => { if (!m.lane) m.gx = free.length ? free[Math.floor(Math.random() * free.length)] : RAD + Math.random() * (W - 2 * RAD); });
+        const n = movers.length;
+        // 줄이 길면 그만큼 빨리 걷는다 (줄 하나가 4초 안팎)
+        const V = Math.max(g.V, Math.max(0, ...lanes.map(l => l.order.length)) * GAP * 1.35 / 4200);
+        const STEP = Math.max(7, Math.min(16, GAP * 0.3 / V));   // 점이 작을수록 잘게 — 한 걸음에 남을 뚫고 들어가지 않게
+        // 처음에는 화면 아래에 줄지어 있다가 한꺼번에 몰려온다 — 먼저 들어갈 사람을 앞줄에, 저마다 갈 곳 가까이에
+        const perRow = Math.max(1, Math.floor(W / (GAP * 1.12)));
+        movers.forEach(m => { m.rank = Math.random(); m.tx = m.gx == null ? 0 : m.gx; });
+        lanes.forEach(l => {
+            const used = new Map(), N = l.order.length || 1, half = Math.min(W * 0.14, N * GAP * 0.12);
+            l.order.forEach((o, k) => {
+                let m = o.m;
+                if (!m) { const pool = used.get(o.color) || [...l.wait.get(o.color)]; used.set(o.color, pool); m = pool.pop(); }
+                m.rank = k / N + (Math.random() - 0.5) * 0.06; m.tx = l.bx + (Math.random() * 2 - 1) * half;
             });
-            g.label(i18n('sim.siege.17'), 8, barrierY + 15, ALERT);
-            if (r.wallSeats.length) g.label(i18n('sim.siege.18', { wallSeats: r.wallSeats.length }), CX + gateHalf + 10, gateY + 4, C.dim);
+        });
+        movers.slice().sort((a, b) => a.rank - b.rank).forEach((m, k) => { m.row = Math.floor(k / perRow); });
+        for (let row = 0; row * perRow < n; row++) {
+            const list = movers.filter(m => m.row === row).sort((a, b) => a.tx - b.tx), step = W / list.length;
+            list.forEach((m, k) => {
+                m.x = m.px = (k + 0.5) * step + (Math.random() - 0.5) * GAP * 0.08;
+                m.y = m.py = H + GAP + row * GAP * 1.3 + Math.random() * GAP * 0.2;
+                m.pace = 0.9 + Math.random() * 0.2;
+            });
+        }
+        const frames = [];
+        const rec = () => { const f = new Float32Array(n * 2); movers.forEach((m, k) => { f[k * 2] = m.x; f[k * 2 + 1] = m.y; }); frames.push(f); };
+        const W1 = Math.ceil(W / GAP) + 3, ROWS = Math.ceil((H * 2 + n * GAP * 1.5 / perRow - barrierY) / GAP) + 6;
+        const head = new Int32Array(W1 * ROWS), link = new Int32Array(n), near = [0, 1, W1 - 1, W1, W1 + 1];
+        let walk = [];
+        // 밖에 있는 점들: 목표로 걷다가 서로 밀어낸다
+        const crowdStep = out => {
+            const fixed = walk.filter(m => m.y > barrierY - GAP), all = out.concat(fixed); // 선을 넘고 있는 사람은 밀리지 않는다
+            out.forEach(m => {
+                const [tx, ty] = m.goal, dx = tx - m.x, dy = ty - m.y, L = Math.hypot(dx, dy) || 1;
+                const sp = V * STEP * m.pace * (m.lead ? 2.2 : m.leave ? 1.5 : 1.2) * Math.min(1, L / GAP);
+                const vx = (m.x - m.px) * 0.8 + (dx / L * sp - (m.x - m.px)) * 0.22, vy = (m.y - m.py) * 0.8 + (dy / L * sp - (m.y - m.py)) * 0.22;
+                m.px = m.x; m.py = m.y;
+                const vl = Math.hypot(vx, vy), lim = Math.min(1, RAD * 0.9 / (vl || 1));
+                m.x += vx * lim; m.y += vy * lim;
+            });
+            for (let it = 0; it < 14; it++) {
+                head.fill(-1);
+                all.forEach((m, k) => { m.cell = Math.floor(m.x / GAP) + 1 + (Math.min(ROWS - 3, Math.max(0, Math.floor((m.y - barrierY) / GAP) + 1)) + 1) * W1; link[k] = head[m.cell]; head[m.cell] = k; });
+                let worst = 0;
+                for (let k = 0; k < all.length; k++) {
+                    const m = all[k], mf = m.go != null && !m.leave;
+                    for (const o of near) for (let e = o === 0 ? link[k] : head[m.cell + o]; e >= 0; e = link[e]) {
+                        const q = all[e], qf = q.go != null && !q.leave;
+                        let dx = q.x - m.x, dy = q.y - m.y, d2 = dx * dx + dy * dy;
+                        if (d2 >= GAP * GAP || (mf && qf)) continue;
+                        if (d2 < 1e-4) { dx = m.id % 2 ? 0.01 : -0.01; dy = 0.01; d2 = 2e-4; }
+                        const d = Math.sqrt(d2), w = mf ? 0 : qf ? 1 : m.lead === q.lead ? 0.5 : m.lead ? 0.02 : 0.98, f = (GAP - d) / d;
+                        if (GAP - d > worst) worst = GAP - d;
+                        m.x -= dx * f * w; m.y -= dy * f * w; q.x += dx * f * (1 - w); q.y += dy * f * (1 - w);
+                    }
+                }
+                out.forEach(m => { m.x = Math.max(RAD, Math.min(W - RAD, m.x)); if (m.y < floorY) m.y = floorY; });
+                if (worst < GAP * 0.03) break;
+            }
+        };
+        movers.forEach((m, k) => { m.id = k; m.lead = false; m.goal = [m.lane ? m.lane.bx : m.gx, floorY]; });
+        // 봉쇄선을 지난 점: 정해진 길을 일정한 빠르기로
+        const walkAt = (m, t) => { [m.x, m.y] = polyAt(m.path, Math.max(0, t - m.go) * V); };
+        const LEADS = 3, plan = { movers, wallers, frames, STEP, GAP, dotR, barrierY, outAt: Infinity, total: Infinity };
+        const sim = (function* () {
+            let t = 0, out = movers.slice();
+            rec(); yield;
+            while (t < 30000 && (lanes.some(l => l.order.length || l.leads.length) || walk.some(m => t < m.at) || t < 2600)) {
+                t += STEP;
+                lanes.forEach(l => {
+                    // 다음에 들어갈 사람 — 뚫린 곳에 가장 가까운 사람부터. 단, 바깥 줄(8줄까지)에서 같은 쪽의 먼 자리가 먼저다 (앉은 사람 위로 지나가지 않게)
+                    while (l.leads.length < LEADS && l.order.length) {
+                        let at = 0, m = l.order[0].m;
+                        if (!m) {
+                            const heads = new Map(), seen = new Set(), rows = new Set();
+                            for (let k = 0; k < l.order.length; k++) {
+                                const o = l.order[k], key = o.rad + '/' + o.side;
+                                rows.add(o.rad); if (rows.size > 8) break;
+                                if (!seen.has(key)) { seen.add(key); if (!heads.has(o.color)) heads.set(o.color, k); }
+                            }
+                            let best = Infinity;
+                            heads.forEach((k, color) => l.wait.get(color).forEach(c => { const d = Math.hypot(c.x - l.bx, c.y - floorY); if (d < best) { best = d; m = c; at = k; } }));
+                            l.wait.get(m.color).delete(m);
+                        }
+                        const o = l.order.splice(at, 1)[0];
+                        if (o.s) m.s = o.s;
+                        m.lead = true; m.next = o.path; m.key = o.m ? '' : o.rad + '/' + o.side; m.since = t; l.leads.push(m);
+                    }
+                    const near = c => Math.hypot(c.x - l.bx, c.y - barrierY);
+                    let m = null;
+                    l.leads.forEach((c, k) => { if (c.y < H && l.leads.findIndex(q => q.key === c.key) === k && (!m || near(c) < near(m))) m = c; });
+                    if (!m) return;
+                    const d = near(m);
+                    if ((d > RAD + 3 + GAP * 0.75 && t - Math.max(m.since, l.last) < 350) || t + d / V < l.pass + GAP * 1.35 / V) return; // 꺾이는 곳에서도 닿지 않을 간격
+                    l.leads.splice(l.leads.indexOf(m), 1); l.last = t;
+                    l.pass = t + d / V;
+                    m.lead = false; m.go = t; m.path = [[m.x, m.y], [l.bx, barrierY]].concat(m.next); m.at = t + polyLen(m.path) / V;
+                    out.splice(out.indexOf(m), 1); walk.push(m);
+                });
+                crowdStep(out);
+                walk.forEach(m => walkAt(m, t));
+                // 봉쇄선 앞까지 온 막힌 의원을 센다
+                out.forEach(m => { if (!m.lane && m.at === Infinity && m.y < floorY + GAP * 4) m.at = t; });
+                rec(); yield;
+            }
+            const inEnd = t;
+            movers.forEach(m => { if (m.at === Infinity) m.at = inEnd; });
+            for (let k = 0; k < 700 / STEP; k++) { t += STEP; crowdStep(out); rec(); yield; }
+            const outAt = plan.outAt = t;
+            if (!r.success) {
+                // 끌려 나감 — 들어온 순서를 거꾸로 되짚는다 (그래서 이때도 겹치지 않는다)
+                const leave = m => { m.leave = true; m.goal = [Math.max(RAD, Math.min(W - RAD, m.x + (m.x - CX) * 0.25)), H + GAP * 6]; };
+                out.forEach(leave);
+                while (t < outAt + 12000 && (walk.length || out.some(m => m.y < H + RAD))) {
+                    t += STEP;
+                    const back = inEnd - (t - outAt) * OUT_K;
+                    walk = walk.filter(m => {
+                        if (back > m.go) { walkAt(m, back); return true; }
+                        m.x = m.path[0][0]; m.y = m.path[0][1]; m.px = m.x; m.py = m.y - 2; m.out = t; leave(m); out.push(m);
+                        return false;
+                    });
+                    out = out.filter(m => m.y < H + GAP * 3);
+                    crowdStep(out);
+                    rec(); yield;
+                }
+            }
+            plan.total = t;
+        })();
+        // 재생하면서 필요한 데까지만 계산한다 (시작할 때 멈칫하지 않게)
+        plan.until = t => { while (plan.total === Infinity && frames.length * STEP <= t + STEP) sim.next(); return plan; };
+        return plan;
+    }
+    function runBreakthroughAnim(cvs, r, finish) {
+        const g = animScene(cvs, r.entered.length + r.blocked.length + r.walled.length, r.wallSeats.length > 0);
+        const plan = lastCrowd = planCrowd(g, r);
+        const { ctx, C, W, CX, ALERT, OK } = g, { movers, wallers, frames, STEP, barrierY } = plan;
+        g.run(t => {
+            const { outAt, total } = plan.until(t);
+            g.base(null, 'breakthrough');
+            // 계엄군 봉쇄선 — 띠와 굵은 점선
+            ctx.fillStyle = ALERT; ctx.globalAlpha = 0.14; ctx.fillRect(0, barrierY - 5, W, 10); ctx.globalAlpha = 1;
+            ctx.save();
+            ctx.strokeStyle = ALERT; ctx.lineWidth = 4; ctx.setLineDash([12, 6]);
+            ctx.beginPath(); ctx.moveTo(4, barrierY); ctx.lineTo(W - 4, barrierY); ctx.stroke();
+            ctx.restore();
+            wallers.forEach(w => g.dot(w.x, w.y, w.color, 1, w.hurt && t > 2000 ? ALERT : g.edge(w.color)));
+            const k = Math.min(frames.length - 1, t / STEP), a = frames[Math.floor(k)], b = frames[Math.ceil(k)], f = k % 1;
+            const leaving = !r.success && t >= outAt;
+            let stopped = 0, walledNow = 0, inCount = 0;
+            movers.forEach((m, n) => {
+                const done = t >= m.at;
+                if (done) { if (m.kind === 'in') inCount++; else if (m.kind === 'wall') walledNow++; else stopped++; }
+                const y = a[n * 2 + 1] + (b[n * 2 + 1] - a[n * 2 + 1]) * f;
+                if (y > g.H + g.dotR) return;
+                g.dot(a[n * 2] + (b[n * 2] - a[n * 2]) * f, y, m.color, 1, (m.kind === 'in' ? leaving : m.hurt && done) ? ALERT : g.edge(m.color));
+            });
+            g.label(i18n('sim.siege.17'), 8, barrierY - 10, ALERT);
+            if (r.wallSeats.length) g.label(i18n('sim.siege.18', { wallSeats: r.wallSeats.length }), CX + plan.GAP * 12, g.gateY + 4, C.dim);
             g.title(i18n('sim.siege.19', { inCount, need: r.need }),
                 i18n('sim.siege.22', { stopped, walledNow: r.walled.length ? (" " + i18n('sim.siege.20', { walledNow })) : '', hurtSeats: r.hurtSeats.length ? (" " + i18n('sim.siege.21', { hurtSeats: r.hurtSeats.length })) : '' }),
-                inCount >= r.need ? OK : (!r.success && t >= expelAt ? ALERT : null));
+                inCount >= r.need ? OK : (leaving ? ALERT : null));
             if (t > total) g.banner(r.success ? i18n('sim.siege.23') : i18n('sim.siege.24'), r.success ? OK : ALERT);
-            else if (!r.success && t >= expelAt) g.banner(i18n('sim.siege.25'), ALERT, 14);
-        }, total, finish);
+            else if (leaving) g.banner(i18n('sim.siege.25'), ALERT, 14);
+        }, skipped => (skipped ? plan.until(Infinity) : plan).total, finish);
     }
 
     // ---- 의장석 점거 애니메이션 ----
@@ -506,13 +641,13 @@
         const { ctx, C, CX, dotR, dots, V, gateY, ALERT, OK, GOLD, podium } = g;
         const hurtSet = new Set(r.hurtSeats.map(s => s.i));
         const partSet = new Set(r.part.map(s => s.i));
-        // 의장석 둘레 자리 (안쪽부터 차례로 채움) — 원 모양으로 겹겹이
-        const slots = [];
-        for (let layer = 0; slots.length < r.part.length + 60; layer++) {
-            const rad = podium.w * 0.55 + dotR * 1.3 + layer * dotR * 2.05;
-            const cap = Math.max(6, Math.floor(2 * Math.PI * rad / (dotR * 2.1)));
-            for (let k = 0; k < cap; k++) { const a = (k + (layer % 2) * 0.5) / cap * Math.PI * 2; slots.push([podium.x + rad * Math.cos(a), podium.y + rad * Math.sin(a) * 0.8]); }
+        // 의장석 둘레 자리 (안쪽부터 차례로 채움) — 서로 겹치지 않게 벌집 모양으로, 단상 · 의장 · 글자 자리는 비운다
+        const slots = [], gap = dotR * 2.12, need = r.part.length + 60, span = Math.ceil(Math.sqrt(need)) + 8;
+        for (let row = -span; row <= span; row++) for (let k = -span; k <= span; k++) {
+            const x = (k + (row & 1) * 0.5) * gap, y = row * gap * 0.866;
+            if (Math.abs(x) > podium.w / 2 + dotR || y < podium.speakerY - podium.y - dotR * 2.4 || y > podium.h / 2 + 13 + dotR) slots.push([podium.x + x, podium.y + y, Math.hypot(x, y * 1.2)]);
         }
+        slots.sort((a, b) => a[2] - b[2]).splice(need);
         const RUSH = 1300, CLASH = 1500;
         const movers = r.part.map((s, k) => {
             const d = dots[s.i];
@@ -544,7 +679,7 @@
             if (r.success && t > clashEnd) { [sx, sy] = polyAt(speakerPath, (t - clashEnd) * V); if (sy > gateY) salpha = Math.max(0, 1 - (sy - gateY) / 30); }
             g.dot(sx, sy, GOLD, salpha, C.text, dotR * 1.1);
             const clashing = t >= arriveAll * 0.7 && t < clashEnd;
-            const jit = () => (clashing ? (Math.random() - 0.5) * 3 : 0);
+            const jit = () => (clashing ? (Math.random() - 0.5) * Math.min(3, dotR * 0.3) : 0);
             guards.forEach(m => {
                 const lt = t - m.start;
                 if (lt < 0) return;
@@ -939,14 +1074,14 @@
         .siege-group-title { font-size: .72rem; color: var(--siege-dim); letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase; }
         .siege-panel select { width: 100%; box-sizing: border-box; }
         .siege-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: .85rem; }
-        .siege-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--siege-acc); }
+        .siege-row input[type=range] { flex: 1; min-width: 0; --ct-c: var(--siege-acc); }
         .siege-row b { min-width: 3.2em; text-align: right; font-weight: normal; color: var(--siege-text); white-space: nowrap; }
         .siege-lbl { min-width: 5.5em; color: var(--siege-dim); font-size: .78rem; display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .siege-dim { color: var(--siege-dim); font-size: .8rem; } .siege-small { font-size: .72rem; }
         .siege-off { opacity: .5; }
         .siege-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-right: 4px; vertical-align: middle; }
         .siege-toggle { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; font-size: .85rem; color: var(--siege-text); cursor: pointer; }
-        .siege-toggle input { margin-top: 3px; accent-color: var(--siege-acc); }
+        .siege-toggle input { margin-top: 3px; --ct-c: var(--siege-acc); }
         .siege-toggle em { display: block; font-style: normal; font-size: .72rem; color: var(--siege-dim); }
         .siege-meter-box { margin-bottom: 10px; }
         .siege-meter-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; color: var(--siege-text); margin-bottom: 6px; }
@@ -1025,6 +1160,6 @@
     `;
     document.head.appendChild(style);
     // 튜토리얼(미리보기 과정)이 진행 상황을 읽고 모드를 바꾸는 창구
-    window.HemiSiege = { get log() { return S.log; }, setMode(m) { ui.mode = m; renderSiege(); } };
+    window.HemiSiege = { get log() { return S.log; }, get lastCrowd() { return lastCrowd; }, setMode(m) { ui.mode = m; renderSiege(); } };
     window.addEventListener('load', () => setTimeout(refresh, 0));
 })();

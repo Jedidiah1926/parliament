@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="css/popvote.css">
     <link rel="stylesheet" href="css/help.css">
     <link rel="stylesheet" href="css/scrollbars.css">
+    <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
@@ -974,7 +975,7 @@
                             <div style="display:flex;align-items:center;gap:8px;">
                                 <input type="range" id="districtLabelScaleSlider" min="50" max="200" value="100"
                                     oninput="setDistrictLabelScale(this.value)"
-                                    style="-webkit-appearance:none;flex:1;background:transparent;">
+                                    style="flex:1;min-width:0;">
                                 <span id="districtLabelScaleVal" style="color:var(--tno-neon);width:44px;text-align:right;font-size:0.85rem;">100%</span>
                             </div>
                         </div>
@@ -1095,7 +1096,7 @@
                     <label style="flex:0 0 70px;color:#aaa;font-size:0.85rem;margin:0;" data-i18n="sim.contentElecGeneral.12">개표 속도</label>
                     <input type="range" id="elecSpeed" min="1" max="100" value="80"
                         oninput="document.getElementById('elecSpeedVal').innerText=this.value"
-                        style="-webkit-appearance:none;width:100%;background:transparent;">
+                        style="width:100%;">
                     <span id="elecSpeedVal" style="width:28px;color:var(--tno-neon);text-align:right;">80</span>
                 </div>
                 <div style="height:14px;background:#111;border:1px solid var(--tno-border);margin-bottom:8px;overflow:hidden;">
