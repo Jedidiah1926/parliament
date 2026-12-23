@@ -16,7 +16,7 @@
     // 잠금 항목 → 편집 함수 · 편집 화면(안내를 띄울 곳)
     const LOCKS = {
         parties: {
-            tabs: ['contentParty', 'contentIdeology'],
+            tabs: ['contentParty', 'contentPartypol', 'contentIdeology'],
             fns: ['addParty', 'removeParty', 'updateParty', 'duplicateParty', 'updatePartyStatus', 'updatePartyColorText', 'updatePartyColorPicker', 'openPartyMergeDialog', 'executePartyMerge',
                 'mergePartiesInto', 'togglePartyMergeSource', 'togglePartyMergeFaction', 'addFaction', 'removeFaction', 'updateFaction', 'updateFactionById', 'updateFactionColorText', 'updateFactionColorPicker',
                 'duplicateFaction', 'splitFaction', 'moveFactionsToParty', 'toggleFactionHome', 'setPartyFactionElection', 'addIdeology', 'removeIdeology', 'updateIdeology', 'addSubIdeology', 'removeSubIdeology',
@@ -59,6 +59,7 @@
     const categoryOf = (cat, name, args) => (name === 'updateParty' && SEAT_FIELDS.has(String(args[1])) ? 'seats' : name === 'updateParty' && args[1] === 'isRuling' ? 'government' : cat);
     // 게임 진행 화면 — 여기서 일어난 조작이 편집 함수를 부르면(선거 반영 · 표결 · 왕실 전환 …) 막지 않는다
     const PLAY_SURFACES = ['#mainContentCampaign', '#contentDecisions', '.sm-overlay', '.cp-overlay', '.ca-overlay', '[data-campaign-next-turn]', '[data-campaign-toggle]', '[data-campaign-speed]',
+        '#contentPartypol', // 당내 정치 — 선출 · 당론 · 징계는 진행이라 통과, 직접 고치는 칸은 js/party-politics.js가 스스로 막는다
         '#mainContentLaw', '#contentCouncil', '#contentSign', '#contentCouncilArchive', '#contentElecGeneral', '#contentElecPresidential', '#contentElecLocal', '#contentReferendum', '#contentFraud',
         '#contentRoyal', '#contentCoup', '#contentRevolution', '#contentSiege', '#contentEcoMonetary', '#contentEcoFiscal'].join(',');
 

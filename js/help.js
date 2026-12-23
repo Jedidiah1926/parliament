@@ -43,6 +43,11 @@
                     ],
                 },
                 {
+                    btn: 'subTabPartypol', open: go('setup', 'partypol'),
+                    desc: i18n('sim.help.partypol'),
+                    inner: [[i18n('sim.help.partypolAuto'), i18n('sim.help.partypolAutoText')]],
+                },
+                {
                     btn: 'subTabSettings', open: go('setup', 'settings'),
                     desc: i18n('sim.help.10'),
                     inner: [[i18n('sim.help.11'), i18n('sim.help.12')]],
