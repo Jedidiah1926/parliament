@@ -1,7 +1,7 @@
 // 게임에 든 폰트는 어느 테마 · 어느 언어에서나 고를 수 있다 (js/fonts.js · 설정 › 폰트)
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
-const IDS = ['builtin:pretendard', 'builtin:neodgm', 'builtin:maruminya'];
+const IDS = ['builtin:pretendard', 'builtin:nanumneo', 'builtin:neodgm', 'builtin:maruminya'];
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true });
     try {
@@ -14,20 +14,20 @@ const IDS = ['builtin:pretendard', 'builtin:neodgm', 'builtin:maruminya'];
                 if (l === 'ja') HemiLang.install({ format: 'dno-lang-pack@1', code: 'ja', name: '日本語', keys: { 'common.delete': '削除' } });
                 localStorage.setItem('hemiLang', l);
             }, [theme, lang]); await p.goto(base + '/settings.html#font');
-            await p.waitForFunction(() => document.querySelectorAll('#fontList .font-row').length >= 3);
+            await p.waitForFunction(() => document.querySelectorAll('#fontList .font-row').length >= 4);
             assert.equal(await p.evaluate(() => HemiLang.lang), lang, where);
-            const def = fam === 'modern' ? IDS[0] : lang === 'ja' ? IDS[2] : IDS[1];
+            const def = fam === 'modern' ? IDS[0] : lang === 'ja' ? IDS[3] : IDS[2];
             const rows = await p.evaluate(() => [...document.querySelectorAll('#fontList [data-font]')].map(b => [b.dataset.font, b.getAttribute('aria-checked')]));
-            assert.deepEqual(rows.map(r => r[0]).sort(), IDS.slice().sort(), `${where}: 세 폰트가 모두 목록에`);
+            assert.deepEqual(rows.map(r => r[0]).sort(), IDS.slice().sort(), `${where}: 네 폰트가 모두 목록에`);
             assert.deepEqual(rows[0], [def, 'true'], `${where}: 기본 폰트가 맨 앞에 골라져 있다`);
-            // 글자 폭으로 실제로 바뀌었는지 본다 — 화면 글꼴과 그 폰트의 미리보기 글꼴이 같은 폭, 서로 다른 세 폭
+            // 글자 폭으로 실제로 바뀌었는지 본다 — 화면 글꼴과 그 폰트의 미리보기 글꼴이 같은 폭, 폰트마다 다른 폭
             const width = id => p.evaluate(async id => {
                 const f = HemiFont.builtins().find(x => x.id === id), text = '국회의석ABC123', measure = async family => {
                     const s = document.createElement('span'); s.textContent = text; s.style.cssText = 'position:absolute;font-size:40px;font-weight:400;white-space:nowrap'; if (family) s.style.setProperty('font-family', family, 'important'); else s.style.fontFamily = 'NeoDunggeunmo';
                     document.body.append(s); await document.fonts.load(`40px ${family || (document.documentElement.dataset.themeFamily === 'tno' ? 'NeoDunggeunmo' : "'Hemicycle User Font'")}`, text).catch(() => {}); await document.fonts.ready; await new Promise(r => setTimeout(r, 60));
                     const w = s.getBoundingClientRect().width; s.remove(); return w;
                 };
-                return [await measure(''), await measure(HemiFont.previewFamily(f))];
+                return [await measure(''), await measure(HemiFont.previewFamily(f)) * f.adjust / 100];
             }, id);
             const seen = new Set();
             for (const id of [...IDS.filter(x => x !== def), def]) {

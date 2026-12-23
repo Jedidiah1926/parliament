@@ -15,11 +15,13 @@
 
     // 게임에 든 폰트 — 이름은 설정 화면이 번역해서 보인다 (settings.font.name.*)
     const BUILTIN = {
-        'builtin:pretendard': { file: 'fonts/pretendard/PretendardVariable.woff2', weight: '45 920' },
-        'builtin:neodgm': { file: 'fonts/neodgm/neodgm.woff2', weight: '400' },
-        'builtin:maruminya': { file: 'fonts/maruminya/x12y12pxMaruMinyaHangul.woff2', weight: '400' },
+        'builtin:pretendard': { faces: [['fonts/pretendard/PretendardVariable.woff2', '45 920']] },
+        // 나눔스퀘어 네오는 Pretendard보다 글자가 10%쯤 넓고 굵은 글씨가 가늘다 — 크기를 92%로 맞추고 700부터는 한 단계 굵은 파일로
+        'builtin:nanumneo': { adjust: 92, faces: [['bRg', '1 550'], ['cBd', '551 650'], ['dEb', '651 750'], ['eHv', '751 1000']].map(([w, r]) => [`fonts/nanumsquareneo/NanumSquareNeoTTF-${w}.woff2`, r]) },
+        'builtin:neodgm': { faces: [['fonts/neodgm/neodgm.woff2', '400']] },
+        'builtin:maruminya': { faces: [['fonts/maruminya/x12y12pxMaruMinyaHangul.woff2', '400']] },
     };
-    const builtin = (id, adjust) => ({ id, source: 'builtin', title: '', author: '', adjust: clampAdjust(adjust), faces: [{ url: BUILTIN[id].file, weight: BUILTIN[id].weight, style: 'normal' }] });
+    const builtin = (id, adjust) => ({ id, source: 'builtin', title: '', author: '', adjust: clampAdjust(adjust || BUILTIN[id].adjust), faces: BUILTIN[id].faces.map(([url, weight]) => ({ url, weight, style: 'normal' })) });
     // 네온의 기본 폰트는 언어를 따른다 (일본어는 마루미냐 — js/lang.js)
     const defaultId = family => (family === 'modern' ? 'builtin:pretendard' : document.documentElement.getAttribute('data-neon-font') === 'maruminya' ? 'builtin:maruminya' : 'builtin:neodgm');
 

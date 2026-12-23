@@ -297,6 +297,7 @@ window.HemiLangPacks.en = {
   "settings.font.list": "Choose a font",
   "settings.font.modern": "Light · Dark",
   "settings.font.name.maruminya": "MaruMinya Hangul",
+  "settings.font.name.nanumneo": "NanumSquare Neo",
   "settings.font.name.neodgm": "NeoDunggeunmo",
   "settings.font.name.pretendard": "Pretendard",
   "settings.font.neon": "Neon",
