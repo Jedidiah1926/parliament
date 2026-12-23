@@ -43,6 +43,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', shot = proc
             });
             assert.equal(r.bars, 14); assert.ok(r.gap, '정당 사이 틈'); assert.deepEqual(r.under, [4, 1, 2], '집권 · 각외협력 · 그 밖의 연정 선'); assert.deepEqual(r.names, ['흑황연정 279', '흑황연정 282', '적녹연합 232', '흑황연정 288', '적녹연합 230', '흑황연정 250']); assert.equal(r.keys, 3); assert.equal(r.govLabels, 2, '집권 이름은 바뀔 때만');
             assert.deepEqual(r.delta, ['▼3', '▲2', '▲1', '▼31', '▲1', '▲5', '▲35', '▼37', '▲3', '▼1']); assert.equal(r.dark, 'rgb(23, 24, 28)'); assert.equal(r.light, 'rgb(255, 255, 255)');
+            // 흐름은 곧게 나가고 들어온다 (막대 가까이에서는 막대와 같은 자리)
+            assert.ok(await p.evaluate(() => [...document.querySelectorAll('#histHistWrap .hist-h-flow')].every(e => { const b = e.getBBox(), n = e.getAttribute('d').match(/-?[\d.]+/g).map(Number), at = (x, y) => e.isPointInFill(new DOMPoint(x, y)), h = b.height;
+                return (n[2] - n[0] < 6 || (at(n[0] + 1.5, b.y + h * .25) && at(n[2] - 1.5, b.y + h * .25))) && !e.getAttribute('d').includes('NaN'); })), '짧은 곡선');
             assert.deepEqual(r.notes, ['→ 새사민당']); assert.ok(r.inside, '글자가 막대 안에');
             if (shot) await p.locator('#dispPanelTimeline .hist-hist-box').screenshot({ path: `${shot}/history-${theme}.png` });
 

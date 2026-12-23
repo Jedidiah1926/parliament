@@ -216,7 +216,9 @@
         let flows = '', notes = '', bars = '', labels = '';
         for (let i = 0; i < snaps.length - 1; i++) {
             const yb = yOf(i) + BAR, yt = yOf(i + 1), ym = (yb + yt) / 2;
-            const ribbon = (a0, a1, c0, c1, fill, title, rows) => { flows += `<path d="M${a0},${yb} L${a1},${yb} C${a1},${ym} ${c1},${ym} ${c1},${yt} L${c0},${yt} C${c0},${ym} ${a0},${ym} ${a0},${yb} Z" fill="${fill}" class="hist-h-hit hist-h-flow"${infoTag(title, rows)}/>`; };
+            // 띠의 옆선 — 곧게 가다가 가운데 40%에서만 휜다
+            const side = (x0, y0, x1, y1) => { const q = (y1 - y0) * .3; return `L${x0},${y0 + q} C${x0},${ym} ${x1},${ym} ${x1},${y1 - q} L${x1},${y1}`; };
+            const ribbon = (a0, a1, c0, c1, fill, title, rows) => { flows += `<path d="M${a0},${yb} L${a1},${yb} ${side(a1, yb, c1, yt)} L${c0},${yt} ${side(c0, yt, a0, yb)} Z" fill="${fill}" class="hist-h-hit hist-h-flow"${infoTag(title, rows)}/>`; };
             const when = sn => sn.label || sn.date || '';
             ids.forEach(id => {
                 const [a0, a1] = inset(spans[i][id]), [c0, c1] = inset(spans[i + 1][id]);
