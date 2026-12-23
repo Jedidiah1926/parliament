@@ -21,9 +21,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', shot = proc
                 try { HemiTutorial.stop(); } catch (e) { /* 꺼져 있음 */ }
                 // 녹색당 · 사민당 · 자민당 · 기민련 — 새로 생김 · 사라짐 · 당명 변경 · 집권 교체
                 const ids = parties.filter(x => x.seatsHouse > 0).slice(0, 4).map(x => x.id);
-                [[0, 241, 34, 245], [0, 238, 36, 246], [25, 207, 37, 251], [60, 180, 0, 280]].forEach((st, i) => {
+                coalitions.splice(0, coalitions.length, { id: 'g', name: '흑황연정', color: '#333333', members: [ids[2], ids[3]], isRuling: true, leadPartyId: ids[3], externalSupporters: [], externalSupportLabel: '신임과 보완' });
+                [[0, 241, 34, 245], [0, 238, 36, 246], [25, 207, 37, 251], [60, 170, 40, 250]].forEach((st, i) => {
                     ids.forEach((id, k) => { parties.find(x => x.id === id).seatsHouse = st[k]; });
                     if (i === 2) { const q = parties.find(x => x.id === ids[1]); q.name = '새사민당'; q.color = '#c2185b'; }
+                    if (i === 2) coalitions.push({ id: 'o', name: '적녹연합', color: '#ff66aa', members: [ids[0], ids[1]], isRuling: false, leadPartyId: ids[1], externalSupporters: [] });
+                    if (i === 3) { toggleCoalitionMember('g', ids[2], false); toggleCoalitionExternalSupport('g', ids[2], true); } // 프리셋의 정당 집권 표시도 함께 풀린다
                     HemiHistory.record(['1980년 총선', '1983년 총선', '1987년 총선', '1990년 총선'][i]);
                 });
                 switchMainTab('setup'); switchSubTab('setup', 'timeline'); switchDispTab('timeline');
@@ -34,12 +37,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', shot = proc
                 const bars = q('.hist-h-bar').map(e => [n(e, 'y'), n(e, 'x'), n(e, 'x') + n(e, 'width')]), rows = {};
                 bars.forEach(b => (rows[b[0]] = rows[b[0]] || []).push(b));
                 const seg = t => q('.hist-h-seg').find(e => e.textContent === t);
-                return { bars: bars.length, gap: Object.values(rows).every(l => l.sort((a, b) => a[1] - b[1]).every((b, i) => !i || b[1] - l[i - 1][2] >= 1)), gov: q('.hist-h-gov').length, govLabels: q('.hist-h-gov-lab').length,
+                return { under: ['gov', 'ext', 'coal'].map(k => q('.hist-h-' + k).length), names: q('.hist-h-under-lab').map(e => e.textContent), keys: document.querySelectorAll('#histHistWrap .hist-h-key').length, bars: bars.length, gap: Object.values(rows).every(l => l.sort((a, b) => a[1] - b[1]).every((b, i) => !i || b[1] - l[i - 1][2] >= 1)), govLabels: q('.hist-h-gov-lab').length,
                     delta: q('.hist-h-delta').map(e => e.textContent), dark: getComputedStyle(seg('34')).fill, light: getComputedStyle(seg('사회민주당 241')).fill, notes: q('.hist-h-note').map(e => e.textContent),
                     inside: q('.hist-h-seg').every(t => { const b = t.getBBox(); return bars.some(x => b.x >= x[1] - 1 && b.x + b.width <= x[2] + 1); }) };
             });
-            assert.equal(r.bars, 13); assert.ok(r.gap, '정당 사이 틈'); assert.equal(r.gov, 4, '기록마다 집권 밑줄 하나'); assert.equal(r.govLabels, 2, '집권 이름은 바뀔 때만');
-            assert.deepEqual(r.delta, ['▼3', '▲2', '▲1', '▼31', '▲1', '▲5', '▲35', '▼27', '▲29']); assert.equal(r.dark, 'rgb(23, 24, 28)'); assert.equal(r.light, 'rgb(255, 255, 255)');
+            assert.equal(r.bars, 14); assert.ok(r.gap, '정당 사이 틈'); assert.deepEqual(r.under, [4, 1, 2], '집권 · 각외협력 · 그 밖의 연정 선'); assert.deepEqual(r.names, ['흑황연정 279', '흑황연정 282', '적녹연합 232', '흑황연정 288', '적녹연합 230', '흑황연정 250']); assert.equal(r.keys, 3); assert.equal(r.govLabels, 2, '집권 이름은 바뀔 때만');
+            assert.deepEqual(r.delta, ['▼3', '▲2', '▲1', '▼31', '▲1', '▲5', '▲35', '▼37', '▲3', '▼1']); assert.equal(r.dark, 'rgb(23, 24, 28)'); assert.equal(r.light, 'rgb(255, 255, 255)');
             assert.deepEqual(r.notes, ['→ 새사민당']); assert.ok(r.inside, '글자가 막대 안에');
             if (shot) await p.locator('#dispPanelTimeline .hist-hist-box').screenshot({ path: `${shot}/history-${theme}.png` });
 
@@ -47,7 +50,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', shot = proc
             await p.locator('#histHistWrap .hist-h-bar').first().click(); assert.match(await p.locator('#seatInfoCard').innerText(), /241/);
             await p.evaluate(() => closeSeatInfoCard());
             const f = await p.locator('#histHistWrap .hist-h-flow').first().boundingBox(); await p.mouse.click(f.x + f.width / 2, f.y + f.height * .35); assert.match(await p.locator('#seatInfoCard').innerText(), /238/);
-            await p.locator('[data-hmode="count"]').click(); assert.equal(await p.locator('#histHistWrap .hist-h-bar').count(), 13);
+            await p.locator('[data-hmode="count"]').click(); assert.equal(await p.locator('#histHistWrap .hist-h-bar').count(), 14);
             // 내보내기
             await svg.click({ button: 'right', position: { x: 300, y: 5 } }); await p.evaluate(() => { openExportDialog(); setExportFormat('png'); });
             const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { performExport(); })]);

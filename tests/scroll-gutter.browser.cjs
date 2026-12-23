@@ -28,6 +28,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.ok(await p.evaluate(() => document.querySelector('#tutDetailList .tut-folder:last-child .tut-folder-head').getAnimations().length > 0), '폴더 줄이 미끄러진다');
             await p.waitForTimeout(350); rows.push(await row(p, '#tutDetailList .tut-folder-head', '.save-select-list'));
             await p.click('#tutDetailList [data-folder="election"]'); await p.waitForTimeout(350);
+            await p.waitForFunction(() => document.getElementById('tutDetailList').getAnimations({ subtree: true }).every(a => a.playState !== 'running' && a.playState !== 'paused')); // 바쁜 컴퓨터에서는 더 걸린다
             assert.deepEqual(await tops(), closed, '접으면 제자리로');
             same(rows, '튜토리얼 창');
 
