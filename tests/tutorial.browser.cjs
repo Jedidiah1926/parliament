@@ -1,4 +1,4 @@
-// 튜토리얼 (js/tutorial.js) — 기본 · 심화 폴더, NEW! 표시, 시작하기 창과 게임 안 목차, 새 과정 4개를 끝까지
+// 튜토리얼 (js/tutorial.js) — 기본 · 심화 폴더, NEW! 표시, 메인 메뉴의 튜토리얼 창과 게임 안 목차, 새 과정 4개를 끝까지
 //   python3 -m http.server 8000 & node tests/tutorial.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = process.env.SHOT;
@@ -9,9 +9,19 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
         const shot = async n => { if (SHOT) await p.screenshot({ path: `${SHOT}-${n}.png` }); };
 
-        // ---- 시작하기 창 ----
-        await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.waitForSelector('#tutDetailList .tut-folder');
-        assert.match(await p.locator('.save-select-head').innerText(), /시작하기/);
+        // ---- 메인 메뉴 · 시작하기 창의 처음 안내 ----
+        await p.goto(base + '/index.html'); await shot('home');
+        assert.deepEqual(await p.locator('.home-menu .home-menu-label').allInnerTexts(), ['시작하기', '튜토리얼', '설정']); assert.equal(await p.locator('#homeMakerHub').innerText(), '만들기');
+        const same = await p.evaluate(() => ['homeMakerHub', 'homeLangBtn'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; })); assert.deepEqual(same[0], same[1]); // 작은 버튼 둘이 줄이 맞는다
+        await p.locator('.home-menu-primary').click(); assert.deepEqual(await p.locator('#saveSelectOverlay .save-select-tab').allInnerTexts(), ['새로 시작', '이어하기', '시나리오 · 챌린지']);
+        await shot('first'); await p.locator('#ssFirstHint').click(); assert.equal(await p.locator('#saveSelectOverlay').isVisible(), false); assert.equal(await p.locator('#tutorialOverlay').isVisible(), true);
+        await p.keyboard.press('Escape'); assert.equal(await p.locator('#tutorialOverlay').isVisible(), false);
+        await p.evaluate(() => { localStorage.setItem('hemiSaveSelectTab', 'tutorial'); localStorage.setItem('hemiTutorialDoneIds', '["tour"]'); }); await p.locator('.home-menu-primary').click(); // 예전에 튜토리얼 탭을 기억해 둔 사람 · 이미 해 본 사람
+        assert.equal(await p.locator('[data-ss-panel="new"]').isVisible(), true); assert.equal(await p.locator('#ssFirstHint').isVisible(), false); await p.evaluate(() => localStorage.clear());
+
+        // ---- 튜토리얼 창 ----
+        await p.reload(); await p.locator('#homeTutorialBtn').click(); await p.waitForSelector('#tutDetailList .tut-folder');
+        assert.match(await p.locator('#tutorialOverlay .save-select-head').innerText(), /튜토리얼/);
         const cat = await p.evaluate(() => HemiTutorial.catalog()), folders = await p.evaluate(() => HemiTutorial.folders());
         assert.deepEqual(cat.filter(l => l.group === 'basic').map(l => l.id), ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save']);
         assert.equal(new Set(cat.map(l => l.id)).size, cat.length); assert.deepEqual(cat.map(l => l.no), cat.map((_, i) => i + 1));
