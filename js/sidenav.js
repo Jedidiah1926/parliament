@@ -5,11 +5,14 @@
 // MutationObserver로 원래 버튼의 활성/표시/라벨(언어 전환 포함) 변화를 따라간다.
 // 모양은 css/sidenav.css(네온 기본) + css/modern.css(라이트/다크).
 // (접힌 상태 · 묶음 열림은 localStorage에 기억한다)
+// 화면이 여러 장인 탭은 패널 안에 탭을 또 만들지 않고, 여기에서 "폴더 안의 폴더"로 보인다:
+//   window.HemiSideViews[탭 버튼 id] = { list: () => [{ id, label, count }], now: () => 보는 화면 id, go: id => 그 화면으로 } — 바뀌면 HemiSideNav.refresh()
 (function () {
     'use strict';
 
     const COLLAPSE_KEY = 'hemiSideNavCollapsed';
-    const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups';
+    const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups', OPEN_SUBS_KEY = 'hemiSideNavOpenSubs';
+    const VIEWS = window.HemiSideViews = window.HemiSideViews || {};
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
     const GROUP_TONES = { campaign: 'gold', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'danger' };
 
@@ -26,7 +29,7 @@
             { key: 'economy', icon: '💹', label: i18n('sim.mainContentHelp.6'), ver: '1.6.9', after: 'nation' },
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
             // 1.7.8 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다 (아래 1.7.4 ~ 1.7.9 항목도 같음)
-            { key: 'court', icon: '⚖', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
+            { key: 'court', icon: '🔨', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
         ],
         items: [
             { main: 'election', id: 'elecSubTabCivil', label: i18n('sim.sidenav.pv.civil'), ver: '1.7.4', after: 'elecSubTabApproval' },
@@ -95,23 +98,66 @@
         const set = closedGroups();
         if (closing) set.add(key); else set.delete(key);
         safeSet(CLOSED_GROUPS_KEY, JSON.stringify(Array.from(set)));
+        slide(items, closing, () => g.classList.toggle('closed', closing));
+    }
+    // 목록을 부드럽게 여닫기 — apply가 closed를 붙이거나 뗀다
+    function slide(items, closing, apply) {
         const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!items || reduce || typeof items.animate !== 'function') { g.classList.toggle('closed', closing); return; }
+        if (!items || reduce || typeof items.animate !== 'function') { apply(); return; }
         if (items._anim) items._anim.cancel();
         const opts = { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' };
-        if (closing) {
-            const h = items.getBoundingClientRect().height;
+        const run = (from, to, end) => {
             items.style.overflow = 'hidden';
-            items._anim = items.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], opts);
-            items._anim.onfinish = () => { g.classList.add('closed'); items.style.overflow = ''; items._anim = null; };
-        } else {
-            g.classList.remove('closed');
-            const h = items.getBoundingClientRect().height;
-            items.style.overflow = 'hidden';
-            items._anim = items.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], opts);
-            items._anim.onfinish = () => { items.style.overflow = ''; items._anim = null; };
-        }
+            items._anim = items.animate([{ height: from + 'px', opacity: closing ? 1 : 0 }, { height: to + 'px', opacity: closing ? 0 : 1 }], opts);
+            items._anim.onfinish = () => { if (end) end(); items.style.overflow = ''; items._anim = null; };
+        };
+        if (closing) run(items.getBoundingClientRect().height, 0, apply);
+        else { apply(); run(0, items.getBoundingClientRect().height); }
     }
+    function openSubs() { try { return new Set(JSON.parse(safeGet(OPEN_SUBS_KEY) || '[]')); } catch (e) { return new Set(); } }
+    const CHEV = '<svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    // 폴더 안의 폴더 — 머리를 누르면 그 화면으로(이미 보고 있으면 여닫기), 화살표는 언제나 여닫기
+    function subFolder(head, src, show) {
+        const wrap = document.createElement('div'), kids = document.createElement('div'), f = { wrap, kids, views: VIEWS[src.id], rows: [], on: false };
+        wrap.className = 'mn-sub' + (openSubs().has(src.id) ? '' : ' closed');
+        kids.className = 'mn-subitems';
+        head.classList.add('mn-sub-head');
+        head.insertAdjacentHTML('beforeend', '<span class="mn-n" hidden></span><span class="mn-fold">' + CHEV + '</span>');
+        wrap.append(head, kids);
+        f.closed = () => wrap.classList.contains('closed') || wrap.classList.contains('single');
+        f.set = open => {
+            if (wrap.classList.contains('single') || open === !f.closed()) return;
+            const saved = openSubs(); if (open) saved.add(src.id); else saved.delete(src.id);
+            safeSet(OPEN_SUBS_KEY, JSON.stringify([...saved]));
+            slide(kids, !open, () => { wrap.classList.toggle('closed', !open); f.sync(f.on); });
+        };
+        f.sync = on => {
+            const list = f.views.list(), now = f.views.now();
+            wrap.classList.toggle('single', list.length < 2); // 화면이 하나뿐이면 보통 항목처럼
+            if (f.ids !== list.map(v => v.id).join()) {
+                f.ids = list.map(v => v.id).join();
+                kids.innerHTML = '';
+                f.rows = list.map(v => {
+                    const it = document.createElement('button');
+                    it.type = 'button'; it.className = 'mn-item mn-subitem'; it.dataset.sideView = `${src.id}/${v.id}`; it.dataset.tipWhen = 'collapsed';
+                    it.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-n" hidden></span>';
+                    it.addEventListener('click', () => { f.views.go(v.id); show(); refresh(); });
+                    kids.appendChild(it); return it;
+                });
+            }
+            const put = (el, n) => { const b = el.querySelector('.mn-n'), t = n ? String(n) : ''; b.hidden = !n; if (b.textContent !== t) b.textContent = t; };
+            list.forEach((v, i) => { const it = f.rows[i], tx = it.querySelector('.mn-text'); if (tx.textContent !== v.label) tx.textContent = v.label; it.title = v.label; it.classList.toggle('active', on && !f.closed() && v.id === now); it.disabled = src.disabled; put(it, v.count); });
+            put(head, f.closed() ? list.reduce((n, v) => n + (v.count || 0), 0) : 0);
+            head.classList.toggle('active', on && f.closed()); head.classList.toggle('here', on);
+            head.setAttribute('aria-expanded', String(!f.closed()));
+            const cur = list.length > 1 && list.find(v => v.id === now); return on && cur ? cur.label : '';
+        };
+        return f;
+    }
+    let refresh = () => {};
+    // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
+    let seen = '';
+    window.HemiSideNav = { refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
     function closedGroups() {
         try { return new Set(JSON.parse(safeGet(CLOSED_GROUPS_KEY) || '[]')); } catch (e) { return new Set(); }
     }
@@ -192,12 +238,15 @@
                 it.className = 'mn-item';
                 it.dataset.tipWhen = 'collapsed'; // 접혀서 점일 때만 이름표
                 it.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span>';
-                it.addEventListener('click', () => {
-                    if (!mainBtn.classList.contains('active')) mainBtn.click();
-                    subBtn.click();
+                const show = () => { if (!mainBtn.classList.contains('active')) mainBtn.click(); subBtn.click(); };
+                if (!VIEWS[subBtn.id]) { it.addEventListener('click', show); itemsEl.appendChild(it); return { el: it, src: subBtn }; }
+                const f = subFolder(it, subBtn, show);
+                it.addEventListener('click', e => {
+                    if (e.target.closest('.mn-fold') || f.on) { f.set(f.closed()); return; }
+                    show(); f.set(true);
                 });
-                itemsEl.appendChild(it);
-                return { el: it, src: subBtn };
+                itemsEl.appendChild(f.wrap);
+                return { el: it, src: subBtn, f };
             });
             head.dataset.tipWhen = 'collapsed'; // 접혔을 때만 묶음 이름
             head.addEventListener('click', () => {
@@ -243,7 +292,7 @@
             const it = lockedItem(fi.label, fi.ver, fi.id);
             it.dataset.lockedId = fi.id;
             const real = grp.items.find(x => x.src.id === fi.after);
-            placeAfter(itemsEl, it, real ? real.el : itemsEl.querySelector(`[data-locked-id="${fi.after}"]`));
+            placeAfter(itemsEl, it, real ? (real.f ? real.f.wrap : real.el) : itemsEl.querySelector(`[data-locked-id="${fi.after}"]`));
         });
 
         setupSearch(nav, groups);
@@ -252,7 +301,7 @@
         const nationDst = nav.querySelector('#mnNationName');
 
         function sync() {
-            let activeGroup = null, activeItem = null;
+            let activeGroup = null, activeItem = null, activeView = '';
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
                 grp.head.querySelector('.mn-icon').textContent = icon;
@@ -262,7 +311,7 @@
                 grp.g.classList.toggle('active', isActive);
                 grp.g.style.display = isHidden(grp.mainBtn) ? 'none' : '';
                 if (isActive) activeGroup = label;
-                grp.items.forEach(({ el, src }) => {
+                grp.items.forEach(({ el, src, f }) => {
                     const text = src.textContent.replace(/\s+/g, ' ').trim();
                     // ⚠(부정선거)는 글꼴마다 기호 위치가 달라 위로 뜨므로, 글자 대신 가운데 맞춘 경고 아이콘을 그린다
                     const tx = el.querySelector('.mn-text');
@@ -273,12 +322,16 @@
                         delete el.dataset.icon;
                     }
                     el.title = text;
-                    el.style.display = isHidden(src) ? 'none' : '';
+                    (f ? f.wrap : el).style.display = isHidden(src) ? 'none' : '';
                     el.disabled = src.disabled;
                     el.classList.toggle('danger', src.classList.contains('sub-tab-btn-danger'));
                     const on = isActive && src.classList.contains('active');
-                    el.classList.toggle('active', on);
                     if (on) activeItem = text;
+                    if (!f) { el.classList.toggle('active', on); return; }
+                    // 다른 곳에서 이 화면으로 왔으면 폴더를 펼쳐 어디인지 보인다
+                    const came = on && !f.on; f.on = on;
+                    const view = f.sync(on); if (on) activeView = view;
+                    if (came) f.set(true);
                 });
             });
             title.innerHTML = '';
@@ -294,8 +347,9 @@
                 title.appendChild(a);
                 if (activeItem) {
                     const sep = document.createElement('span'); sep.className = 'mn-crumb-sep'; sep.textContent = '›';
-                    const b = document.createElement('span'); b.className = 'mn-crumb-current'; b.textContent = activeItem;
+                    const b = document.createElement('span'); b.className = activeView ? 'mn-crumb' : 'mn-crumb-current'; b.textContent = activeItem;
                     title.append(sep, b);
+                    if (activeView) { const s2 = sep.cloneNode(true), c = document.createElement('span'); c.className = 'mn-crumb-current'; c.textContent = activeView; title.append(s2, c); }
                 }
             }
             if (nationSrc) nationDst.textContent = nationSrc.textContent.trim();
@@ -307,6 +361,7 @@
             scheduled = true;
             requestAnimationFrame(() => { scheduled = false; sync(); });
         }
+        refresh = scheduleSync;
         const observer = new MutationObserver(scheduleSync);
         const opts = { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled'], childList: true, characterData: true, subtree: true };
         observer.observe(document.querySelector('.main-tab-container'), opts);
@@ -411,13 +466,14 @@
             if (!grp.items.some(({ src }) => !isHidden(src))) out.push({ kind: 'menu', text: gLabel, path: gLabel, go: () => grp.mainBtn.click(), w: 3 });
             const help = grp.key === 'help'; // 도움말 글은 실제 기능 탭보다 뒤로
             const seenPanel = new Set();
-            grp.items.forEach(({ src }) => {
+            grp.items.forEach(({ src, f }) => {
                 if (isHidden(src)) return;
                 const label = src.textContent.replace(/\s+/g, ' ').trim(); // ⚠(잠긴 부정선거)는 그대로 — 이름은 잠금을 풀어야 보임
                 const path = `${gLabel} › ${label}`;
                 const go = () => { if (!grp.mainBtn.classList.contains('active')) grp.mainBtn.click(); src.click(); };
                 const panel = contentOf(src);
                 out.push({ kind: 'menu', text: label, path, go, panel, w: help ? 1 : 3 });
+                if (f && f.views.list().length > 1) f.views.list().forEach(v => out.push({ kind: 'menu', text: v.label, path: `${path} › ${v.label}`, go: () => { f.views.go(v.id); go(); refresh(); }, panel, w: 2.5 }));
                 out.push({ kind: 'menu', text: gLabel, path, go, panel, w: 0.5 });
                 withTr(src.id, SEARCH_ALIASES[src.id] || []).forEach(k => out.push({ kind: 'alias', text: k, path, go, panel, w: 2 }));
                 if (!panel || seenPanel.has(panel)) return;

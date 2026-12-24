@@ -706,22 +706,25 @@
                 + sec(L('secTree'), `${D.genealogy.length ? check('u/allTree', ui.allTree, L('allTree')) : ''}${tree.length ? tree.map(g => `<div class="pp-tree"><small class="nw-dim">${esc(dateLabel(g.key))} · ${E('g_' + g.kind)}${g.note ? ` · ${esc(g.note)}` : ''} · ${E('seatsN', { n: g.seats })}</small><div class="nw-row">${g.from.map(chip).join('<span>+</span>')}<span aria-hidden="true">→</span>${g.to.map(chip).join('')}</div></div>`).join('') : `<div class="nw-empty">${E('noTree')}</div>`}`);
         },
     };
+    // 화면은 사이드바의 당내 정치 아래 하위 항목으로 고른다 (js/sidenav.js)
+    const waiting = () => { const p = cur(); return p ? rec(p).dissents.filter(d => d.status === 'pending').length : 0; };
+    (window.HemiSideViews = window.HemiSideViews || {}).subTabPartypol = { list: () => VIEWS.map(v => ({ id: v, label: L('v_' + v), count: v === 'discipline' ? waiting() : 0 })), now: () => ui.view, go: v => { ui.view = v; ui.q = ''; render(); } };
     let drawing = false; // 입력하던 칸을 지우면 브라우저가 change를 그 자리에서 또 보낸다 — 그리는 동안 온 것은 무시
     function render() {
         if (drawing) return;
         drawing = true;
         try { draw(); } finally { drawing = false; }
+        if (window.HemiSideNav) window.HemiSideNav.refresh();
     }
     function draw() {
         const box = host(); if (!box || !box.classList.contains('active') || !box.getClientRects().length) return;
         const p = cur(); if (!p) { box.innerHTML = `<div class="nw-empty">${E('noParty')}</div>`; return; }
         ui.pid = p.id;
-        const x = rec(p), wait = x.dissents.filter(d => d.status === 'pending').length, open = [...box.querySelectorAll('details')].some(d => d.open);
+        const x = rec(p), open = [...box.querySelectorAll('details')].some(d => d.open);
         const names = [...new Set([...membersOf(p).map(m => m.name), ...(window.HemiPeople?.people || []).filter(h => same(h.partyId, p.id)).map(h => h.name)].filter(Boolean))];
         const f = document.activeElement, fk = box.contains(f) && (f.dataset.set || f.dataset.pick || f.dataset.fac || f.dataset.a) ? ['set', 'pick', 'fac', 'a'].map(k => f.dataset[k] != null ? `[data-${k}="${CSS.escape(f.dataset[k])}"]` : '').join('') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '') : null;
-        box.innerHTML = `<div class="nw-wrap pp-wrap"><div class="nw-intro">${E('intro')}</div>
+        box.innerHTML = `<div class="nw-wrap pp-wrap">${ui.view === VIEWS[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}
             <div class="nw-row">${dot(p.color)}<select class="nw-in nw-grow" data-party aria-label="${E('party')}">${realParties().map(q => opt(q.id, `${q.name} (${seatTotal(q)})`, p.id)).join('')}</select></div>
-            <div class="pp-seg pp-views">${VIEWS.map(v => `<button type="button" data-view="${v}" class="${ui.view === v ? 'on' : ''}" aria-pressed="${ui.view === v}">${E('v_' + v)}${v === 'discipline' && wait ? ` <b class="pp-n">${wait}</b>` : ''}</button>`).join('')}</div>
             <datalist id="ppNames">${names.slice(0, 500).map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>${V[ui.view](p, x)}</div>`;
         if (open) box.querySelectorAll('details').forEach(d => { d.open = true; });
         if (fk) { const n = box.querySelector(fk); if (n) n.focus({ preventScroll: true }); }
@@ -795,7 +798,6 @@
         tabs.insertBefore(b, after.nextSibling);
         const box = document.createElement('div'); box.id = 'contentPartypol'; box.className = 'sub-tab-content'; main.appendChild(box);
         box.addEventListener('click', e => {
-            const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; ui.q = ''; render(); return; }
             const a = e.target.closest('[data-a]'), p = cur(); if (a && p && A[a.dataset.a]) A[a.dataset.a](p, a.dataset.v, a);
         });
         box.addEventListener('input', e => { if (e.target.type === 'range') { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value; } });

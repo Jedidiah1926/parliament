@@ -85,6 +85,21 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             const reopened = await geo();
             assert.deepEqual(reopened.icons, open.icons, `${theme}: 다시 펼쳐도 아이콘 그대로`);
 
+            // ---- 폴더 안의 폴더: 화면이 여러 장인 탭은 패널이 아니라 여기에서 고른다 ----
+            const SUB = '#sideNav [data-side-view="subTabPartypol/', kid = v => p.locator(`${SUB}${v}"]`), subHead = p.locator('#sideNav .mn-sub-head').filter({ hasText: '당내 정치' });
+            const subState = () => p.evaluate(() => ({ open: !document.querySelector('#sideNav [data-side-view^="subTabPartypol/"]').closest('.mn-sub').classList.contains('closed'), on: [...document.querySelectorAll('#sideNav .mn-item.active')].map(e => e.dataset.sideView || e.textContent.trim()), tab: currentSubTab.setup, view: HemiSideViews.subTabPartypol.now() }));
+            await p.evaluate(() => { switchMainTab('setup'); switchSubTab('setup', 'assembly'); }); await p.waitForTimeout(100);
+            assert.equal(await kid('contest').isVisible(), false, `${theme}: 처음에는 닫혀 있다`);
+            await subHead.click(); await p.waitForTimeout(350);
+            assert.deepEqual(await subState(), { open: true, on: ['subTabPartypol/overview'], tab: 'partypol', view: 'overview' }, `${theme}: 폴더를 누르면 펼치고 그 화면으로`);
+            await kid('contest').click(); await p.waitForTimeout(100); assert.deepEqual((await subState()).on, ['subTabPartypol/contest']);
+            assert.equal(await p.locator('#contentPartypol [data-view], #contentPartypol .pp-views').count(), 0, `${theme}: 패널 안에는 탭이 없다`);
+            assert.match(await p.evaluate(() => document.getElementById('mnSectionTitle').textContent), /당내 정치›선출$/, `${theme}: 경로`);
+            await subHead.click(); await p.waitForTimeout(350); let ss = await subState(); assert.equal(ss.open, false); assert.equal(ss.on.length, 1, `${theme}: 닫으면 폴더가 켜진 표시를 맡는다`); assert.equal(ss.tab, 'partypol');
+            await p.evaluate(() => switchSubTab('setup', 'assembly')); await p.waitForTimeout(100); await subHead.locator('.mn-fold').click(); await p.waitForTimeout(350); ss = await subState(); assert.deepEqual([ss.open, ss.tab], [true, 'assembly'], `${theme}: 화살표는 여닫기만`);
+            await p.fill('#mnSearchInput', '징계'); await p.waitForTimeout(80); await p.press('#mnSearchInput', 'Enter'); await p.waitForTimeout(400); ss = await subState(); assert.deepEqual([ss.tab, ss.view], ['partypol', 'discipline'], `${theme}: 검색으로 바로`);
+            assert.ok(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-subitem .mn-text')].filter(e => e.getClientRects().length).every(e => e.scrollWidth <= e.clientWidth + 1)), `${theme}: 하위 항목 이름이 잘리지 않는다`);
+
             // ---- 접힌 상태의 검색 아이콘을 누르면 펼치고 검색 ----
             await p.click('#mnCollapseBtn'); await p.waitForTimeout(500);
             await p.click('#mnSearchInput'); await p.waitForTimeout(500);

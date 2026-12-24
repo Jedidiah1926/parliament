@@ -19,7 +19,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const stock = p => p.evaluate(() => ({ ...HemiCampaign.state.ops.stock }));
         const ops = p => p.evaluate(() => JSON.parse(JSON.stringify(HemiCampaign.state.ops)));
         const turn = async (p, k = 1) => { for (let i = 0; i < k; i++) { await p.evaluate(() => HemiCampaign.nextTurn()); await p.waitForTimeout(40); while (await p.locator('.ca-overlay').count()) { await p.locator('.ca-close').click(); await p.waitForTimeout(40); } } };
-        const tabOps = async (p, v) => { await p.evaluate(() => switchSubTab('campaign', 'campops')); if (v) await p.locator(`[data-ops-view="${v}"]`).click(); };
+        const tabOps = async (p, v) => { await p.evaluate(() => switchSubTab('campaign', 'campops')); if (v) await p.locator(`#sideNav [data-side-view="subTabCampops/${v}"]`).click(); };
         const btn = (p, kind, id, a = 'start') => p.locator(`#contentCampops [data-ops="${kind}|${id}|${a}"]`);
 
         const p = await open('turn');
