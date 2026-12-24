@@ -989,7 +989,7 @@
         .nw-pick { border: 1px solid #2a3138; padding: 6px; }
         .nw-pick-list { max-height: 200px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px 8px; margin-top: 6px; }
         .nw-photo { max-height: 70px; max-width: 120px; object-fit: cover; border: 1px solid #333; }
-        .nw-foot { position: sticky; bottom: 0; padding: 8px 0; background: var(--tno-panel, #1a1d26); border-top: 1px solid #2a3138; margin-top: 6px; }
+        .nw-foot { position: sticky; bottom: calc(-1 * var(--cc-y, 0px)); z-index: 2; margin: 6px calc(-1 * var(--cc-x, 0px)) calc(-1 * var(--cc-y, 0px)); padding: 10px var(--cc-x, 0px); background: var(--tno-panel, #1a1d26); border-top: 1px solid #2a3138; } /* 패널 바닥 · 양옆까지 꽉 채운다 — 아래로 내용이 비치지 않게 */
         .nw-card { display: flex; gap: 10px; padding: 9px; border: 1px solid #2a2f36; border-left: 3px solid #555; background: rgba(255,255,255,.015); }
         .nw-card.pub { border-left-color: var(--tno-neon); }
         .nw-card.draft { opacity: .88; }
@@ -1059,7 +1059,7 @@
         html[data-theme-family="modern"] .nw-tag, html[data-theme-family="modern"] .nw-x { border-color: var(--m-border); color: var(--m-text-2); border-radius: var(--m-radius-lg, 999px); }
         html[data-theme-family="modern"] .nw-x { border-radius: var(--m-radius-sm, 8px); }
         html[data-theme-family="modern"] .nw-pick { border-color: var(--m-border); border-radius: var(--m-radius, 10px); }
-        html[data-theme-family="modern"] .nw-foot { background: var(--m-bg, var(--m-surface)); border-top-color: var(--m-border); }
+        html[data-theme-family="modern"] .nw-foot { background: var(--m-surface); border-top-color: var(--m-border); }
         html[data-theme-family="modern"] .nw-card { background: var(--m-surface); border-color: var(--m-border); border-left-color: var(--m-border-strong); border-radius: var(--m-radius-lg, 12px); }
         html[data-theme-family="modern"] .nw-card.pub { border-left-color: var(--m-accent); }
         html[data-theme-family="modern"] .nw-card.pub .nw-status { color: var(--m-accent); }

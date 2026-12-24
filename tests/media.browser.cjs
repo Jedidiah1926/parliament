@@ -37,7 +37,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.evaluate(ids => ids.forEach(id => HemiNews.unpublish(id)), [a1, a2]); assert.equal(await prob(party.opp), 40); assert.equal(await prob(party.gov), 38);
         const a3 = await article('다른신문', party.opp, 1); assert.equal(await prob(party.opp), 41); await p.evaluate(id => HemiNews.unpublish(id), a3); // 등록하지 않은 이름은 예전 그대로
         // 편집 화면에서 미리 보여 준다
-        await p.locator(O + '[data-write]').click(); assert.equal(await p.locator(A + '[data-f="outlet"]').inputValue(), '한겨울일보'); assert.match(await p.locator(A + '[data-media-note]').innerText(), /×2\.00/);
+        await p.locator(O + '[data-write]').click(); assert.equal(await p.locator(A + '[data-f="outlet"]').inputValue(), '한겨울일보');
+        // 언론사는 우리 목록으로 고르고, 단추 줄은 패널 바닥까지 채워 아래로 내용이 비치지 않는다
+        await p.locator(A + '[data-f="outlet"]').click(); await p.waitForSelector('.hemi-pop-suggest'); assert.ok((await p.locator('.hemi-pop [role="option"]').allTextContents()).includes('한겨울일보')); await p.keyboard.press('Escape');
+        const foot = await p.evaluate(q => { const f = document.querySelector(q + '.nw-foot'), c = f.closest('.controls-content'), at = () => { const a = f.getBoundingClientRect(), b = c.getBoundingClientRect(); return [a.left - b.left, a.bottom - b.bottom]; }; c.scrollTop = 200; const mid = at(); c.scrollTop = 1e6; const end = at(); c.scrollTop = 0; return [...mid, ...end]; }, A);
+        assert.ok(foot.every(v => Math.abs(v) < 1.5), '단추 줄이 바닥에 붙음 ' + foot);
+        assert.match(await p.locator(A + '[data-media-note]').innerText(), /×2\.00/);
         await p.locator(A + '[data-f="title"]').fill('단독 보도'); await p.locator(A + '[data-eff-add]').click(); await p.locator(A + '[data-eff-target]').selectOption('party:' + party.opp);
         assert.match(await p.locator(A + '[data-media-note]').innerText(), /국민의힘 \+3/); await p.locator(A + '[data-save-pub]').click(); assert.equal(await prob(party.opp), 43);
 

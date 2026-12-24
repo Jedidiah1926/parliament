@@ -4,6 +4,7 @@
 //  - 기본 창처럼 앱에는 안 보인다: 창 안의 누르기 · 키 · 포커스는 window 맨 앞에서 받아 처리하고 넘기지 않는다
 //    (바깥 누르기로 닫히는 카드 · 튜토리얼의 막기 · 실행 취소 묶음 · Esc가 창 뒤로 새지 않게)
 //  - 창이 열린 사이 화면이 다시 그려져 요소가 바뀌면, 속성이 같은 새 요소로 이어 붙는다. 없으면 닫는다
+//  - 치면서 고르는 칸(<input list="…"> + <datalist>)도 우리 목록을 연다. 기본 목록이 뜨지 않게 list 속성을 data-hemi-list로 옮겨 둔다
 //  - 여러 줄 목록(<select multiple>, size)은 그대로 둔다
 // head에서 다른 스크립트보다 먼저 읽는다 (window 캡처 순서).
 (function () {
@@ -15,7 +16,7 @@
     let pop = null; // 열린 창 { kind, el, box, ... }
 
     // ---- 원래 요소 찾기 (다시 그려졌을 때) ----
-    const signature = el => el.tagName + [...el.attributes].filter(a => !/^(value|style|class|disabled|aria-.*|data-hemi.*)$/.test(a.name)).map(a => `|${a.name}=${a.value}`).sort().join('');
+    const signature = el => el.tagName + [...el.attributes].filter(a => !/^(value|style|class|disabled|list|autocomplete|aria-.*|data-hemi.*)$/.test(a.name)).map(a => `|${a.name}=${a.value}`).sort().join('');
     const alike = sig => [...document.getElementsByTagName(sig.split('|')[0])].filter(e => signature(e) === sig);
     function attached() {
         if (pop.el.isConnected) return pop.el.getClientRects().length > 0;
@@ -31,7 +32,7 @@
     // ---- 열기 · 닫기 · 자리 ----
     function open(kind, el, box, extra) {
         close();
-        const sig = signature(el), same = alike(sig), cs = getComputedStyle(kind === 'list' ? el : el.parentElement); // 색 칸 자신은 글꼴이 브라우저 기본값일 수 있다
+        const sig = signature(el), same = alike(sig), cs = getComputedStyle(kind === 'list' || kind === 'suggest' ? el : el.parentElement); // 색 칸 자신은 글꼴이 브라우저 기본값일 수 있다
         box.classList.add('hemi-pop', 'hemi-pop-' + kind);
         box.setAttribute('popover', 'manual'); box.setAttribute('data-undo-ignore', '');
         box.style.fontFamily = cs.fontFamily;
@@ -45,7 +46,7 @@
     }
     function place() {
         const r = pop.el.getBoundingClientRect(), b = pop.box, vw = document.documentElement.clientWidth, vh = window.innerHeight, GAP = 4, EDGE = 8;
-        if (pop.kind === 'list') b.style.minWidth = Math.min(r.width, vw - EDGE * 2) + 'px';
+        if (pop.list) b.style.minWidth = Math.min(r.width, vw - EDGE * 2) + 'px';
         const list = pop.list, below = vh - r.bottom - GAP - EDGE, above = r.top - GAP - EDGE;
         if (list) list.style.maxHeight = '';
         const want = b.offsetHeight, up = want > below && above > below;
@@ -145,6 +146,64 @@
         });
         fill(); pop.html = signatureOf(); place(); start();
         el.setAttribute('aria-controls', list.id);
+    }
+
+    // ---- 치면서 고르는 칸의 목록 ---- 포커스는 칸에 두고, 치는 글자가 든 것만 추린다. 고르지 않고 직접 쓴 글자도 그대로 쓴다
+    const MOST = 100; // 한 번에 보이는 줄 (인물 이름처럼 수천 개일 수 있다 — 더 치면 좁혀진다)
+    const optionsOf = el => [...(document.getElementById(el.dataset.hemiList)?.options || [])].filter(o => o.value && !o.disabled).map(o => ({ value: o.value, label: o.label || o.value }));
+    const matches = (el, q) => { q = q.trim().toLowerCase(); const all = optionsOf(el); return q ? all.filter(o => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)) : all; };
+    function openSuggest(el, q) {
+        if (!matches(el, q).length) return;
+        const box = make('div'), list = make('div', 'hemi-pop-list');
+        list.setAttribute('role', 'listbox'); list.id = 'hemiPopList';
+        box.style.fontSize = clamp(parseFloat(getComputedStyle(el).fontSize) || 14, 13, 17) + 'px';
+        box.appendChild(list);
+        let items = [], active = -1;
+        const fill = () => {
+            list.textContent = ''; active = -1; pop.el.removeAttribute('aria-activedescendant');
+            items = matches(pop.el, q).slice(0, MOST).map((o, i) => {
+                const d = make('div', 'hemi-pop-item'); d.setAttribute('role', 'option'); d.id = 'hemiPopItem' + i; d.o = o;
+                d.setAttribute('aria-selected', String(o.value === pop.el.value));
+                d.appendChild(make('span', 'hemi-pop-text', o.label)); list.appendChild(d); return d;
+            });
+        };
+        const mark = (i, scroll) => {
+            if (!items[i]) return;
+            items[active]?.classList.remove('on'); active = i; items[i].classList.add('on'); pop.el.setAttribute('aria-activedescendant', items[i].id);
+            if (scroll) items[i].scrollIntoView({ block: 'nearest' });
+        };
+        const choose = i => {
+            if (!items[i]) return;
+            const value = items[i].o.value, inp = pop.el;
+            inp.focus({ preventScroll: true }); close();
+            if (inp.value === value) return;
+            inp.value = value; inp.setSelectionRange?.(value.length, value.length);
+            inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const itemAt = e => items.indexOf(e.target.closest?.('.hemi-pop-item'));
+        open('suggest', el, box, {
+            list,
+            rebind() { own(pop.el); if (document.activeElement === document.body) pop.el.focus({ preventScroll: true }); fill(); if (!items.length) setTimeout(close); },
+            typed() { q = pop.el.value; fill(); if (items.length) place(); else close(); },
+            pointer(e) {
+                if (e.type === 'pointermove') { const i = itemAt(e); if (i >= 0 && i !== active) mark(i); }
+                else if (e.type === 'mousedown') e.preventDefault();
+                else if (e.type === 'click') choose(itemAt(e));
+            },
+            // 목록이 쓴 키면 true — 나머지(글자 · 고르지 않은 Enter)는 원래 칸과 화면 코드가 받는다
+            key(e) {
+                const k = e.key;
+                if (e.isComposing || e.keyCode === 229) return false; // 한글을 조합하는 중
+                if (k === 'ArrowDown') mark(active + 1 < items.length ? active + 1 : 0, true);
+                else if (k === 'ArrowUp') mark(active > 0 ? active - 1 : items.length - 1, true);
+                else if (k === 'Escape') close();
+                else if (k === 'Enter' && active >= 0) choose(active);
+                else { if (k === 'Enter' || k === 'Tab') close(); return false; }
+                e.preventDefault(); return true;
+            },
+        });
+        fill(); place(); el.setAttribute('aria-controls', list.id);
+        const at = items.findIndex(d => d.o.value === el.value); if (at >= 0) items[at].scrollIntoView({ block: 'nearest' });
     }
 
     // ---- 색 고르는 창 ----
@@ -287,12 +346,17 @@
     // ---- 받기 ----
     const single = el => el instanceof Element && el.tagName === 'SELECT' && !el.multiple && !(el.size > 1) && !el.disabled;
     const isType = (el, t) => el instanceof Element && el.tagName === 'INPUT' && el.type === t && !el.disabled && !el.readOnly;
+    const suggests = el => el instanceof Element && el.tagName === 'INPUT' && !!(el.dataset.hemiList || el.getAttribute('list')) && !/^(color|range|date)$/.test(el.type) && !el.disabled && !el.readOnly;
+    // 브라우저가 자기 목록을 열기 전에 list 속성을 옮긴다
+    const own = el => { const id = el.getAttribute?.('list'); if (id && suggests(el)) { el.dataset.hemiList = id; el.removeAttribute('list'); el.setAttribute('autocomplete', 'off'); } };
+    ['focusin', 'pointerdown'].forEach(type => window.addEventListener(type, e => own(e.target), true));
     const inPop = n => !!pop && n instanceof Node && pop.box.contains(n);
     // 달력 그림 자리 (그림 자체는 css에서 누르기를 받지 않는다)
     const onCalendar = e => { const r = e.target.getBoundingClientRect(), cs = getComputedStyle(e.target); return e.clientX > r.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - 20; };
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].forEach(type => window.addEventListener(type, e => {
         if (inPop(e.target)) { e.stopImmediatePropagation(); if (type === 'contextmenu') e.preventDefault(); else pop.pointer(e); return; }
         if (!pop || pop.hold || type !== 'pointerdown') return;
+        if (pop.kind === 'suggest' && e.target === pop.el) return; // 글자 사이를 누르는 중
         const again = pop.kind === 'list' && e.target === pop.el;
         close();
         if (again) skip = true; // 열린 칸을 다시 누르면 닫기만
@@ -311,20 +375,30 @@
         e.preventDefault(); el.focus({ preventScroll: true });
         if (!was) setTimeout(() => { if (single(el) && el.isConnected) openList(el); });
     });
+    atTarget('click', suggests, (e, el) => { own(el); if (!pop) openSuggest(el, ''); }); // 누르면 모두 보이고, 치면 추린다
     atTarget('click', el => isType(el, 'color'), (e, el) => { e.preventDefault(); openColor(el); });
     atTarget('click', el => isType(el, 'date'), (e, el) => { if (e.isTrusted && onCalendar(e)) { e.preventDefault(); openDate(el); } });
     ['keydown', 'keyup', 'keypress'].forEach(type => window.addEventListener(type, e => {
+        if (pop && pop.kind === 'suggest') { if (type === 'keydown' && e.target === pop.el && pop.key(e)) e.stopImmediatePropagation(); return; }
         if (pop) {
             if (pop.kind !== 'list' && !inPop(e.target)) return;
             e.stopImmediatePropagation(); if (type === 'keydown') pop.key(e); else if (pop.kind === 'list') e.preventDefault();
             return;
         }
         if (type !== 'keydown' || e.ctrlKey || e.metaKey) return;
+        if (suggests(e.target) && /^Arrow(Up|Down)$/.test(e.key) && matches(e.target, '').length) { own(e.target); e.preventDefault(); e.stopImmediatePropagation(); openSuggest(e.target, ''); return; }
         const openKey = e.key === ' ' || e.key === 'F4' || (e.altKey && /^Arrow(Up|Down)$/.test(e.key));
         if (!openKey) return;
         if (single(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); openList(e.target); }
         else if (isType(e.target, 'date')) { e.preventDefault(); e.stopImmediatePropagation(); openDate(e.target); }
     }, true));
+    window.addEventListener('input', e => {
+        if (!e.isTrusted || !suggests(e.target)) return;
+        own(e.target);
+        if (pop && pop.kind === 'suggest' && pop.el === e.target) pop.typed(); else if (!pop) openSuggest(e.target, e.target.value);
+    }, true);
+    // 다른 곳으로 옮겨 가면 닫는다. 다시 그려져 칸이 바뀐 것이면 attached()가 이어 붙인다
+    window.addEventListener('focusout', e => { if (pop && pop.kind === 'suggest' && e.target === pop.el) setTimeout(() => { if (pop && pop.kind === 'suggest' && pop.el.isConnected && document.activeElement !== pop.el) close(); }); }, true);
     ['input', 'change', 'focusin', 'focusout', 'focus', 'blur'].forEach(type => window.addEventListener(type, e => {
         if (!pop) return;
         // 창과 원래 요소 사이의 포커스 이동은 앱에 알리지 않는다 (실행 취소 묶음 등)
@@ -332,7 +406,7 @@
         else if (e.target === pop.el && inPop(e.relatedTarget)) e.stopImmediatePropagation();
     }, true));
     window.addEventListener('scroll', e => { if (pop && !inPop(e.target) && e.target.contains?.(pop.el)) place(); }, true);
-    window.addEventListener('wheel', e => { if (pop && pop.kind === 'list' && !inPop(e.target)) close(); }, { capture: true, passive: true });
+    window.addEventListener('wheel', e => { if (pop && pop.list && !inPop(e.target)) close(); }, { capture: true, passive: true });
     window.addEventListener('resize', () => { if (pop) place(); });
     window.addEventListener('blur', e => { if (pop && e.target === window && !pop.hold) close(); });
 
