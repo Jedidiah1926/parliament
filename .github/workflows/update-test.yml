@@ -53,7 +53,7 @@ jobs:
         with: { name: feed, path: feed }
       - shell: pwsh
         run: |
-          $from = (Invoke-RestMethod 'https://api.github.com/repos/Jedidiah1926/parliament/releases?per_page=1')[0].tag_name.Substring(1)
+          $from = (Invoke-RestMethod 'https://api.github.com/repos/Jedidiah1926/parliament/releases?per_page=10' | Sort-Object { [datetime]$_.published_at } | Select-Object -Last 1).tag_name.Substring(1)
           Invoke-WebRequest "https://github.com/Jedidiah1926/parliament/releases/download/v$from/Hemicycle-Setup-$from.exe" -OutFile setup.exe
           Start-Process python -ArgumentList '-m http.server 8099 --bind 127.0.0.1 -d feed' -WindowStyle Hidden
           $key = 'Software\507c1dcd-bf08-58f0-9211-77dae1645bff'
