@@ -726,6 +726,15 @@
     NW.addSub('polls', i18n('sim.media.tabPolls'), renderPolls, 'polls');
     window.HemiMedia = {
         get state() { return M; }, names: () => M.outlets.filter(o => o.status === 'active').map(o => o.name),
+        // 신문 사이트(js/news.js)가 언론사 화면을 그릴 때
+        outlet(name) {
+            const o = byName(name); if (!o) return null;
+            return { name: o.name, logo: o.logo, type: OUTLET_TYPE[o.type] || '', founded: o.founded, hq: o.hq, desc: o.desc, statusText: o.status === 'active' ? '' : statusLabel(o.status),
+                polls: M.polls.filter(p => p.clientId === o.id && p.status === 'published').sort(pollSort).slice(0, 5).map(p => ({ id: p.id, title: pollTitle(p), date: p.date })) };
+        },
+        logoOf: name => logo(byName(name) || { name }),
+        latestPolls: n => M.polls.filter(p => p.status === 'published').sort(pollSort).slice(0, n).map(p => ({ id: p.id, title: pollTitle(p), agency: agencyById(p.agencyId)?.name || '', date: p.date })),
+        openPoll: id => showPoll(id),
         gate, adjust, badges, editorNote, renderDisp, exportPoll, censorHit, power, sample, actualRows, moeOf,
         log(a, kind) { const o = byName(a.outlet); if (o) logTo(o.log, kind, { title: a.title || '' }); NW.refresh(); },
         addOutlet(o) { const x = cleanOutlet({ ...o, id: newId('ol') }); logTo(x.log, 'created'); M.outlets.push(x); NW.refresh(); return x; },

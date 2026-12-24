@@ -5,7 +5,7 @@
 // - 여론 › 시민 여론 · 이민자 여론 › 국정 지지율: 대통령 · 총리(또는 집단지도체제 의장) · 내각 지지율을 시민 · 이민자로 따로 (여론 › 종합의
 //   "따로 정하기"를 끄면 같은 값). 신문 · 그래프 · 여론조사 · 조건이 보는 값은 둘을 인구로 합친 전체 지지율(head). 날짜별 기록,
 //   자동 여론 변동(켜기 · 끄기 — 끄면 지금처럼 손으로만): 경제지표 · 기준값 회귀 · 여당 지지율 연동 · 총선 뒤 허니문.
-// - 오른쪽 시각 화면 "여론 · 기사": 신문 1면(발행한 기사)과 여론 추이 그래프(정당 지지율 · 국정 지지율 · 기사 시점), 사진으로 저장.
+// - 오른쪽 시각 화면 "여론 · 기사": 신문 사이트(메인 · 언론사별 · 주제별 · 기사 전문)와 여론 추이 그래프(정당 지지율 · 국정 지지율 · 기사 시점), 사진으로 저장.
 // - 언론사 · 여론조사 (1.7.2, js/media.js — window.HemiMedia): 등록한 언론사의 기사는 그 언론사의 영향력 · 선호도만큼 효과가 달라지고(a.adj),
 //   활동 금지 · 폐쇄된 언론사나 검열에 걸린 기사는 발행이 막힌다(a.censored). 여기서는 있을 때만 부른다.
 // 세이브의 news 칸에 저장된다. 다른 파일 · 스크립트 모드는 window.HemiNews로.
@@ -44,7 +44,7 @@
         };
     }
     let N = fresh();
-    let ui = { sub: 'list', editing: null, filter: 'all', type: '', q: '', view: 'paper', outlet: '' };
+    let ui = { sub: 'list', editing: null, filter: 'all', type: '', q: '', view: 'paper' };
 
     const origGet = window.getAppState;
     window.getAppState = function () {
@@ -607,35 +607,6 @@
         fr.readAsDataURL(file);
     }
 
-    function readArticle(a) {
-        const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
-        const billList = (typeof bills !== 'undefined' ? bills : []);
-        const links = [
-            ...a.links.parties.map(id => partyById(id)).filter(Boolean).map(p => `<span class="nw-tag" style="border-color:${esc(p.color)}">${esc(p.name)}</span>`),
-            ...(a.links.gov ? [`<span class="nw-tag">${esc(i18n('sim.coup.28'))}</span>`] : []),
-            ...a.links.people.map(id => people.find(x => x.id === id)).filter(Boolean).map(pp => `<span class="nw-tag">${esc(pp.name)}</span>`),
-            ...a.links.bills.map(id => billList.find(x => String(x.id) === String(id))).filter(Boolean).map(b => `<span class="nw-tag">📜 ${esc(b.title)}</span>`),
-        ];
-        const ov = el(`<div class="nw-overlay"><article class="nw-read" role="dialog" aria-modal="true">
-            <button data-ic type="button" class="nw-read-x" aria-label="${esc(i18n('sim.main.2'))}">✕</button>
-            <div class="nw-card-top"><span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10')))}</span><span class="nw-dim">${esc([a.outlet, labelOf(keyOf(a.date))].filter(Boolean).join(' · '))}</span></div>
-            <h2 class="nw-read-title">${esc(a.title || esc(i18n('sim.news.8')))}</h2>
-            ${a.subtitle ? `<div class="nw-read-sub">${esc(a.subtitle)}</div>` : ''}
-            ${a.reporter ? `<div class="nw-dim">${esc(a.reporter)} ${esc(i18n('sim.news.22'))}</div>` : ''}
-            ${a.photo ? `<img class="nw-read-photo" src="${esc(a.photo)}" alt="">` : ''}
-            <div class="nw-read-body">${esc(a.body || '').split(/\n{2,}/).map(par => `<p>${par.replace(/\n/g, '<br>')}</p>`).join('')}</div>
-            ${links.length ? `<div class="nw-row">${links.join('')}</div>` : ''}
-            ${effectText(a) ? `<div class="nw-eff">📈 ${esc(effectText(a))} · ${esc(scopeText(a.scope))}${a.status === 'published' ? '' : esc((" " + i18n('sim.news.72')))}</div>` : ''}
-        </article></div>`);
-        const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
-        const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-        ov.addEventListener('click', e => { if (e.target === ov) close(); });
-        ov.querySelector('.nw-read-x').onclick = close;
-        document.addEventListener('keydown', onKey, true);
-        document.body.appendChild(ov);
-        ov.querySelector('.nw-read-x').focus();
-    }
-
     // ---------------------------------------------------------------
     // 왼쪽: 국정 지지율
     // ---------------------------------------------------------------
@@ -703,6 +674,7 @@
         if (!after || !ref) return;
         after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabNews" data-tab="news" onclick="switchDispTab('news')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.news.91'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('news')">✕</span></button>`), after.nextSibling);
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelNews"><div class="chamber-box nw-disp"><div class="nw-disp-bar" id="nwDispBar"></div><div id="nwDisp"></div></div></div>`), ref.nextSibling);
+        bindSite(document.getElementById('nwDisp'));
     })();
     const dispActive = () => !!document.getElementById('dispPanelNews')?.classList.contains('active');
     function showDisp() {
@@ -720,46 +692,170 @@
     function renderDisp() {
         const bar = document.getElementById('nwDispBar'), box = document.getElementById('nwDisp');
         if (!bar || !box) return;
-        const outlets = [...new Set(N.articles.filter(a => a.status === 'published').map(a => a.outlet).filter(Boolean))];
         bar.innerHTML = `<div class="nw-seg"><button type="button" data-view="paper" class="${ui.view === 'paper' ? 'on' : ''}">${esc(i18n('sim.news.92'))}</button><button type="button" data-view="trend" class="${ui.view === 'trend' ? 'on' : ''}">${esc(i18n('sim.news.93'))}</button>${media() ? `<button type="button" data-view="polls" class="${ui.view === 'polls' ? 'on' : ''}">${esc(i18n('sim.media.polls'))}</button>` : ''}</div>
-            ${ui.view === 'paper' && outlets.length > 1 ? `<select class="nw-in" data-outlet><option value="">${esc(i18n('sim.news.94'))}</option>${outlets.map(o => `<option ${ui.outlet === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
             <span class="nw-grow"></span><button type="button" class="nw-btn" data-png>📷 <span>${esc(i18n('sim.news.95'))}</span></button>`;
         bar.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { ui.view = b.dataset.view; renderDisp(); }; });
-        bar.querySelector('[data-outlet]')?.addEventListener('change', e => { ui.outlet = e.target.value; renderDisp(); });
         bar.querySelector('[data-png]').onclick = () => (ui.view === 'trend' ? exportTrend() : ui.view === 'polls' ? media().exportPoll() : exportPaper());
         if (ui.view === 'trend') { box.innerHTML = trendHtml(); bindTrend(box); }
         else if (ui.view === 'polls' && media()) media().renderDisp(box);
-        else { box.innerHTML = paperHtml(); box.querySelectorAll('[data-read]').forEach(x => { x.onclick = () => { const a = N.articles.find(y => y.id === x.dataset.read); if (a) readArticle(a); }; }); }
+        else box.innerHTML = paperHtml();
+        if (nav.top != null) { const t = nav.top; nav.top = null; sitePanel().scrollTop = t; }
     }
 
-    function publishedList() {
-        return N.articles.filter(a => a.status === 'published' && (!ui.outlet || a.outlet === ui.outlet))
-            .sort((a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id)));
+    // ---------------------------------------------------------------
+    // 신문 사이트 — 메인 · 언론사별 · 주제별 · 기사 전문을 오른쪽 화면 안에서 오간다.
+    // 주소는 { k: 'home' | 'outlet' | 'type' | 'read', id }, 화면의 링크는 data-go="k:id"
+    // ---------------------------------------------------------------
+    const nk = s => String(s || '').trim().toLowerCase();
+    const nav = { now: { k: 'home', id: '' }, back: [], fwd: [], top: null };
+    const isPub = a => a.status === 'published';
+    const newest = (a, b) => (keyOf(b.date) || 0) - (keyOf(a.date) || 0) || String(b.id).localeCompare(String(a.id));
+    const allPublished = () => N.articles.filter(isPub).sort(newest);
+    const articleById = id => N.articles.find(a => a.id === id) || null;
+    const outletName = id => media()?.outlet(id)?.name || (N.articles.find(a => isPub(a) && nk(a.outlet) === id)?.outlet || '').trim();
+    const validPage = p => p.k === 'home' || (p.k === 'type' ? !!TYPE_LABEL[p.id] && N.articles.some(a => isPub(a) && a.type === p.id) : p.k === 'outlet' ? !!outletName(p.id) : !!articleById(p.id));
+    const samePage = (a, b) => a.k === b.k && a.id === b.id;
+    // 지워진 기사 · 없어진 언론사 화면이면 메인으로 (세이브를 불러온 뒤에도)
+    function page() { if (!validPage(nav.now)) nav.now = { k: 'home', id: '' }; return nav.now; }
+    const sitePanel = () => document.getElementById('dispPanelNews');
+    const leave = () => ({ ...nav.now, top: dispActive() && ui.view === 'paper' ? sitePanel().scrollTop : 0 });
+    function goPage(k, id = '') {
+        const to = { k, id: String(id) };
+        if (!validPage(to)) return;
+        if (!samePage(to, page())) { nav.back.push(leave()); if (nav.back.length > 60) nav.back.shift(); nav.fwd = []; nav.now = to; }
+        ui.view = 'paper'; nav.top = 0;
+        showDisp();
+    }
+    const canStep = list => list.some(p => validPage(p) && !samePage(p, nav.now));
+    function step(from, to) {
+        const was = leave();
+        let p;
+        do p = from.pop(); while (p && (!validPage(p) || samePage(p, was)));
+        if (!p) return;
+        to.push(was); nav.now = { k: p.k, id: p.id }; nav.top = p.top || 0;
+        renderDisp();
+    }
+    const readArticle = a => goPage('read', a.id);
+    const paperName = () => { const nation = document.getElementById('nationNameInput')?.value || ''; return nation ? i18n('sim.news.96', { nation }) : i18n('sim.news.97'); };
+    const pageList = () => { const p = page(), all = allPublished(); return p.k === 'outlet' ? all.filter(a => nk(a.outlet) === p.id) : p.k === 'type' ? all.filter(a => a.type === p.id) : all; };
+    // 언론사 — 기사를 낸 곳과, 등록해 두고 운영 중인 곳
+    function siteOutlets() {
+        const m = new Map();
+        allPublished().forEach(a => { const k = nk(a.outlet); if (k) m.set(k, (m.get(k) || 0) + 1); });
+        (media()?.names() || []).forEach(n => { if (!m.has(nk(n))) m.set(nk(n), 0); });
+        return [...m].map(([id, n]) => ({ id, n, name: outletName(id) })).filter(o => o.name).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    }
+
+    const go = (k, id, cls, html) => `<a class="nw-go ${cls || ''}" role="link" tabindex="0" data-go="${esc(k + ':' + (id || ''))}">${html}</a>`;
+    const snippet = (s, n) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+    const titleOf = a => a.title || i18n('sim.news.8');
+    const typeTag = a => (validPage({ k: 'type', id: a.type }) ? go('type', a.type, 'nw-type', esc(TYPE_LABEL[a.type])).replace('role=', `style="--c:${TYPE_COLOR[a.type]}" role=`) : `<span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || i18n('sim.news.10'))}</span>`);
+    const outletLink = a => (nk(a.outlet) && validPage({ k: 'outlet', id: nk(a.outlet) }) ? go('outlet', nk(a.outlet), 'nw-by-outlet', esc(a.outlet)) : a.outlet ? `<span>${esc(a.outlet)}</span>` : '');
+    const byline = (a, hideOutlet) => `<div class="nw-dim nw-by">${[hideOutlet ? '' : outletLink(a), a.reporter ? `<span>${esc(a.reporter)} ${esc(i18n('sim.news.22'))}</span>` : '', a.date ? `<span>${esc(labelOf(keyOf(a.date)))}</span>` : ''].filter(Boolean).join('<i>·</i>')}</div>`;
+    const cardHtml = (a, o = {}) => `<article class="nw-item">${a.photo && !o.noPhoto ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}
+        ${o.noType ? '' : typeTag(a)}<h4>${go('read', a.id, '', esc(titleOf(a)))}</h4>${a.subtitle || a.body ? `<p>${esc(snippet(a.subtitle || a.body, 90))}</p>` : ''}${byline(a, o.noOutlet)}</article>`;
+    const rowHtml = (a, noOutlet) => `<article class="nw-line"><div>${typeTag(a)}<h4>${go('read', a.id, '', esc(titleOf(a)))}</h4>${a.subtitle ? `<div class="nw-paper-sub">${esc(a.subtitle)}</div>` : ''}${a.body ? `<p>${esc(snippet(a.body, 160))}</p>` : ''}${byline(a, noOutlet)}</div>${a.photo ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}</article>`;
+    const leadHtml = (a, noOutlet) => `<article class="nw-lead">${a.photo ? go('read', a.id, 'nw-pic', `<img src="${esc(a.photo)}" alt="">`) : ''}<div>${typeTag(a)}
+        <h3>${go('read', a.id, '', esc(titleOf(a)))}</h3>${a.subtitle ? `<div class="nw-paper-sub">${esc(a.subtitle)}</div>` : ''}${a.body ? `<p>${esc(snippet(a.body, 180))}</p>` : ''}${byline(a, noOutlet)}</div></article>`;
+    const secHead = (label, color, more) => `<div class="nw-shead" style="--c:${color || 'currentColor'}"><b>${esc(label)}</b>${more || ''}</div>`;
+    const mastHtml = (name, n, extra) => {
+        const t = today();
+        return `<header class="nw-mast">${name}${extra || ''}<div class="nw-mast-date">${t ? `<span>${esc(labelOf(t.key))}</span> · ` : ''}<span>${esc(i18n('sim.news.99'))}</span> ${n}</div>
+            <div class="nw-mast-appr"><span>${esc(i18n('sim.news.11'))}</span>${targets().map(tg => `<span>${esc(tg.label)} <b>${head(tg.key).toFixed(1)}%</b></span>`).join('')}</div></header>`;
+    };
+    const emptyHtml = (key = 'sim.news.98') => `<div class="nw-empty">${esc(i18n(key))}</div>`;
+
+    // 맨 위 — 뒤로 · 앞으로 · 메인과 지금 있는 곳
+    function webBar() {
+        const p = page(), a = p.k === 'read' ? articleById(p.id) : null;
+        const ic = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        const b = (act, label, d, on) => `<button data-ic type="button" class="nw-web-b" data-web="${act}" title="${esc(label)}" aria-label="${esc(label)}" ${on ? '' : 'disabled'}>${ic(d)}</button>`;
+        const parts = [go('home', '', '', esc(paperName()))];
+        if (p.k === 'outlet') parts.push(`<span>${esc(outletName(p.id))}</span>`);
+        if (p.k === 'type') parts.push(`<span>${esc(TYPE_LABEL[p.id])}</span>`);
+        if (a) { parts.push(outletLink(a) || (validPage({ k: 'type', id: a.type }) ? go('type', a.type, '', esc(TYPE_LABEL[a.type])) : '')); parts.push(`<span>${esc(titleOf(a))}</span>`); }
+        return `<nav class="nw-web">${b('back', i18n('sim.news.siteBack'), 'M15 5l-7 7 7 7', canStep(nav.back))}${b('fwd', i18n('sim.news.siteFwd'), 'M9 5l7 7-7 7', canStep(nav.fwd))}${b('home', i18n('sim.news.siteHome'), 'M4 11l8-7 8 7M6 10v10h12V10', p.k !== 'home')}
+            <div class="nw-crumb">${parts.filter(Boolean).join('<i>›</i>')}</div></nav>`;
+    }
+    function homeHtml() {
+        const list = pageList(), outlets = siteOutlets(), md = media();
+        const top = mastHtml(`<div class="nw-mast-name">${esc(paperName())}</div>`, list.length);
+        const lead = list.find(a => a.photo) || list[0];
+        const rest = list.filter(a => a !== lead), fresh4 = rest.slice(0, 4), later = rest.slice(4);
+        const types = TYPES.filter(([k]) => list.some(a => a.type === k));
+        const polls = md?.latestPolls ? md.latestPolls(3) : [];
+        const side = `${outlets.length ? `<section>${secHead(i18n('sim.news.siteOutlets'))}${outlets.map(o => go('outlet', o.id, 'nw-olink', `${md ? md.logoOf(o.name) : ''}<span class="nw-grow">${esc(o.name)}</span><span class="nw-dim">${o.n}</span>`)).join('')}</section>` : ''}
+            ${polls.length ? `<section>${secHead(i18n('sim.media.polls'))}${polls.map(x => `<a class="nw-go nw-plink" role="link" tabindex="0" data-poll="${esc(x.id)}"><span>${esc(x.title)}</span><span class="nw-dim">${esc([x.agency, labelOf(keyOf(x.date))].filter(Boolean).join(' · '))}</span></a>`).join('')}</section>` : ''}`;
+        return `${top}
+            ${types.length > 1 ? `<div class="nw-topics">${types.map(([k, l]) => go('type', k, '', esc(l))).join('')}</div>` : ''}
+            <div class="nw-home ${side.trim() ? '' : 'solo'}"><div class="nw-main">
+                ${lead ? leadHtml(lead) : emptyHtml()}
+                ${fresh4.length ? `<div class="nw-cols">${fresh4.map(a => cardHtml(a)).join('')}</div>` : ''}
+                ${types.map(([k, l]) => { const mine = later.filter(a => a.type === k); return mine.length ? `<section>${secHead(l, TYPE_COLOR[k], go('type', k, 'nw-more', esc(i18n('sim.news.siteMore'))))}<div class="nw-cols">${mine.slice(0, mine.length > 3 ? 4 : mine.length > 1 ? 2 : 1).map(a => cardHtml(a, { noType: true })).join('')}</div></section>` : ''; }).join('')}
+                ${later.some(a => !TYPE_LABEL[a.type]) ? `<div class="nw-cols">${later.filter(a => !TYPE_LABEL[a.type]).map(a => cardHtml(a)).join('')}</div>` : ''}
+            </div>${side.trim() ? `<aside class="nw-side">${side}</aside>` : ''}</div>`;
+    }
+    function listHtml() { // 언론사별 · 주제별
+        const p = page(), list = pageList(), isOutlet = p.k === 'outlet';
+        const o = isOutlet ? media()?.outlet(p.id) : null;
+        const facts = o ? [o.type, o.founded && `${i18n('sim.media.founded')} ${labelOf(keyOf(o.founded)) || o.founded}`, o.hq].filter(Boolean) : [];
+        const extra = o ? `${facts.length || o.statusText ? `<div class="nw-mast-date">${esc(facts.join(' · '))}${o.statusText ? ` <span class="md-badge bad">${esc(o.statusText)}</span>` : ''}</div>` : ''}${o.desc ? `<div class="nw-mast-desc">${esc(o.desc)}</div>` : ''}` : '';
+        const name = `<div class="nw-mast-name">${o && o.logo ? `<img class="nw-mast-logo" src="${esc(o.logo)}" alt="">` : ''}<span>${esc(isOutlet ? outletName(p.id) : TYPE_LABEL[p.id])}</span></div>`;
+        return `${mastHtml(name, list.length, extra)}
+            ${list.length ? leadHtml(list[0], isOutlet) + list.slice(1).map(a => rowHtml(a, isOutlet)).join('') : emptyHtml(isOutlet ? 'sim.news.siteNoOutlet' : 'sim.news.98')}
+            ${o && o.polls.length ? `<section>${secHead(i18n('sim.media.recPolls'))}${o.polls.map(x => `<a class="nw-go nw-plink" role="link" tabindex="0" data-poll="${esc(x.id)}"><span>${esc(x.title)}</span><span class="nw-dim">${esc(labelOf(keyOf(x.date)))}</span></a>`).join('')}</section>` : ''}`;
+    }
+    function storyHtml() {
+        const a = articleById(page().id);
+        const people = (window.HemiPeople && Array.isArray(window.HemiPeople.people) ? window.HemiPeople.people : []);
+        const billList = (typeof bills !== 'undefined' ? bills : []);
+        const links = [
+            ...a.links.parties.map(id => partyById(id)).filter(Boolean).map(p => `<span class="nw-tag" style="border-color:${esc(p.color)}">${esc(p.name)}</span>`),
+            ...(a.links.gov ? [`<span class="nw-tag">${esc(i18n('sim.coup.28'))}</span>`] : []),
+            ...a.links.people.map(id => people.find(x => x.id === id)).filter(Boolean).map(pp => `<span class="nw-tag">${esc(pp.name)}</span>`),
+            ...a.links.bills.map(id => billList.find(x => String(x.id) === String(id))).filter(Boolean).map(b => `<span class="nw-tag">📜 ${esc(b.title)}</span>`),
+        ];
+        // 관련 기사 — 같은 정당 · 인물 · 법안 · 정부를 다룬 기사
+        const share = (x, y) => (x || []).filter(v => (y || []).map(String).includes(String(v))).length;
+        const others = allPublished().filter(x => x.id !== a.id);
+        const related = others.map(x => ({ x, s: ['parties', 'people', 'bills'].reduce((n, k) => n + share(a.links[k], x.links?.[k]), 0) * 2 + (a.links.gov && x.links?.gov ? 1 : 0) })).filter(r => r.s).sort((p, q) => q.s - p.s).slice(0, 3).map(r => r.x);
+        const same = nk(a.outlet) ? others.filter(x => nk(x.outlet) === nk(a.outlet) && !related.includes(x)).slice(0, 3) : [];
+        const more = related.length || same.length ? [] : others.slice(0, 3);
+        const box = (label, list, o) => (list.length ? `<section>${secHead(label)}<div class="nw-cols">${list.map(x => cardHtml(x, o)).join('')}</div></section>` : '');
+        const eff = effectText(a);
+        return `<header class="nw-mini">${nk(a.outlet) ? outletLink(a) : go('home', '', '', esc(paperName()))}</header>
+            <article class="nw-story">
+                <div class="nw-card-top">${typeTag(a)}${isPub(a) ? '' : `<span class="nw-tag">${esc(i18n('sim.news.siteDraft'))}</span>`}</div>
+                <h2 class="nw-read-title">${esc(titleOf(a))}</h2>
+                ${a.subtitle ? `<div class="nw-read-sub">${esc(a.subtitle)}</div>` : ''}
+                <div class="nw-story-by">${byline(a)}<button type="button" class="nw-btn" data-web="edit">${esc(i18n('sim.news.23'))}</button></div>
+                ${a.photo ? `<img class="nw-read-photo" src="${esc(a.photo)}" alt="">` : ''}
+                <div class="nw-read-body">${esc(a.body || '').split(/\n{2,}/).map(par => `<p>${par.replace(/\n/g, '<br>')}</p>`).join('')}</div>
+                ${links.length ? `<div class="nw-row">${links.join('')}</div>` : ''}
+                ${eff ? `<div class="nw-eff">📈 ${esc(eff)} · ${esc(scopeText(a.scope))}${isPub(a) ? '' : ' ' + esc(i18n('sim.news.72'))}</div>` : ''}
+            </article>
+            ${box(i18n('sim.news.siteRelated'), related)}${box(i18n('sim.news.siteSame', { outlet: a.outlet }), same, { noOutlet: true })}${box(i18n('sim.news.siteLatest'), more)}`;
     }
     function paperHtml() {
-        const list = publishedList();
-        const nation = document.getElementById('nationNameInput')?.value || '';
-        const t = today();
-        const mast = ui.outlet || (new Set(list.map(a => a.outlet).filter(Boolean)).size === 1 ? list[0].outlet : '') || (nation ? i18n('sim.news.96', { nation }) : i18n('sim.news.97'));
-        if (!list.length) return `<div class="nw-paper"><div class="nw-mast"><div class="nw-mast-name">${esc(mast)}</div><div class="nw-mast-date">${esc(t ? labelOf(t.key) : '')}</div></div>
-            <div class="nw-empty">${esc(i18n('sim.news.98'))}</div></div>`;
-        const lead = list.find(a => a.photo) || list[0];
-        const rest = list.filter(a => a !== lead).slice(0, 12);
-        const snippet = (s, n) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
-        const appr = targets().map(tg => `<span><span>${esc(tg.label)}</span> <b>${head(tg.key).toFixed(1)}%</b></span>`).join('');
-        return `<div class="nw-paper">
-            <div class="nw-mast"><div class="nw-mast-name">${esc(mast)}</div><div class="nw-mast-date"><span>${esc(t ? labelOf(t.key) : '')}</span> · <span>${esc(i18n('sim.news.99'))}</span> ${list.length}</div><div class="nw-mast-appr"><span>${esc(i18n('sim.news.11'))}</span> ${appr}</div></div>
-            <article class="nw-lead" data-read="${esc(lead.id)}">
-                ${lead.photo ? `<img src="${esc(lead.photo)}" alt="">` : ''}
-                <div><span class="nw-type" style="--c:${TYPE_COLOR[lead.type] || '#888'}">${esc(TYPE_LABEL[lead.type] || esc(i18n('sim.news.10')))}</span>
-                <h3>${esc(lead.title)}</h3>${lead.subtitle ? `<div class="nw-paper-sub">${esc(lead.subtitle)}</div>` : ''}
-                <p>${esc(snippet(lead.body, 240))}</p><div class="nw-dim">${esc([lead.outlet, lead.reporter && lead.reporter + esc((" " + i18n('sim.news.22'))), labelOf(keyOf(lead.date))].filter(Boolean).join(' · '))}</div></div>
-            </article>
-            <div class="nw-cols">${rest.map(a => `<article class="nw-item" data-read="${esc(a.id)}">
-                <span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10')))}</span>
-                <h4>${esc(a.title)}</h4><p>${esc(snippet(a.subtitle || a.body, 90))}</p>
-                <div class="nw-dim">${esc([a.outlet, labelOf(keyOf(a.date))].filter(Boolean).join(' · '))}</div></article>`).join('')}</div>
-        </div>`;
+        const k = page().k;
+        return `<div class="nw-paper" data-page="${k}">${webBar()}<div class="nw-page">${k === 'home' ? homeHtml() : k === 'read' ? storyHtml() : listHtml()}</div></div>`;
+    }
+    function editFromSite() {
+        const a = articleById(page().id); if (!a || ui.editing?.draft.id === a.id) return;
+        const open = () => { ui.editing = { draft: JSON.parse(JSON.stringify(a)), isNew: false }; switchMainTab('election'); elecSwitchSub('articles'); };
+        if (ui.editing) showCustomConfirm(i18n('sim.news.siteEditAsk'), open); else open();
+    }
+    function bindSite(box) {
+        const act = e => {
+            const w = e.target.closest('[data-web]'), l = e.target.closest('[data-go]'), pl = e.target.closest('.nw-plink');
+            if (w) { const k = w.dataset.web; if (k === 'back') step(nav.back, nav.fwd); else if (k === 'fwd') step(nav.fwd, nav.back); else if (k === 'home') goPage('home'); else if (k === 'edit') editFromSite(); }
+            else if (l) { const s = l.dataset.go, i = s.indexOf(':'); goPage(s.slice(0, i), s.slice(i + 1)); }
+            else if (pl) media()?.openPoll(pl.dataset.poll);
+            else return;
+            e.preventDefault();
+        };
+        box.addEventListener('click', act);
+        box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.nw-go')) act(e); });
     }
 
     // ---- 여론 추이 그래프 (SVG) ----
@@ -875,14 +971,59 @@
         img.onerror = () => showCustomAlert(i18n('sim.news.107'));
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
+    // 낱말 단위로 줄을 바꾸고, 한 줄보다 긴 낱말만 글자에서 끊는다
+    function wrapText(g, text, maxW, font) {
+        g.font = font;
+        const out = []; let line = '';
+        String(text || '').replace(/\s+/g, ' ').trim().split(' ').forEach(word => {
+            const t = line ? line + ' ' + word : word;
+            if (g.measureText(t).width <= maxW) { line = t; return; }
+            if (line) out.push(line);
+            line = '';
+            [...word].forEach(ch => { if (line && g.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; });
+        });
+        if (line) out.push(line);
+        return out;
+    }
+    // 기사 전문을 사진으로
+    function exportStory(a) {
+        const draw = photo => {
+            const pal = getPal(), W = 800, pad = 48, inner = W - pad * 2, f = pal.font;
+            const c = document.createElement('canvas'), g0 = c.getContext('2d');
+            const ph = photo ? Math.min(420, Math.round(inner * photo.height / photo.width)) : 0;
+            const tl = wrapText(g0, titleOf(a), inner, `bold 30px ${f}`), sl = wrapText(g0, a.subtitle, inner, `17px ${f}`);
+            const paras = String(a.body || '').split('\n').map(x => (x.trim() ? wrapText(g0, x, inner, `16px ${f}`) : []));
+            const h = 90 + 34 + tl.length * 40 + sl.length * 26 + 40 + (ph ? ph + 20 : 0) + paras.reduce((n, p) => n + (p.length ? p.length * 28 : 14), 0) + 40;
+            c.width = W * 2; c.height = h * 2;
+            const g = c.getContext('2d'); g.scale(2, 2);
+            g.fillStyle = pal.bg; g.fillRect(0, 0, W, h);
+            g.fillStyle = pal.text; g.textAlign = 'center'; g.font = `bold 24px ${f}`; g.fillText(a.outlet || paperName(), W / 2, 50);
+            g.strokeStyle = pal.text; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 70); g.lineTo(W - pad, 70); g.stroke();
+            g.textAlign = 'left';
+            let y = 104;
+            g.fillStyle = TYPE_COLOR[a.type] || pal.dim; g.font = `bold 14px ${f}`; g.fillText(TYPE_LABEL[a.type] || i18n('sim.news.10'), pad, y);
+            g.fillStyle = pal.text; g.font = `bold 30px ${f}`; tl.forEach(l => { y += 40; g.fillText(l, pad, y); });
+            g.fillStyle = pal.dim; g.font = `17px ${f}`; sl.forEach(l => { y += 26; g.fillText(l, pad, y); });
+            y += 26; g.font = `14px ${f}`; g.fillText([a.reporter && a.reporter + ' ' + i18n('sim.news.22'), labelOf(keyOf(a.date))].filter(Boolean).join(' · '), pad, y);
+            y += 14;
+            if (ph) { const s = Math.max(inner / photo.width, ph / photo.height), sw = inner / s, sh = ph / s; g.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, pad, y + 6, inner, ph); y += ph + 20; }
+            g.fillStyle = pal.text; g.font = `16px ${f}`;
+            paras.forEach(p => { if (!p.length) { y += 14; return; } p.forEach(l => { y += 28; g.fillText(l, pad, y); }); });
+            download(c, i18n('sim.news.109', { fileBase: String(titleOf(a)).replace(/[\\/:*?"<>|\n]/g, '_').slice(0, 60) }));
+        };
+        if (!a.photo) { draw(null); return; }
+        const img = new Image(); img.onload = () => draw(img); img.onerror = () => draw(null); img.src = a.photo;
+    }
     function exportPaper() {
-        const list = publishedList();
+        const p = page();
+        if (p.k === 'read') { exportStory(articleById(p.id)); return; }
+        const list = pageList();
         if (!list.length) { showCustomAlert(i18n('sim.news.108')); return; }
         const pal = getPal();
         const W = 1000, pad = 40;
         const c = document.createElement('canvas');
         const g0 = c.getContext('2d');
-        const wrap = (g, text, maxW, font) => { g.font = font; const out = []; let line = ''; String(text || '').replace(/\s+/g, ' ').split('').forEach(ch => { const t = line + ch; if (g.measureText(t).width > maxW && line) { out.push(line); line = ch; } else line = t; }); if (line) out.push(line); return out; };
+        const wrap = wrapText;
         const items = list.slice(0, 20);
         // 높이 미리 재기
         let h = 130;
@@ -897,10 +1038,9 @@
         c.width = W * 2; c.height = h * 2;
         const g = c.getContext('2d'); g.scale(2, 2);
         g.fillStyle = pal.bg; g.fillRect(0, 0, W, h);
-        const nation = document.getElementById('nationNameInput')?.value || '';
         const t = today();
         g.fillStyle = pal.text; g.font = `bold 34px ${pal.font}`; g.textAlign = 'center';
-        g.fillText(ui.outlet || (nation ? `${nation} ${tr(i18n('sim.news.92'))}` : tr(i18n('sim.news.97'))), W / 2, 62);
+        g.fillText(p.k === 'outlet' ? outletName(p.id) : p.k === 'type' ? `${paperName()} · ${TYPE_LABEL[p.id]}` : paperName(), W / 2, 62);
         g.font = `14px ${pal.font}`; g.fillStyle = pal.dim;
         g.fillText(`${t ? tr(labelOf(t.key)) : ''} · ${tr(i18n('sim.news.99'))} ${list.length} · ${tr(i18n('sim.news.11'))} ${targets().map(tg => `${tr(tg.label)} ${head(tg.key).toFixed(1)}%`).join(' · ')}`, W / 2, 92);
         g.textAlign = 'left';
@@ -944,7 +1084,7 @@
         },
         publish: id => publish(N.articles.find(a => a.id === id)), unpublish: id => unpublish(N.articles.find(a => a.id === id)),
         // js/media.js가 함께 쓰는 것
-        addSub, setView(v) { ui.view = v; showDisp(); },
+        addSub, setView(v) { ui.view = v; showDisp(); }, openPage: goPage,
         compose(seed) { const a = Object.assign(blank(), seed || {}); ui.editing = { draft: a, isNew: true }; elecSwitchSub('articles'); return a; },
         util: { esc, el, r1, clamp, today, todayStr, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, targets, chambers, chName, districtList, shrinkImage, readArticle, getPal, download, fileBase, effectText, TYPES, TYPE_LABEL, TYPE_COLOR },
         snapshot, showDisp, refresh, targets, chartSvg: (w, h) => trendSvg(w || 760, h || 340, getPal()),
@@ -996,6 +1136,7 @@
         .nw-thumb { width: 74px; height: 74px; object-fit: cover; flex: 0 0 auto; border: 1px solid #333; }
         .nw-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
         .nw-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .nw-go.nw-type { color: var(--c); display: inline-block; }
         .nw-type { font-size: .68rem; padding: 0 6px; line-height: 1.6; border: 1px solid var(--c); color: var(--c); }
         .nw-status { font-size: .68rem; color: #9aa; }
         .nw-card.pub .nw-status { color: var(--tno-neon); }
@@ -1009,32 +1150,63 @@
         .nw-delta { font-size: .72rem; } .nw-delta.up { color: #3ecf8e; } .nw-delta.down { color: #ef6461; }
         .nw-rules { display: flex; flex-direction: column; gap: 6px; } .nw-rules.off { opacity: .5; }
         .nw-rule { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .nw-rule > span:first-child { min-width: 130px; color: #ccc; }
-        .nw-overlay { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.65); }
-        .nw-read { position: relative; width: 640px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; background: #0d0f14; color: #ddd; border: 1px solid var(--tno-neon); padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
-        .nw-read-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; background: #000; border: 1px solid #444; color: #ccc; cursor: pointer; font: inherit; font-size: 1.1rem; }
-        .nw-read-title { margin: 4px 30px 0 0; font-size: 1.35rem; line-height: 1.35; color: #fff; font-weight: normal; word-break: keep-all; }
-        .nw-read-sub { color: #aab; font-size: .95rem; }
-        .nw-read-photo { width: 100%; max-height: 360px; object-fit: cover; border: 1px solid #333; }
-        .nw-read-body { line-height: 1.8; font-size: .92rem; } .nw-read-body p { margin: 0 0 10px; }
+        .nw-read-title { margin: 8px 0 0; font-size: 1.75rem; line-height: 1.35; color: #fff; font-weight: normal; text-transform: none; word-break: keep-all; overflow-wrap: anywhere; }
+        .nw-read-sub { color: #aab; font-size: 1.05rem; line-height: 1.5; margin-top: 8px; word-break: keep-all; }
+        .nw-read-photo { display: block; width: 100%; max-height: 420px; object-fit: cover; border: 1px solid #333; margin-bottom: 16px; }
+        .nw-read-body { line-height: 1.9; font-size: 1rem; color: #d6dbe0; overflow-wrap: anywhere; } .nw-read-body p { margin: 0 0 14px; }
         /* 오른쪽 화면 */
         .nw-disp { display: flex; flex-direction: column; gap: 10px; }
         .nw-disp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .nw-seg { display: inline-flex; border: 1px solid #333; } .nw-seg button { cursor: pointer; font: inherit; font-size: .82rem; padding: 5px 12px; background: transparent; border: none; color: #999; }
         .nw-seg button.on { background: var(--tno-neon); color: #000; }
-        .nw-paper { background: #0b0d12; border: 1px solid #2a3138; padding: 16px 18px; }
-        .nw-mast { text-align: center; border-bottom: 3px double #556; padding-bottom: 10px; margin-bottom: 14px; }
-        .nw-mast-name { font-size: 1.9rem; letter-spacing: 3px; color: #f2f2f2; }
-        .nw-mast-date, .nw-mast-appr { color: #8a94a3; font-size: .78rem; margin-top: 4px; } .nw-mast-appr span { margin: 0 6px; } .nw-mast-appr b { color: var(--tno-neon); font-weight: normal; }
-        .nw-lead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; cursor: pointer; padding-bottom: 14px; border-bottom: 1px solid #2a3138; margin-bottom: 12px; }
-        .nw-lead:not(:has(img)) { grid-template-columns: 1fr; }
-        .nw-lead img { width: 100%; max-height: 280px; object-fit: cover; }
-        .nw-lead h3 { margin: 6px 0; font-size: 1.4rem; line-height: 1.3; color: #fff; font-weight: normal; word-break: keep-all; }
-        .nw-lead p, .nw-item p { color: #b8c0c8; font-size: .85rem; line-height: 1.6; margin: 6px 0; }
-        .nw-paper-sub { color: #aab; font-size: .9rem; }
-        .nw-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
-        .nw-item { cursor: pointer; padding-bottom: 10px; border-bottom: 1px dotted #2a3138; }
-        .nw-item h4 { margin: 5px 0 0; font-size: 1rem; line-height: 1.35; color: #eee; font-weight: normal; word-break: keep-all; }
-        .nw-lead:hover h3, .nw-item:hover h4 { color: var(--tno-neon); }
+        #nwDisp { container: nwsite / inline-size; }
+        .nw-page { overflow-wrap: anywhere; } .nw-page span, .nw-page a { min-width: 0; }
+        .nw-paper { background: #0b0d12; border: 1px solid #2a3138; }
+        .nw-page { padding: 18px 22px 24px; }
+        .nw-go { cursor: pointer; color: inherit; text-decoration: none; }
+        .nw-go:hover { color: var(--tno-neon); } .nw-go:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: 2px; }
+        .nw-web { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: #12161d; border-bottom: 1px solid #2a3138; }
+        .nw-web-b { width: 28px; height: 28px; padding: 0; flex: 0 0 auto; background: none; border: 1px solid transparent; color: #aeb8c2; cursor: pointer; }
+        .nw-web-b:hover:not(:disabled) { color: var(--tno-neon); border-color: #2a3138; } .nw-web-b:disabled { opacity: .3; cursor: default; }
+        .nw-crumb { flex: 1 1 auto; min-width: 0; margin-left: 6px; padding: 4px 12px; background: #07090d; border: 1px solid #2a3138; color: #cfd6dd; font-size: .78rem; display: flex; gap: 7px; white-space: nowrap; overflow: hidden; }
+        .nw-crumb > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .nw-crumb > i { flex: none; font-style: normal; color: #66717c; } .nw-crumb > .nw-go { flex-shrink: 0; color: #8a94a3; } .nw-crumb > .nw-go:hover { color: var(--tno-neon); }
+        .nw-mast { text-align: center; border-bottom: 3px double #556; padding-bottom: 14px; margin-bottom: 16px; }
+        .nw-mast-name { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 2.3rem; line-height: 1.25; letter-spacing: 3px; color: #f2f2f2; word-break: keep-all; }
+        .nw-mast-logo { width: 46px; height: 46px; object-fit: contain; }
+        .nw-mast-date, .nw-mast-appr { color: #8a94a3; font-size: .78rem; margin-top: 5px; } .nw-mast-appr span { display: inline-block; white-space: nowrap; margin: 0 6px; } .nw-mast-appr b { color: var(--tno-neon); font-weight: normal; }
+        .nw-mast-desc { color: #aab; font-size: .85rem; margin-top: 6px; word-break: keep-all; }
+        .nw-topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: -6px 0 16px; padding-bottom: 10px; border-bottom: 1px solid #2a3138; font-size: .86rem; color: #cfd6dd; }
+        .nw-home { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 26px; } .nw-home.solo { grid-template-columns: minmax(0, 1fr); }
+        .nw-side { display: flex; flex-direction: column; gap: 20px; }
+        .nw-page section + section, .nw-cols + section, .nw-line + section, .nw-lead + section { margin-top: 22px; } .nw-side section + section { margin-top: 0; }
+        .nw-shead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-top: 2px solid var(--c); padding-top: 7px; margin-bottom: 10px; font-size: .9rem; color: #eee; } .nw-shead b { font-weight: normal; }
+        .nw-more { font-size: .75rem; color: #8a94a3; }
+        .nw-olink, .nw-plink { display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid #20262d; font-size: .86rem; color: #d6dbe0; } .nw-olink .md-logo { width: 24px; height: 24px; font-size: .75rem; }
+        .nw-plink { flex-direction: column; align-items: flex-start; gap: 2px; word-break: keep-all; }
+        .nw-pic { display: block; overflow: hidden; } .nw-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .nw-lead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; padding-bottom: 18px; border-bottom: 1px solid #2a3138; margin-bottom: 16px; }
+        .nw-lead:not(:has(img)) { grid-template-columns: 1fr; } .nw-lead .nw-pic { max-height: 300px; }
+        @container nwsite (max-width: 1000px) { .nw-home .nw-lead { grid-template-columns: minmax(0, 1fr); gap: 12px; } .nw-home .nw-lead .nw-pic { aspect-ratio: 16 / 9; max-height: none; } }
+        .nw-page h2, .nw-page h3, .nw-page h4 { border: none; padding: 0; background: none; letter-spacing: 0; }
+        .nw-lead h3 { margin: 8px 0 6px; font-size: 1.55rem; line-height: 1.3; color: #fff; font-weight: normal; text-transform: none; word-break: keep-all; overflow-wrap: anywhere; }
+        .nw-lead p, .nw-item p, .nw-line p { color: #b8c0c8; font-size: .86rem; line-height: 1.65; margin: 6px 0; overflow-wrap: anywhere; }
+        .nw-paper-sub { color: #aab; font-size: .92rem; line-height: 1.5; word-break: keep-all; }
+        .nw-by { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 6px; } .nw-by i { font-style: normal; } .nw-by-outlet { color: #aeb8c2; }
+        .nw-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 22px; }
+        @container nwsite (min-width: 641px) { .nw-main .nw-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .nw-item { min-width: 0; } .nw-item .nw-pic { aspect-ratio: 16 / 9; margin-bottom: 8px; }
+        .nw-item h4, .nw-line h4 { margin: 6px 0 0; font-size: 1.02rem; line-height: 1.4; color: #eee; font-weight: normal; text-transform: none; word-break: keep-all; overflow-wrap: anywhere; }
+        .nw-line { display: flex; gap: 18px; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #20262d; } .nw-lead + .nw-line { padding-top: 0; } .nw-line > div { min-width: 0; } .nw-line h4 { font-size: 1.15rem; } .nw-line > .nw-pic { flex: 0 0 150px; height: 100px; }
+        .nw-mini { text-align: center; font-size: 1.25rem; letter-spacing: 2px; color: #f2f2f2; border-bottom: 1px solid #556; padding-bottom: 10px; margin-bottom: 20px; }
+        .nw-mini .nw-by-outlet { color: inherit; } .nw-mini .nw-go:hover { color: var(--tno-neon); }
+        .nw-story { max-width: 700px; margin: 0 auto 26px; }
+        .nw-story-by { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 16px; padding-bottom: 12px; border-bottom: 1px solid #2a3138; } .nw-story-by .nw-by { margin: 0; font-size: .8rem; }
+        .nw-story > .nw-eff { margin-top: 12px; }
+        @container nwsite (max-width: 640px) {
+            .nw-page { padding: 14px 14px 20px; } .nw-mast-name { font-size: 1.7rem; letter-spacing: 1px; }
+            .nw-home, .nw-lead { grid-template-columns: minmax(0, 1fr); }
+            .nw-line > .nw-pic { flex-basis: 100px; height: 75px; } .nw-read-title { font-size: 1.4rem; }
+        }
         .nw-trend { display: flex; flex-direction: column; gap: 10px; }
         .nw-trend-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
         .nw-chart-wrap { width: 100%; overflow: hidden; border: 1px solid #2a3138; } .nw-chart { width: 100%; height: auto; display: block; }
@@ -1071,11 +1243,10 @@
         html[data-theme-family="modern"] .nw-appr { border-color: var(--m-border); border-radius: var(--m-radius-lg, 12px); background: var(--m-surface); }
         html[data-theme-family="modern"] .nw-appr-v { color: var(--m-text); font-weight: 700; }
         html[data-theme-family="modern"] .nw-meter { background: var(--m-surface-2); border-radius: var(--m-radius-sm, 4px); overflow: hidden; } html[data-theme-family="modern"] .nw-meter i { background: var(--m-accent); }
-        html[data-theme-family="modern"] .nw-read { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg, 16px); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
-        html[data-theme-family="modern"] .nw-read-x { background: var(--m-surface-2); border: none; color: var(--m-text); border-radius: var(--m-radius, 9px); }
         html[data-theme-family="modern"] .nw-read-title { color: var(--m-text); font-weight: 800; }
         html[data-theme-family="modern"] .nw-read-sub, html[data-theme-family="modern"] .nw-paper-sub { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .nw-read-photo, html[data-theme-family="modern"] .nw-lead img { border-radius: var(--m-radius, 10px); border: none; }
+        html[data-theme-family="modern"] .nw-read-photo, html[data-theme-family="modern"] .nw-pic { border-radius: var(--m-radius, 10px); border: none; }
+        html[data-theme-family="modern"] .nw-read-body { color: var(--m-text); }
         html[data-theme-family="modern"] .nw-seg { border: none; background: var(--m-surface-2); border-radius: var(--m-radius, 10px); padding: 3px; }
         html[data-theme-family="modern"] .nw-seg button { border-radius: var(--m-radius-sm, 7px); color: var(--m-text-3); font-weight: 600; }
         html[data-theme-family="modern"] .nw-seg button.on { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-sm); }
@@ -1083,11 +1254,18 @@
         html[data-theme-family="modern"] .nw-mast { border-bottom-color: var(--m-text); }
         html[data-theme-family="modern"] .nw-mast-name { color: var(--m-text); font-weight: 800; font-family: Georgia, 'Noto Serif KR', serif; letter-spacing: 1px; }
         html[data-theme-family="modern"] .nw-mast-date, html[data-theme-family="modern"] .nw-mast-appr { color: var(--m-text-3); } html[data-theme-family="modern"] .nw-mast-appr b { color: var(--m-text); font-weight: 700; }
-        html[data-theme-family="modern"] .nw-lead { border-bottom-color: var(--m-border); }
-        html[data-theme-family="modern"] .nw-lead h3, html[data-theme-family="modern"] .nw-item h4 { color: var(--m-text); font-weight: 700; }
-        html[data-theme-family="modern"] .nw-lead p, html[data-theme-family="modern"] .nw-item p { color: var(--m-text-2); }
-        html[data-theme-family="modern"] .nw-item { border-bottom-color: var(--m-border); }
-        html[data-theme-family="modern"] .nw-lead:hover h3, html[data-theme-family="modern"] .nw-item:hover h4 { color: var(--m-accent); }
+        html[data-theme-family="modern"] .nw-go { color: inherit; } html[data-theme-family="modern"] .nw-go.nw-type { color: var(--c); } html[data-theme-family="modern"] .nw-lead h3 { font-size: 1.55rem; } html[data-theme-family="modern"] .nw-item h4 { font-size: 1.02rem; } html[data-theme-family="modern"] .nw-line h4 { font-size: 1.15rem; }
+        html[data-theme-family="modern"] .nw-go:hover, html[data-theme-family="modern"] .nw-mini .nw-go:hover, html[data-theme-family="modern"] .nw-crumb > .nw-go:hover { color: var(--m-accent); } html[data-theme-family="modern"] .nw-go:focus-visible { outline-color: var(--m-accent); }
+        html[data-theme-family="modern"] .nw-web { background: var(--m-surface-2); border-bottom-color: var(--m-border); border-radius: var(--m-radius-lg, 14px) var(--m-radius-lg, 14px) 0 0; }
+        html[data-theme-family="modern"] .nw-web-b { color: var(--m-text-2); border: none; border-radius: var(--m-radius-sm, 8px); } html[data-theme-family="modern"] .nw-web-b:hover:not(:disabled) { color: var(--m-text); background: var(--m-surface); }
+        html[data-theme-family="modern"] .nw-crumb { background: var(--m-surface); border-color: var(--m-border); border-radius: var(--m-radius-lg, 999px); color: var(--m-text); } html[data-theme-family="modern"] .nw-crumb > i, html[data-theme-family="modern"] .nw-crumb > .nw-go { color: var(--m-text-3); }
+        html[data-theme-family="modern"] .nw-mast-desc { color: var(--m-text-2); } html[data-theme-family="modern"] .nw-topics { border-bottom-color: var(--m-border); color: var(--m-text); font-weight: 600; }
+        html[data-theme-family="modern"] .nw-shead { color: var(--m-text); } html[data-theme-family="modern"] .nw-shead b { font-weight: 700; } html[data-theme-family="modern"] .nw-more { color: var(--m-text-3); }
+        html[data-theme-family="modern"] .nw-olink, html[data-theme-family="modern"] .nw-plink { border-bottom-color: var(--m-border); color: var(--m-text); }
+        html[data-theme-family="modern"] .nw-lead, html[data-theme-family="modern"] .nw-line, html[data-theme-family="modern"] .nw-story-by { border-bottom-color: var(--m-border); } html[data-theme-family="modern"] .nw-by-outlet { color: var(--m-text-2); font-weight: 600; }
+        html[data-theme-family="modern"] .nw-lead h3, html[data-theme-family="modern"] .nw-item h4, html[data-theme-family="modern"] .nw-line h4 { color: var(--m-text); font-weight: 700; } html[data-theme-family="modern"] .nw-lead h3 { font-weight: 800; }
+        html[data-theme-family="modern"] .nw-lead p, html[data-theme-family="modern"] .nw-item p, html[data-theme-family="modern"] .nw-line p { color: var(--m-text-2); }
+        html[data-theme-family="modern"] .nw-mini { color: var(--m-text); border-bottom-color: var(--m-text); font-weight: 800; font-family: Georgia, 'Noto Serif KR', serif; letter-spacing: 0; } html[data-theme-family="modern"] .nw-mini .nw-by-outlet { color: inherit; font-weight: inherit; }
         html[data-theme-family="modern"] .nw-chart-wrap { border-color: var(--m-border); border-radius: var(--m-radius-lg, 12px); }
         html[data-theme-family="modern"] .nw-leg { border-color: var(--m-border); color: var(--m-text-3); border-radius: var(--m-radius-lg, 999px); }
         html[data-theme-family="modern"] .nw-leg.on { color: var(--m-text); border-color: var(--m-text-3); }
