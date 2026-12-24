@@ -8,11 +8,11 @@
 // 화면이 여러 장인 탭은 패널 안에 탭을 또 만들지 않고, 여기에서 "폴더 안의 폴더"로 보인다:
 // 자주 쓰지 않는 심화 기능의 탭은 주제별 하위 폴더(TAB_DIRS)에 모아 목록이 길어지지 않게 한다
 //   window.HemiSideViews[탭 버튼 id] = { list: () => [{ id, label, count }], now: () => 보는 화면 id, go: id => 그 화면으로 } — 바뀌면 HemiSideNav.refresh()
+/* global menuMode, setMenuMode */
 (function () {
     'use strict';
 
     const COLLAPSE_KEY = 'hemiSideNavCollapsed';
-    const MODE_KEY = 'hemiMenuMode'; // 'simple' 간단 · 'full' 전체
     const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups', OPEN_SUBS_KEY = 'hemiSideNavOpenSubs';
     const VIEWS = window.HemiSideViews = window.HemiSideViews || {};
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
@@ -224,7 +224,7 @@
     let refresh = () => {};
     // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
     let seen = '';
-    window.HemiSideNav = { refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
+    window.HemiSideNav = { sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
     function closedGroups() {
         try { return new Set(JSON.parse(safeGet(CLOSED_GROUPS_KEY) || '[]')); } catch (e) { return new Set(); }
     }
@@ -366,13 +366,12 @@
 
         setupSearch(nav, groups);
 
-        // 간단 / 전체 — 처음 설치한 사람은 간단, 이미 쓰던 사람은 보던 메뉴가 사라지지 않게 전체로 시작한다
+        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 새 세이브의 처음 값은 시작하기 창에서 고른다 (js/menu-mode.js)
         const more = document.createElement('button');
         more.type = 'button'; more.className = 'mn-more';
         groupsEl.appendChild(more);
-        const setMode = m => { safeSet(MODE_KEY, m); sync(); };
-        const mode = () => { const m = safeGet(MODE_KEY); return m === 'simple' ? 'simple' : 'full'; };
-        if (!safeGet(MODE_KEY)) safeSet(MODE_KEY, safeGet(COLLAPSE_KEY) == null ? 'simple' : 'full');
+        const setMode = m => { setMenuMode(m); sync(); };
+        const mode = () => menuMode;
         nav.querySelectorAll('.mn-mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
         more.addEventListener('click', () => { setMode('full'); nav.querySelector('.mn-mode [data-mode="full"]').focus(); });
         document.addEventListener('hemi-tutorial', () => scheduleSync());

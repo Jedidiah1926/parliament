@@ -10,6 +10,7 @@
     <script src="js/calendar.js"></script>
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
+    <script src="js/menu-mode.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/settings-window.js"></script>
     <script src="js/theme-show.js"></script>
@@ -256,6 +257,15 @@
                         <div class="save-select-new-row">
                             <input type="text" id="newSaveNameInput" data-i18n-placeholder="saveSelect.blank.placeholder" placeholder="예: 2차 총선 직후" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();startNewSave();}">
                             <button class="menu-btn save-select-start-btn" onclick="startNewSave()" data-i18n="saveSelect.blank.start">생성 후 시작</button>
+                        </div>
+                        <!-- 프리셋 · 빈 세이브를 어느 메뉴로 열지 (js/menu-mode.js) -->
+                        <div class="ss-mode">
+                            <div class="save-select-col-title" id="ssModeTitle" data-i18n="saveSelect.mode">메뉴</div>
+                            <div class="settings-label" data-i18n="saveSelect.mode.note">프리셋과 빈 세이브를 이 메뉴로 엽니다. 게임 안 사이드바에서 언제든 바꿀 수 있어요</div>
+                            <div class="ss-mode-row" role="group" aria-labelledby="ssModeTitle">
+                                <button type="button" data-mode="simple" onclick="pickMenuMode('simple')"><b data-i18n="sim.sidenav.modeSimple">간단</b><span data-i18n="saveSelect.mode.simple">자주 쓰는 화면만</span></button>
+                                <button type="button" data-mode="full" onclick="pickMenuMode('full')"><b data-i18n="sim.sidenav.modeFull">전체</b><span data-i18n="saveSelect.mode.full">모든 화면</span></button>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -598,6 +608,7 @@
             document.getElementById('saveSearchInput').value = '';
             renderSaveSelectList();
             renderPresetSelectList();
+            pickMenuMode();
             // 처음 열 때: 세이브가 있으면 이어하기, 없으면 새로 시작 (지난번에 고른 탭이 있으면 그 탭)
             let last = null;
             try { last = localStorage.getItem('hemiSaveSelectTab'); } catch(e) {}
@@ -609,6 +620,12 @@
             document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || !!previewTarget || HemiTutorial.catalog().some(l => l.done);
             switchSaveSelectTab(tab || (last === 'continue' && !hasSaves ? 'new' : last) || (hasSaves ? 'continue' : 'new'), true);
             document.getElementById('saveSelectOverlay').style.display = 'flex';
+        }
+
+        // 새 세이브를 열 메뉴 — 고르면 다음에도 그대로 (인자 없이 부르면 표시만)
+        function pickMenuMode(mode) {
+            if(mode) HemiMenuMode.next = mode;
+            document.querySelectorAll('.ss-mode-row button').forEach(b => { const on = b.dataset.mode === HemiMenuMode.next; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
         }
 
         function switchSaveSelectTab(tab, silent) {

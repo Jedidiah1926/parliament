@@ -358,6 +358,15 @@
             cursor: pointer;
         }
         .save-select-start-btn::before { content: none; }
+        /* 새 세이브를 열 메뉴 — 간단 / 전체 */
+        .ss-mode { margin-top: 26px; }
+        .ss-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .ss-mode-row button { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 11px 13px; text-align: left; text-transform: none; font-family: inherit; background: #07090d; border: 1px solid var(--tno-border); color: var(--tno-text); cursor: pointer; }
+        .ss-mode-row b { font-size: 0.98rem; font-weight: normal; }
+        .ss-mode-row span { font-size: 0.8rem; color: #888; }
+        .ss-mode-row button:hover, .ss-mode-row button:focus-visible { border-color: var(--tno-neon); outline: none; }
+        .ss-mode-row button.active { border-color: var(--tno-neon); box-shadow: inset 0 0 0 1px var(--tno-neon); }
+        .ss-mode-row button.active b { color: var(--tno-neon); }
 
         .save-select-list {
             display: flex;

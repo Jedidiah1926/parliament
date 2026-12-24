@@ -98,6 +98,21 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
 
         // 이미 쓰던 사람은 전체 그대로
         const q = await open({ hemiSideNavCollapsed: '0' }); assert.equal(await q.evaluate(() => localStorage.hemiMenuMode), 'full');
+
+        // ----- 시작하기 창에서 고른 메뉴로 새 세이브를 연다 · 세이브마다 따로 기억 -----
+        const r = await (await browser.newContext({ viewport: { width: 1000, height: 760 } })).newPage(); r.on('pageerror', e => errors.push(e.message));
+        const ready = () => r.waitForFunction(() => location.pathname.includes('main') && typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad') && document.querySelector('.mn-mode .active'));
+        const shown = () => r.evaluate(() => [menuMode, document.querySelector('.mn-mode .active').dataset.mode, getAppState().ui.menuMode]);
+        const pick = async (mode, start) => { await r.goto(base + '/index.html'); await r.evaluate(() => openSaveSelectModal('new')); await r.click(`.ss-mode-row [data-mode="${mode}"]`); await start(); await ready(); await r.waitForTimeout(80); };
+        const blank = name => async () => { await r.fill('#newSaveNameInput', name); await r.click('.save-select-start-btn'); };
+        await r.goto(base + '/index.html'); await r.evaluate(() => openSaveSelectModal('new')); assert.equal(await r.locator('.ss-mode-row .active').getAttribute('data-mode'), 'simple', '처음에는 간단');
+        await pick('full', blank('전체 나라')); assert.deepEqual(await shown(), ['full', 'full', 'full']); const a = await r.evaluate(() => activeSlotId);
+        await pick('simple', blank('간단 나라')); assert.deepEqual(await shown(), ['simple', 'simple', 'simple']); const b = await r.evaluate(() => activeSlotId);
+        await r.evaluate(id => switchToSaveTab(id), a); await r.waitForTimeout(120); assert.deepEqual(await shown(), ['full', 'full', 'full'], '탭을 옮기면 그 세이브의 메뉴');
+        await r.evaluate(id => switchToSaveTab(id), b); await r.waitForTimeout(120); assert.equal((await shown())[1], 'simple');
+        await r.click('.mn-mode [data-mode="full"]'); await r.evaluate(() => saveActiveNow(true)); await r.reload(); await ready(); assert.equal((await shown())[1], 'full', '게임 안에서 바꾼 것도 세이브에 남는다');
+        await pick('simple', () => r.locator('#presetSelectList button.preset-card:not([disabled])').first().click()); assert.equal((await shown())[1], 'simple', '프리셋도');
+        assert.equal(await r.evaluate(() => { const s = JSON.parse(JSON.stringify(getAppState())); delete s.ui.menuMode; applyStateSafely(s); return menuMode; }), 'full', '예전 세이브는 전체');
         assert.deepEqual(errors, []);
         console.log('정당 목록 · 정당 파일 · 간단/전체 메뉴 테스트 통과');
     } finally { await browser.close(); }
