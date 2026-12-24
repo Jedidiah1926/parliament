@@ -1,8 +1,8 @@
 // ===== Hemicycle — 테마 색 커서 모듈 =====
-// 픽셀아트 커서(기본·손가락·텍스트·로딩)를 현재 강조색(--tno-neon)으로 그려서 적용한다.
+//  - 네온(네온 바탕 모드 테마 포함): 픽셀아트 커서(기본·손가락·텍스트·로딩)를 현재 강조색(--tno-neon)으로
+//  - 라이트 · 다크: 모서리가 둥근 화살표 · 손가락. 라이트는 검정에 흰 테두리, 다크는 흰색에 검정 테두리.
+//    글자 칸 · 기다림 · 끌기 등 나머지는 시스템 커서 그대로
 // theme.js / thememode.js 다음에 head에서 로드한다.
-//  - 네온 모드(네온 바탕 모드 테마 포함)에서만 켜짐: 사용자가 고른 테마 색을 따라감
-//  - 라이트/다크로 바꾸면 커스텀 커서를 걷어 내고 원래 커서(CSS 키워드)로 되돌림
 // 테마 색이나 모드가 바뀌면 theme.js가 쏘는 'hemi-theme-color' 이벤트를 받아 다시 그린다.
 // 각 페이지 CSS에 이미 적힌 cursor: pointer / text / wait / default 규칙도 찾아서
 // 커스텀 커서로 바꿔 주므로, CSS 파일을 따로 고칠 필요가 없다.
@@ -89,9 +89,45 @@
         return { url: cv.toDataURL('image/png'), hx: (shape.hot[0] + ox) * scale + pad, hy: shape.hot[1] * scale + pad };
     }
 
+    // ---- 라이트 · 다크 커서 (24칸 그림) ----
+    // 화살표: 세모에서 아래쪽을 파낸 네 꼭짓점을 둥글게
+    function arrowPath() {
+        const pts = [[2.2, 1.6], [18.3, 15.1], [8.3, 15.1], [2.2, 22.1]], r = [1.25, 1.25, 1.1, 1.25], p = new Path2D();
+        p.moveTo(2.2, 12);
+        pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; p.arcTo(a[0], a[1], b[0], b[1], r[i]); });
+        p.closePath();
+        return p;
+    }
+    // 손가락: 편 검지 · 접은 세 손가락 · 엄지
+    function handPath() {
+        const p = new Path2D(), PI = Math.PI;
+        p.moveTo(8.2, 13.2); p.lineTo(8.2, 3.9); p.arc(9.9, 3.9, 1.7, PI, 0); p.lineTo(11.6, 8.9);
+        p.arc(13.2, 9.1, 1.6, PI, 0); p.arc(16.4, 9.9, 1.6, PI * 1.02, 0); p.arc(19.5, 11, 1.5, PI * 1.05, 0);
+        p.lineTo(21, 15.6); p.bezierCurveTo(21, 19.6, 18.6, 22, 14.9, 22); p.bezierCurveTo(11.6, 22, 10, 20.9, 8.4, 18.6);
+        p.lineTo(4.6, 13.6); p.bezierCurveTo(3.4, 11.9, 5.4, 10.2, 6.9, 11.6); p.closePath();
+        return p;
+    }
+    const MODERN = { default: { path: arrowPath, hot: [2, 2] }, pointer: { path: handPath, hot: [10, 2], lines: 'M14.8 10.6V13.4M18 11.6V13.8' } };
+    const MODERN_COLORS = { light: ['#1b1b1b', '#ffffff'], dark: ['#f5f5f5', '#17181b'] }; // [속, 테두리]
+    function renderModern(kind, mode, scale) {
+        const m = MODERN[kind], [fill, line] = MODERN_COLORS[mode], cv = document.createElement('canvas');
+        cv.width = cv.height = 24 * scale;
+        const ctx = cv.getContext('2d'), path = m.path();
+        ctx.scale(scale, scale); ctx.lineJoin = ctx.lineCap = 'round';
+        ctx.strokeStyle = line; ctx.lineWidth = 2.4; ctx.stroke(path);
+        ctx.fillStyle = fill; ctx.fill(path);
+        if (m.lines) { ctx.lineWidth = .9; ctx.stroke(new Path2D(m.lines)); }
+        return { url: cv.toDataURL('image/png'), hx: m.hot[0], hy: m.hot[1] };
+    }
+    let modernText = '';
+    function modernVars() {
+        if (!modernText) modernText = Object.keys(MODERN_COLORS).map(mode => `:where(html[data-theme-family="modern"]${mode === 'dark' ? '[data-theme-mode="dark"]' : ''}) { ${Object.keys(MODERN).map(k => `--hemi-cursor-${k}: ${cursorText(k, renderModern(k, mode, 1), renderModern(k, mode, 2))};`).join(' ')} }`).join('\n');
+        return modernText;
+    }
+
     let supportsImageSet = null;
-    function cursorValue(kind, accent) {
-        const one = render(SHAPES[kind], accent, 2), two = render(SHAPES[kind], accent, 4);
+    const cursorValue = (kind, accent) => cursorText(kind, render(SHAPES[kind], accent, 2), render(SHAPES[kind], accent, 4));
+    function cursorText(kind, one, two) {
         const tail = ` ${one.hx} ${one.hy}, ${FALLBACK[kind]}`;
         const set = `image-set(url("${one.url}") 1x, url("${two.url}") 2x)${tail}`;
         if (supportsImageSet === null) {
@@ -100,7 +136,7 @@
         return supportsImageSet ? set : `url("${one.url}")${tail}`;
     }
 
-    // ---- 1) 기본 규칙 (태그 단위) — 네온일 때만 걸린다. :where()라 우선순위는 태그 하나 그대로 ----
+    // ---- 1) 기본 규칙 (태그 단위). :where()라 우선순위는 태그 하나 그대로. 그 테마에 그린 커서가 없으면 원래 커서 ----
     const NEON = '[data-theme-family="tno"]';
     const BASE = {
         default: [''],
@@ -108,11 +144,14 @@
         text: ['input[type="text"]', 'input[type="search"]', 'input[type="number"]', 'input[type="email"]', 'input[type="password"]', 'input:not([type])', 'textarea', '[contenteditable="true"]'],
         wait: ['[aria-busy="true"]', '.is-loading']
     };
-    const baseRule = k => (k === 'default' ? `html:where(${NEON}), :where(html${NEON}) body` : BASE[k].map(s => `:where(html${NEON}) ${s}`).join(', ')) + ` { cursor: var(--hemi-cursor-${k}); }`;
+    // 라벨 · 못 누르는 단추는 브라우저가 시스템 화살표를 따로 정해 두므로 함께 적는다 (CSS에 적힌 not-allowed 등은 그대로 이긴다)
+    const baseRule = k => (k === 'default' ? 'html, body, :where(label, button:disabled, select:disabled, input:disabled, option)' : BASE[k].join(', ')) + ` { cursor: var(--hemi-cursor-${k}, ${FALLBACK[k]}); }`;
+    // 태그에 바로 적힌 cursor: pointer
+    const INLINE = '\n[style*="cursor:pointer"], [style*="cursor: pointer"] { cursor: var(--hemi-cursor-pointer, pointer) !important; }';
     let styleEl = null;
 
     // ---- 2) 기존 CSS의 cursor 키워드 규칙을 변수로 교체 ----
-    // cursor: pointer → cursor: var(--hemi-cursor-pointer, pointer). 변수는 네온에만 있으므로 라이트 · 다크에서는 저절로 원래 커서가 된다.
+    // cursor: pointer → cursor: var(--hemi-cursor-pointer, pointer). 변수가 없는 테마(라이트 · 다크의 text · wait)에서는 저절로 원래 커서가 된다.
     // 규칙은 한 번만 고친다 — 테마를 바꿀 때마다 수백 개를 고쳤다 되돌리면 그때마다 화면 전체의 스타일을 다시 계산했다
     const patched = new WeakSet();
     function eachRule(list, fn) {
@@ -144,9 +183,10 @@
     }
 
     let lastKey = '';
+    // color가 없으면(라이트 · 다크) 네온 커서는 아직 그리지 않는다 — 그려 둔 것은 그대로 둔다
     function draw(color, force) {
-        const accent = toRgb(color);
-        const key = accent.join(',');
+        const accent = color ? toRgb(color) : null;
+        const key = accent ? accent.join(',') : lastKey || 'modern';
         if (key === lastKey && !force) return;
         if (key !== lastKey) {
             lastKey = key;
@@ -155,11 +195,11 @@
                 styleEl.id = 'hemi-cursor-style';
                 (document.head || document.documentElement).appendChild(styleEl);
             }
-            styleEl.textContent = `:where(html${NEON}) { ${Object.keys(SHAPES).map(k => `--hemi-cursor-${k}: ${cursorValue(k, accent)};`).join(' ')} }\n` + Object.keys(BASE).map(baseRule).join('\n');
+            styleEl.textContent = modernVars() + '\n' + (accent ? `:where(html${NEON}) { ${Object.keys(SHAPES).map(k => `--hemi-cursor-${k}: ${cursorValue(k, accent)};`).join(' ')} }\n` : '') + Object.keys(BASE).map(baseRule).join('\n') + INLINE;
         }
         patchSheets();
     }
-    function apply(force) { if (isNeon()) draw(currentAccent(), force); }
+    function apply(force) { draw(isNeon() ? currentAccent() : null, force); }
 
     // CSS 변수가 바뀐 직후 계산값을 읽도록 한 프레임 미룸
     function later(force) { requestAnimationFrame(() => apply(force)); }
@@ -176,6 +216,6 @@
     } catch (e) {}
 
     window.refreshHemiCursors = () => apply(true);
-    // 라이트 · 다크일 때 미리 준비 — 설정 창을 열 때 (js/theme-show.js)
-    window.HemiCursor = { prepare: () => { if (!lastKey) draw(window.getThemeColor ? window.getThemeColor() : '#00ffff'); } };
+    // 라이트 · 다크일 때 네온 커서를 미리 준비 — 설정 창을 열 때 (js/theme-show.js)
+    window.HemiCursor = { prepare: () => { if (!lastKey || lastKey === 'modern') draw(window.getThemeColor ? window.getThemeColor() : '#00ffff'); } };
 })();
