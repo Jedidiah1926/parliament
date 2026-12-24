@@ -28,8 +28,8 @@
     // ---- 날짜 ----
     const nowKey = () => { const t = today(); return t ? t.key : null; };
     const dateText = k => (k ? labelOf(k) : C('noDate'));
-    function keyAdd(key, days) { const y = Math.floor(key / 10000), t = new Date(2000, 0, 1); t.setFullYear(y, Math.floor(key / 100) % 100 - 1, key % 100 + days); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
-    const monthIdx = k => Math.floor(k / 10000) * 12 + Math.floor(k / 100) % 100;
+    const keyAdd = (key, days) => HemiCalendar.addDays(key, days);
+    const monthIdx = k => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100) + 1;
     const between = (a, b) => (a && b ? dayNum(b) - dayNum(a) : 0);
 
     // ---- 나라 상태 ----

@@ -1,7 +1,8 @@
 // ===== 로딩 막대 — 게임 화면을 여는 동안 어디까지 왔는지 (%, 받은 양, 남은 시간) =====
 // 시작 화면(index.html)에서 누르는 순간 뜨고(go), 게임 화면(main.html)이 <body> 맨 앞에서 읽어 그 자리에서 이어 간다.
 // 게임에서 시작 화면으로 돌아갈 때(home), 언어를 바꿔 화면을 다시 읽을 때(reload)도 같다. 구간은 실제로 걸리는 시간에 맞춘다:
-//   1) 화면 옮기기 0 ~ 10%   2) 게임 읽기 10 ~ 25% — 스크립트 파일이 하나씩 읽힐 때마다
+//   1) 화면 옮기기 0 ~ 10% (웹에서 게임을 열 때는 20%까지 — 다음 화면의 파일을 미리 받아 두고 옮긴다. 안 그러면
+//      그 화면이 CSS · 스크립트를 다 받을 때까지 아무것도 못 그려 진행 표시 없는 빈 화면이 된다)   2) 게임 읽기 10 ~ 25% — 스크립트 파일이 하나씩 읽힐 때마다
 //   3) 프리셋 읽기 25 ~ 45% (웹은 60%까지, 실제로 받은 양 — js/presets.js loadState의 onProgress)
 //   4) 화면 준비 ~ 99% — 가장 오래 걸린다. 계산으로 화면이 멈춰 글자를 못 바꾸므로, 막대와 숫자를 CSS로 스스로 움직인다
 //      (transform 전환은 화면 스레드가 멈춰 있어도 계속 그려진다 — 숫자는 0~100%를 세로로 이어 둔 띠를 한 칸씩 민다).
@@ -13,6 +14,7 @@
     const MAX_MS = 90000, ROW = 20; // ROW: 숫자 띠 한 칸의 높이 (css/loadbar.css와 같게)
     const FROM_KEY = 'hemiLoadFrom'; // 앞 화면에서 띄운 막대를 다음 화면이 이어받게 — { t, label, name }
     const HOP = 10, HOP_MS = 900;    // 화면을 옮기는 동안
+    const PRE = 20, PRE_MS = 60000;  // 파일을 미리 받는 동안 · 가장 오래 기다리는 시간
     let box = null, state = null, guard = null, tasks = 0, leaving = null;
 
     // 고른 언어 팩의 글자를 쓸 수 있는지 — 기본 제공 팩은 파일이 읽힌 뒤, 불러온 팩은 언제나
@@ -128,14 +130,27 @@
     const reading = bytes => { if (!/^https?:$/.test(location.protocol)) creep(45, guess(bytes) * .25); };
 
     // 이 화면을 떠나기 앞에서 — 막대를 띄워 그린 뒤 run()으로 화면을 옮긴다. 다음 화면이 이어받는다
-    function leave(name, label, run) {
+    function leave(name, label, run, prep) {
         begin(name, label);
-        creep(HOP, HOP_MS);
-        try { sessionStorage.setItem(FROM_KEY, JSON.stringify({ t: Date.now(), label, name: name || '' })); } catch (e) { /* 저장소 없음 */ }
-        clearTimeout(guard); guard = setTimeout(done, 20000); // 옮기지 못했으면 화면을 돌려준다
+        const move = pct => {
+            try { sessionStorage.setItem(FROM_KEY, JSON.stringify({ t: Date.now(), label, name: name || '', pct })); } catch (e) { /* 저장소 없음 */ }
+            clearTimeout(guard); guard = setTimeout(done, 20000); // 옮기지 못했으면 화면을 돌려준다
+        };
+        if (prep) { paint().then(prep).catch(() => { /* 못 받았으면 다음 화면이 직접 받는다 */ }).then(() => { move(PRE); run(); }); return; }
+        creep(HOP, HOP_MS); move(0);
         paint().then(run);
     }
-    const go = (url, name) => leave(name, 'sim.load.open', () => { location.href = url; });
+    // 다음 화면이 쓰는 CSS · 스크립트를 브라우저 캐시에 받아 둔다. 받은 파일 수만큼 막대가 간다
+    async function prefetch(url) {
+        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PRE_MS), opts = { signal: stop.signal };
+        try {
+            const base = new URL(url, location.href), doc = new DOMParser().parseFromString(await (await fetch(base, opts)).text(), 'text/html');
+            const files = [...new Set([...doc.querySelectorAll('link[rel="stylesheet"][href], script[src]')].map(el => new URL(el.getAttribute('href') || el.getAttribute('src'), base).href))].filter(u => u.startsWith(location.origin));
+            let n = 0;
+            await Promise.all(files.map(u => fetch(u, opts).then(r => r.arrayBuffer()).catch(() => {}).then(() => { n++; if (n % 4 === 0 || n === files.length) set(PRE * n / files.length); })));
+        } finally { clearTimeout(timer); }
+    }
+    const go = (url, name) => leave(name, 'sim.load.open', () => { location.href = url; }, /^https?:$/.test(location.protocol) ? () => prefetch(url) : null);
     // 시작 화면으로 — before: 떠나기 전에 할 일(저장). 화면이 잠깐 멈출 수 있어 막대를 먼저 그린다. 오류가 나도 이동은 계속
     const home = (url = 'index.html', before) => leave('', 'sim.load.home', () => { try { if (before) before(); } catch (e) { /* 이동은 계속 */ } location.href = url; });
     const reload = name => leave(name, 'sim.load.lang', () => location.reload()); // 언어를 바꾼 뒤 (name: 언어 이름)
@@ -150,7 +165,7 @@
     if (from && !(Date.now() - from.t < 20000)) from = null;
     if (!game && !from) return;
     try { preset = !!sessionStorage.getItem('hemiBootPresetId'); name = sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || ''; } catch (e) { /* 저장소 없음 */ }
-    begin(name || (from && from.name), from && from.label, from ? Math.min(HOP, HOP * (Date.now() - from.t) / HOP_MS) : 0);
+    begin(name || (from && from.name), from && from.label, from && from.pct ? from.pct : from ? Math.min(HOP, HOP * (Date.now() - from.t) / HOP_MS) : 0);
     if (!game) { // 시작 화면으로 돌아오거나 새 언어로 다시 여는 중 — 금방 끝나도 번쩍이지 않게 잠깐은 보인다
         creep(90, 900);
         window.addEventListener('load', () => setTimeout(done, Math.max(0, 600 - (Date.now() - from.t))));

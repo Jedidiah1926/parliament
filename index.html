@@ -7,6 +7,7 @@
     <title>Hemicycle</title>
     
     <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+    <script src="js/calendar.js"></script>
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
@@ -21,7 +22,6 @@
     <script src="js/cursor.js"></script>
     <script src="js/ui-guard.js"></script>
 
-    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fonts/neodgm/style.css">
 
     <link rel="stylesheet" href="css/index.css">
@@ -252,7 +252,7 @@
                     </section>
                     <section class="save-select-col">
                         <div class="save-select-col-title" data-i18n="saveSelect.blank">빈 세이브</div>
-                        <div class="settings-label" data-i18n="saveSelect.blank.note">아무것도 없는 나라에서 직접 만들어 갑니다</div>
+                        <div class="settings-label" data-i18n="saveSelect.blank.note">예시로 정당 4개와 법안 1개가 든 가상의 나라에서 시작합니다</div>
                         <div class="save-select-new-row">
                             <input type="text" id="newSaveNameInput" data-i18n-placeholder="saveSelect.blank.placeholder" placeholder="예: 2차 총선 직후" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();startNewSave();}">
                             <button class="menu-btn save-select-start-btn" onclick="startNewSave()" data-i18n="saveSelect.blank.start">생성 후 시작</button>

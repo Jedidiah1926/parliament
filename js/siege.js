@@ -29,6 +29,7 @@
     const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const partyById = id => parties.find(p => String(p.id) === String(id)) || null;
     const partyByName = n => parties.find(p => p.name === n) || null;
+    const seatParty = d => parties.find(p => seatOfParty(d, p)) || partyByName(d.partyName);
     const HemiCoup = () => window.HemiCoup || null;
     const isGovParty = p => !!p && (p.isRuling || coalitions.some(c => c.isRuling && (c.members || []).some(id => String(id) === String(p.id))));
     const nowDate = () => { try { return formatNationDate(); } catch (e) { return ''; } };
@@ -68,8 +69,8 @@
         const dots = (typeof dotCache !== 'undefined' && dotCache.house) || [];
         let bySeat = [];
         try { bySeat = seatAssignments('house').bySeat || []; } catch (e) { /* 배정 전 */ }
-        return dots.map((d, i) => ({ i, d, party: partyByName(d.partyName), key: bySeat[i] || `#${i}` }))
-            .filter(s => s.d.partyName !== 'Vacant' && s.d.partyStatus !== 'banned' && s.party);
+        return dots.map((d, i) => ({ i, d, party: seatParty(d), key: bySeat[i] || `#${i}` }))
+            .filter(s => !isVacantSeat(s.d) && s.d.partyStatus !== 'banned' && s.party);
     }
     function seatName(s) {
         let nm = '';
@@ -302,7 +303,7 @@
         }
         const CX = d0.cx, CY = d0.cy, dotR = d0.r;
         const seatR = d => Math.hypot(d.x - CX, CY - d.y);
-        const rIn = Math.max(12, Math.min(...dots.filter(d => d.partyName !== 'Vacant').map(seatR)) - dotR * 1.6);
+        const rIn = Math.max(12, Math.min(...dots.filter(d => !isVacantSeat(d)).map(seatR)) - dotR * 1.6);
         const g = {
             ov, ctx, C, W, H, CX, CY, dotR, dots, rIn, modern,
             ALERT: '#e05555', OK: '#3fbf7f', GOLD: '#e0b030',
@@ -366,7 +367,7 @@
             ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
             ctx.lineWidth = 1;
             dots.forEach((d, i) => {
-                if (d.partyName === 'Vacant') return;
+                if (isVacantSeat(d)) return;
                 if (filled && filled(i)) g.dot(d.x, d.y, d.color, 0.35);
                 else { ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.strokeStyle = C.seat; ctx.stroke(); }
             });

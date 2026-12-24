@@ -327,7 +327,7 @@
         return m ? +m[1] * 10000 : null;
     };
     const foundedOf = p => (/^\d{1,4}-\d{2}-\d{2}$/.test(String(p && p.founded || '')) ? p.founded : null);
-    const foundedLabel = f => { const [y, m, d] = f.split('-').map(Number); return i18n('sim.history.24', { y, m, v: d }); };
+    const foundedLabel = f => { const [y, m, d] = f.split('-').map(Number); return HemiCalendar.named(y, m, d) || i18n('sim.history.24', { y, m, v: d }); };
     function addFoundingPoints(points) {
         const list = (typeof parties !== 'undefined' ? parties : []).filter(foundedOf).slice().sort((a, b) => dateKey(foundedOf(a)) - dateKey(foundedOf(b)));
         list.forEach(p => {

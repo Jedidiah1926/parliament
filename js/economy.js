@@ -85,7 +85,7 @@
     const growthTrend = N => (Number.isFinite(N.gTrend) ? N.gTrend : N.growth);
     let keepDisp = false; // 다음 경제 탭 전환 한 번은 오른쪽 시각 화면을 바꾸지 않음 (개요 계기 클릭)
     const EFFECT_TARGETS = { growth: i18n('econ.def.23'), unemp: i18n('econ.def.24'), infl: i18n('econ.def.25'), mood: i18n('econ.def.26'), conf: i18n('econ.def.27') };
-    const DT = { month: 1 / 12, quarter: 1 / 4, year: 1 };
+    const DT = { get month() { return 1 / HemiCalendar.months(); }, quarter: 1 / 4, year: 1 }; // 달 수는 직접 만든 달력을 따른다 (js/calendar.js)
     const UNIT_NAME = { month: i18n('econ.def.28'), quarter: i18n('econ.def.29'), year: i18n('econ.def.30') };
     const IND_PROD = [0.6, 1.2, 1.0]; // 1인당 생산(농 · 제 · 서)
     const RATE_SENS = [0.3, 0.9, 0.6], FX_SENS = [0.4, 1.2, 0.5];
@@ -430,17 +430,19 @@
         return [fx.g && i18n('econ.event.14', { fx: sg(fx.g) }), fx.lvl && i18n('econ.event.15', { lvl: sg(fx.lvl) }), fx.i && i18n('econ.event.16', { fx: sg(fx.i) }), fx.u && i18n('econ.event.17', { u: sg(fx.u) }), fx.conf && i18n('econ.event.18', { conf: sg(fx.conf) }), fx.cur && i18n('econ.event.19', { cur: sg(fx.cur) }), fx.debtCut && i18n('econ.event.20', { pw: r2(fx.debtCut * pw) })].filter(Boolean).join(' · ') || i18n('econ.event.21');
     }
     // 다음에 계산할 기간의 달 범위 [시작, 끝) — 달 번호 = 년 × 12 + 월 − 1
-    const UNIT_MONTHS = { month: 1, quarter: 3, year: 12 };
-    function periodMonths(S2) { if (!S2.dateBase) return null; const per = UNIT_MONTHS[S2.unit] || 3, k = S2.dateBase.key + S2.turn + 1; return [k * per, k * per + per]; }
+    // 달 번호(연 × 달 수 + 월 - 1)로 센 기간의 시작 — 한 해의 달 수가 4로 나누어떨어지지 않아도 분기마다 고르게
+    const monthOf = (y, m) => HemiCalendar.monthIndex(y, m), ymOf = i => HemiCalendar.ofMonthIndex(i);
+    const periodStart = (unit, k) => { const n = HemiCalendar.months(); return unit === 'month' ? k : unit === 'year' ? k * n : Math.floor(k / 4) * n + Math.ceil(((k % 4 + 4) % 4) * n / 4); };
+    function periodMonths(S2) { if (!S2.dateBase) return null; const k = S2.dateBase.key + S2.turn + 1; return [periodStart(S2.unit, k), periodStart(S2.unit, k + 1)]; }
     // 이번 기간에 걸친 이벤트 효과 — 시작 달이 이 기간 안이면 일어남(fired), 끝 달을 지나면 끝남(ended), 시작 달을 건너뛰었으면 지나감(missed)
     function schedEffects(S2) {
         const out = { g: 0, i: 0, u: 0, cs: 0, lvl: 0, conf: 0, cur: 0, debtCut: 0 };
         const pm = periodMonths(S2);
         if (!pm || !(S2.sched || []).length) return out;
-        const [p0, p1] = pm, len = p1 - p0;
+        const [p0, p1] = pm, len = Math.max(1, p1 - p0);
         S2.sched.forEach(e => {
             if (e.ended != null || e.missed) return;
-            const fx = evFx(e), pw = e.power ?? 1, ms = e.y * 12 + e.m - 1, me = ms + Math.max(1, e.dur || 1);
+            const fx = evFx(e), pw = e.power ?? 1, ms = monthOf(e.y, e.m), me = ms + Math.max(1, e.dur || 1);
             if (e.fired == null) {
                 if (ms >= p1) return;
                 if (ms < p0) { e.missed = true; return; }
@@ -664,13 +666,14 @@
     const printBand = p => PRINT_BANDS.filter(b => p >= b[0]).pop()[1];
 
     // ================= 기록 =================
+    const ymText = i => { const t = ymOf(i); return `${t.y}.${String(t.m).padStart(2, '0')}`; };
     function turnLabel(S2, t) {
         const base = S2.dateBase;
         if (base) {
             const keyNow = base.key + t;
             if (S2.unit === 'year') return `${keyNow}`;
             if (S2.unit === 'quarter') return i18n('econ.log.1', { keyNow: Math.floor(keyNow / 4), keyNow2: keyNow % 4 + 1 });
-            return `${Math.floor(keyNow / 12)}.${String(keyNow % 12 + 1).padStart(2, '0')}`;
+            return ymText(keyNow);
         }
         return `T${t}`;
     }
@@ -800,7 +803,7 @@
         const y = parseInt(document.getElementById('nationDateYear')?.value, 10), m = parseInt(document.getElementById('nationDateMonth')?.value, 10) || 1;
         return Number.isFinite(y) ? { y, m } : null;
     }
-    const dateKey = (d, unit) => (unit === 'year' ? d.y : unit === 'quarter' ? d.y * 4 + Math.floor((d.m - 1) / 3) : d.y * 12 + d.m - 1);
+    const dateKey = (d, unit) => (unit === 'year' ? d.y : unit === 'quarter' ? d.y * 4 + HemiCalendar.quarterOf(d.m) : monthOf(d.y, d.m));
     const keyNow = () => { const d = readDate(); return d ? dateKey(d, E.unit) : null; };
     function ensureDateBase(at) {
         const d = at || readDate();
@@ -846,11 +849,20 @@
             return r;
         };
     }
+    // 달력을 바꾸면 지금 날짜부터 이어서 센다
+    window.addEventListener('hemi-calendar-changed', () => { if (E.dateBase) { reanchor(); refreshAll(); } });
     // 국가 › 날짜 칸을 직접 고쳐도 (입력을 마쳤을 때)
     document.addEventListener('change', e => { const id = e.target && e.target.id; if (id === 'nationDateYear' || id === 'nationDateMonth') syncDate(); });
     // 다음 분기(개월 · 년) — 날짜가 있으면 날짜를 넘기고, 경제는 날짜를 따라 계산
+    // 날짜를 몇 달 넘겨야 n분기(년 · 개월) 뒤가 되는지
+    function monthsAhead(n) {
+        const d = readDate(), i = monthOf(d.y, d.m), most = n * HemiCalendar.months();
+        if (E.unit !== 'quarter') return E.unit === 'year' ? most : n;
+        for (let k = 1; k < most; k++) { const t = ymOf(i + k); if (k * 4 >= most && dateKey(t, 'quarter') - dateKey(d, 'quarter') >= n) return k; }
+        return most;
+    }
     function nextTurn(n = 1) {
-        if (readDate() && typeof window.advanceNationDate === 'function') { window.advanceNationDate(n * (E.unit === 'year' ? 12 : E.unit === 'quarter' ? 3 : 1), 'month'); return; }
+        if (readDate() && typeof window.advanceNationDate === 'function') { window.advanceNationDate(monthsAhead(n), 'month'); return; }
         runTurns(n);
     }
     // 기간 글자 — 분기 4개 = 1년처럼 날짜 단위로
@@ -1065,7 +1077,7 @@
         try {
             switchSubTab('law', 'vote');
             if (typeof selectBillForVote === 'function') selectBillForVote(bb.id);
-            preds.forEach(x => applyPartyVote(x.p.name, x.vote));
+            preds.forEach(x => applyPartyVote(x.p.id, x.vote));
             showCustomAlert(i18n('econ.budget.24'));
         } catch (e) { showCustomAlert(i18n('econ.budget.25')); }
     }
@@ -1478,23 +1490,22 @@
     }
 
     // ---- 이벤트 — 정한 날짜에 대공황 · 금융 위기 · 호황 같은 일을 일으킴 ----
-    const ymText = mi => `${Math.floor(mi / 12)}.${String(mi % 12 + 1).padStart(2, '0')}`;
     function evStatus(e, nowM) {
         if (e.ended != null) return ['done', i18n('econ.ui.214')];
         if (e.fired != null) return ['on', i18n('econ.ui.235')];
         if (e.missed) return ['missed', i18n('econ.ui.236')];
-        const left = e.y * 12 + e.m - 1 - (nowM ?? 0);
-        return ['wait', nowM == null ? i18n('econ.ui.237') : left <= 0 ? i18n('econ.ui.238') : i18n('econ.ui.241', { left: left >= 12 ? (i18n('econ.ui.239', { left: Math.floor(left / 12) }) + " ") : '', left2: left % 12 ? (i18n('econ.ui.240', { left: left % 12 }) + " ") : '' })];
+        const n = HemiCalendar.months(), left = monthOf(e.y, e.m) - (nowM ?? 0);
+        return ['wait', nowM == null ? i18n('econ.ui.237') : left <= 0 ? i18n('econ.ui.238') : i18n('econ.ui.241', { left: left >= n ? (i18n('econ.ui.239', { left: Math.floor(left / n) }) + " ") : '', left2: left % n ? (i18n('econ.ui.240', { left: left % n }) + " ") : '' })];
     }
     function renderEvents() {
         const box = contentOf('events'); if (!box) return;
         E.sched = E.sched || [];
-        const d = readDate(), pm = periodMonths(E), nowM = d ? d.y * 12 + d.m - 1 : null;
-        const next = pm ? { y: Math.floor(pm[0] / 12), m: pm[0] % 12 + 1 } : { y: d ? d.y : 2000, m: 1 };
+        const d = readDate(), pm = periodMonths(E), nowM = d ? monthOf(d.y, d.m) : null;
+        const next = pm ? ymOf(pm[0]) : { y: d ? d.y : 2000, m: 1 };
         const f = E.ui.evForm || (E.ui.evForm = { type: 'depression' });
         const T = EVENT_TYPES[f.type] || EVENT_TYPES.depression;
         const cf = f.fx || (f.fx = { g: -3, i: 0, u: 1, conf: -10, cur: 0 });
-        const list = E.sched.slice().sort((a, b) => (a.y * 12 + a.m) - (b.y * 12 + b.m));
+        const list = E.sched.slice().sort((a, b) => monthOf(a.y, a.m) - monthOf(b.y, b.m));
         box.innerHTML = `
             <div class="econ-intro">${esc(i18n('econ.ui.242'))}</div>
             ${d ? '' : `<div class="econ-alert">${esc(i18n('econ.ui.243'))}</div>`}
@@ -1504,7 +1515,7 @@
                     <label class="econ-row">${esc(i18n('econ.ui.246'))} <input type="text" data-cn value="${esc(f.name || '')}" placeholder="${esc(i18n('econ.ui.247'))}" maxlength="24"></label>
                     ${[['g', esc(i18n('econ.ui.248'))], ['i', esc(i18n('econ.ui.249'))], ['u', esc(i18n('econ.ui.250'))], ['conf', esc(i18n('econ.ui.251'))], ['cur', esc(i18n('econ.ui.252'))]].map(([k, l]) => `<label class="econ-row">${l} <input type="number" step="0.5" data-cf="${k}" value="${cf[k] ?? 0}" class="econ-num"></label>`).join('')}</div>` : ''}
                 <div class="econ-evwhen">
-                    <span class="econ-evf">${esc(i18n('econ.ui.30'))} <input type="number" data-ef="y" value="${next.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">${esc(i18n('econ.date.9'))} <input type="number" data-ef="m" min="1" max="12" value="${next.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}">${esc(i18n('econ.ui.255'))}</span>
+                    <span class="econ-evf">${esc(i18n('econ.ui.30'))} <input type="number" data-ef="y" value="${next.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">${esc(i18n('econ.date.9'))} <input type="number" data-ef="m" min="1" max="${HemiCalendar.months()}" value="${next.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}">${esc(i18n('econ.ui.255'))}</span>
                     <span class="econ-evf">${esc(i18n('econ.ui.92'))} <input type="number" data-ef="dur" min="1" max="240" value="${T.dur}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.256'))}">${esc(i18n('econ.date.6'))}</span>
                     <span class="econ-evf">${esc(i18n('econ.ui.257'))} <select data-ef="power" aria-label="${esc(i18n('econ.ui.257'))}">${EV_POWERS.map(([v, l]) => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div>
                 <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="evadd" ${d ? '' : 'disabled'}>${esc(i18n('econ.ui.258'))}</button>
@@ -1512,11 +1523,11 @@
             </div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.260'))} <span class="econ-dim">${esc(i18n('econ.ui.261'))}</span></div>
                 ${list.map(e => {
-                    const [st, stl] = evStatus(e, nowM), ms = e.y * 12 + e.m - 1, edit = e.fired == null && !e.missed;
+                    const [st, stl] = evStatus(e, nowM), ms = monthOf(e.y, e.m), edit = e.fired == null && !e.missed;
                     return `<div class="econ-evrow econ-ev-${st}" data-eid="${esc(e.id)}">
                         <span class="econ-evst">${stl}</span>
                         <b>${(EVENT_TYPES[e.type] || EVENT_TYPES.custom).icon} ${esc(evName(e))}</b>
-                        ${edit ? `<span class="econ-evedit"><input type="number" data-er="y" value="${e.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">.<input type="number" data-er="m" min="1" max="12" value="${e.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}"> · <input type="number" data-er="dur" min="1" max="240" value="${e.dur}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.256'))}">${esc(i18n('econ.date.6'))}
+                        ${edit ? `<span class="econ-evedit"><input type="number" data-er="y" value="${e.y}" class="econ-num econ-yr" aria-label="${esc(i18n('econ.ui.253'))}">.<input type="number" data-er="m" min="1" max="${HemiCalendar.months()}" value="${e.m}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.254'))}"> · <input type="number" data-er="dur" min="1" max="240" value="${e.dur}" class="econ-num econ-mo" aria-label="${esc(i18n('econ.ui.256'))}">${esc(i18n('econ.date.6'))}
                             <select data-er="power" aria-label="${esc(i18n('econ.ui.257'))}">${EV_POWERS.map(([v, l]) => `<option value="${v}" ${v === (e.power ?? 1) ? 'selected' : ''}>${l}</option>`).join('')}</select></span>`
                             : `<span class="econ-dim">${ymText(ms)} ~ ${ymText(ms + e.dur - 1)} · ${(EV_POWERS.find(p => p[0] === (e.power ?? 1)) || [0, esc(i18n('econ.event.11'))])[1]}</span>`}
                         <span class="econ-dim econ-small econ-evfx">${esc(fxText(evFx(e), e.power ?? 1))}</span>
@@ -1528,9 +1539,9 @@
         box.querySelectorAll('[data-cf]').forEach(inp => inp.addEventListener('change', () => { cf[inp.dataset.cf] = Number(inp.value) || 0; }));
         const val = k => box.querySelector(`[data-ef="${k}"]`).value;
         const add = (y, m) => {
-            const ev = { id: 'ev' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), type: f.type, y: Math.round(num(y, next.y, -9999, 99999)), m: Math.round(num(m, 1, 1, 12)), dur: Math.round(num(val('dur'), T.dur, 1, 240)), power: Number(val('power')) || 1 };
+            const ev = { id: 'ev' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), type: f.type, y: Math.round(num(y, next.y, -9999, 99999)), m: Math.round(num(m, 1, 1, HemiCalendar.months())), dur: Math.round(num(val('dur'), T.dur, 1, 240)), power: Number(val('power')) || 1 };
             if (f.type === 'custom') { ev.name = (f.name || '').trim() || i18n('econ.ui.265'); ev.fx = { ...cf }; }
-            if (nowM != null && ev.y * 12 + ev.m - 1 < (pm ? pm[0] : nowM)) { showCustomAlert(i18n('econ.ui.266')); return; }
+            if (nowM != null && monthOf(ev.y, ev.m) < (pm ? pm[0] : nowM)) { showCustomAlert(i18n('econ.ui.266')); return; }
             E.sched.push(ev);
             refreshAll();
         };
@@ -1542,7 +1553,7 @@
                 const k = inp.dataset.er;
                 if (k === 'power') e.power = Number(inp.value) || 1;
                 else if (k === 'dur') e.dur = Math.round(num(inp.value, e.dur, 1, 240));
-                else if (k === 'm') e.m = Math.round(num(inp.value, e.m, 1, 12));
+                else if (k === 'm') e.m = Math.round(num(inp.value, e.m, 1, HemiCalendar.months()));
                 else e.y = Math.round(num(inp.value, e.y, -9999, 99999));
                 refreshAll();
             }));

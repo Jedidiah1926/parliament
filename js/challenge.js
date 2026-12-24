@@ -50,7 +50,7 @@
         return y * 10000 + m * 100 + d;
     }
     const keyOf = s => { const m = /^(-?\d{1,5})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(String(s ?? '').trim()); return m ? +m[1] * 10000 + (+m[2] || 1) * 100 + (+m[3] || 1) : null; };
-    const labelOf = k => (k == null ? '' : i18n('sim.challenge.2', { v: Math.floor(k / 10000), v2: Math.floor(k / 100) % 100, v3: k % 100 }));
+    const labelOf = k => (k == null ? '' : HemiCalendar.named(Math.floor(k / 10000), Math.floor(k / 100) % 100, k % 100) || i18n('sim.challenge.2', { v: Math.floor(k / 10000), v2: Math.floor(k / 100) % 100, v3: k % 100 }));
     const test = cond => { try { return !!(window.HemiScriptMods && window.HemiScriptMods.test(cond, modId(SC.data))); } catch (e) { return false; } };
 
     // ---------------------------------------------------------------

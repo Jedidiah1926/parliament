@@ -5,6 +5,7 @@
     function create(api) {
         const world=api.owner==='world',hostSelector=world?'[data-world-time]':'[data-campaign-time]';
         let timer=0,generation=0,busy=false,lastSave=0,reason='';
+        const minute=()=>world?+document.getElementById('nationDateMinute')?.value||0:0;
         const state=()=>api.state(),clock=()=>state()?.clock;
         function blocked() {
             if(document.body.classList.contains('no-open-tab'))return i18n('sim.campaignTime.1');
@@ -72,12 +73,12 @@
                     host.querySelector('[data-campaign-speed]')?.addEventListener('change',e=>speed(+e.target.value));
                     if(focusRole)host.querySelector(focusRole)?.focus({preventScroll:true});
                 }
-                host.querySelector('.cp-time-date').textContent=Clock.label(c);
+                host.querySelector('.cp-time-date').textContent=Clock.label(c,minute());
                 if(c.mode==='realtime')host.querySelector('.cp-time-note').textContent=c.paused?(reason||i18n('sim.campaignTime.6')):i18n('sim.campaignTime.16');
             });
             const locked=root.hasAttribute('data-campaign-clock')||root.hasAttribute('data-world-clock');
-            for(const id of ['nationDateYear','nationDateMonth','nationDateDay']){const el=document.getElementById(id);if(el)el.disabled=locked;}
-            if(c){const date=document.getElementById('dispInfoDate');if(date)date.textContent=Clock.label(c);}
+            for(const id of ['nationDateYear','nationDateMonth','nationDateDay','nationDateHour']){const el=document.getElementById(id);if(el)el.disabled=locked;}
+            if(c){const date=document.getElementById('dispInfoDate');if(date)date.textContent=Clock.label(c,minute());}
         }
         function reset(){stopTimer();busy=false;lastSave=performance.now();reason=clock()?i18n('sim.campaignTime.17'):'';if(clock())clock().paused=true;api.mirror();render();}
         // Observe direct modal additions/removals, not every clock label update.

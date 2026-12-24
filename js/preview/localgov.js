@@ -40,7 +40,7 @@
         if (u.status === 'dissolved') u.status = 'normal'; const now = P.nowKey(); u.until = now ? addMonths(now, num(D().vote.term, 48)) : null;
         return votes;
     }
-    const addMonths = (k, m) => { const i = P.monthIdx(k) - 1 + m, y = Math.floor(i / 12), mo = i % 12 + 1; return y * 10000 + mo * 100 + Math.min(k % 100, new Date(y, mo, 0).getDate()); };
+    const addMonths = (k, m) => HemiCalendar.addMonths(k, m);
     function electAll(ids) {
         const as = areas().filter(a => U(a.id) && (!ids || ids.includes(a.id))), rec = { id: newId('le'), key: P.nowKey(), title: ids ? L('elBy', { name: as.map(a => nameOf(a.id)).join(', ') }) : L('elTitle', { y: P.nowKey() ? Math.floor(P.nowKey() / 10000) : '' }).trim(), turnout: r1(clamp(num(D().vote.turnout, 55) + (Math.random() - .5) * 6)), rows: [] };
         as.forEach(a => { const u = U(a.id), before = u.head.pid, votes = elect(a, u); rec.rows.push({ id: a.id, name: nameOf(a.id), votes, comp: { ...u.comp }, head: u.head.pid, before }); if (window.PopVote && a.unit !== 'nation') try { window.PopVote.setHolder(`${a.unit}:house:${a.id}`, 'partyId', String(u.head.pid)); } catch (e) { /* 지방선거 화면 없음 */ } });
@@ -67,11 +67,11 @@
     function month(m) {
         let extra = 0;
         list().forEach(({ a, u }) => {
-            const b = u.budget; b.debt = Math.max(0, Math.round((b.debt - balance(u) / 12 * m + b.debt * .02 / 12 * m) * 100) / 100); extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
+            const b = u.budget; b.debt = Math.max(0, Math.round((b.debt - balance(u) / HemiCalendar.months() * m + b.debt * .02 / HemiCalendar.months() * m) * 100) / 100); extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
             const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * .3; u.head.fav = r1(clamp(u.head.fav + (want - u.head.fav) * Math.min(1, .06 * m) + (Math.random() - .5) * 2));
             if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id }); } if (b.debt < 60) u.warned = false;
         });
-        if (Math.abs(extra) > .001) P.addEcon('debt', extra / 12 * m);
+        if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m);
     }
 
     // ---- 중앙 ----
