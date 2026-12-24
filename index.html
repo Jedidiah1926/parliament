@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="fonts/neodgm/style.css">
 
     <link rel="stylesheet" href="css/index.css">
+    <link rel="stylesheet" href="css/loadbar.css">
     <link rel="stylesheet" href="css/settings.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
@@ -50,6 +51,7 @@
     <script src="js/desktopsaves.js"></script>
 </head>
 <body class="home-page">
+    <script src="js/loadbar.js"></script><!-- 로딩 막대 — 게임을 열 때 · 언어를 바꿔 다시 읽을 때 -->
 
     <!-- 메인 화면: 왼쪽 위 제목 · 왼쪽 아래 버전 정보 · 오른쪽 아래 메뉴 -->
     <div class="home">
@@ -694,7 +696,7 @@
                 sessionStorage.setItem('hemiBootNewSaveName', preset.title);
                 sessionStorage.setItem('hemiTutorialStartLesson', lessonId); // main.html의 튜토리얼이 이 과정부터 연다
             } catch(e) {}
-            location.href = window.HemiTutorial ? HemiTutorial.pageOf(lessonId) : 'main.html'; // 잠긴 과정(다음 업데이트)은 개발자 모드에서 그 미리보기 화면으로
+            HemiLoad.go(window.HemiTutorial ? HemiTutorial.pageOf(lessonId) : 'main.html', preset.title); // 잠긴 과정(다음 업데이트)은 개발자 모드에서 그 미리보기 화면으로
         }
 
         function closeSaveSelectModal() {
@@ -714,7 +716,7 @@
             }
             if(namedSlotCount() >= MAX_SAVE_SLOTS) { alert(i18n('saveSelect.maxSlots', { max: MAX_SAVE_SLOTS })); return; }
             try { sessionStorage.setItem('hemiBootNewSaveName', name); } catch(e) {}
-            location.href = gamePage();
+            HemiLoad.go(gamePage(), name);
         }
 
         // 프리셋을 고르면 그 상태의 복사본을 새 세이브(프리셋 제목, 겹치면 번호 붙임)로 만들어 바로 시작 —
@@ -728,7 +730,7 @@
                 sessionStorage.setItem('hemiBootPresetId', preset.id);
                 sessionStorage.setItem('hemiBootNewSaveName', preset.title); // 영어 등에서는 세이브 이름도 번역
             } catch(e) {}
-            location.href = gamePage();
+            HemiLoad.go(gamePage(), preset.title);
         }
 
         // teaserId가 있으면 미리보기 세이브 — 그 티저 화면에서 연다
@@ -742,7 +744,7 @@
             }
             try { sessionStorage.setItem('hemiBootLoadSlotId', id); } catch(e) {}
             const t = teaserId && teaserOf(teaserId);
-            location.href = t ? t.file : 'main.html';
+            HemiLoad.go(t ? t.file : 'main.html', (loadSaveSlotsForMenu().find(x => x.id === id) || {}).name);
         }
 
         // 예전에 "파일로 저장"으로 다운로드해둔 .hemi(예전 .json) 파일을 불러와 시작 —
@@ -780,7 +782,7 @@
                     return;
                 }
             }
-            location.href = gamePage();
+            HemiLoad.go(gamePage(), name);
         }
 
         document.getElementById('saveSelectOverlay').addEventListener('click', (e) => {
@@ -831,7 +833,7 @@
             if(!item || !(await HemiUI.confirm(i18n('home.lang.removeConfirm', { name: item.name }), { tone: 'danger', okText: i18n('common.delete') }))) return;
             const wasCurrent = getLang() === code;
             HemiLang.remove(code);
-            if(wasCurrent) { location.reload(); return; }
+            if(wasCurrent) { HemiLoad.reload(); return; }
             renderHomeLangMenu();
         }
         async function importLangPack(input) {
@@ -844,7 +846,7 @@
             const result = HemiLang.install(raw);
             if(!result.ok) { alert(i18n('home.lang.importFailed', { error: result.error })); return; }
             renderHomeLangMenu();
-            if(await HemiUI.confirm(i18n('home.lang.imported', { name: result.name }))) { setLang(result.code); location.reload(); }
+            if(await HemiUI.confirm(i18n('home.lang.imported', { name: result.name }))) { setLang(result.code); HemiLoad.reload(result.name); }
         }
         async function downloadLangTemplate(base) {
             if(window.HemiOfficial && window.HemiOfficial.playBlocked()) { alert(i18n('home.lang.templateBlocked')); return; } // js/official.js
@@ -869,7 +871,7 @@
             document.getElementById('homeLangBtn').setAttribute('aria-expanded', String(open));
         }
         function pickHomeLang(code) {
-            if(code !== getLang()) { setLang(code); location.reload(); return; }
+            if(code !== getLang()) { setLang(code); HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name); return; }
             document.getElementById('homeLangMenu').style.display = 'none';
         }
         document.addEventListener('click', e => {

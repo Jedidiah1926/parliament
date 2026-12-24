@@ -174,6 +174,7 @@ const fileKind = f => {
 };
 let traceFile = null, traceRevision = 0, traceTimer = 0, fileRevision = 0, tracedFile = null;
 function traceBusy(on) {
+  if (on && window.HemiCursor) HemiCursor.spin('wait');
   document.getElementById('traceBar').setAttribute('aria-busy', String(on));
   for(const id of ['btnExportPreset','btnExportAll','btnExportSelected','btnDownloadSVG','btnSaveProject'])document.getElementById(id).disabled=on;
   if(!on)updateSelCount();

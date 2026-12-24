@@ -7,7 +7,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
 
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-    const errors = [];
+    const errors = [], cursors = {}; // cursors: 테마마다 처음 본 단추 커서
     const open = async (theme, page, opts = {}) => {
         const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 }, ...opts });
         await ctx.route('https://fonts.g*/**', r => r.abort());
@@ -46,13 +46,16 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             assert.equal(await f.evaluate(() => document.documentElement.getAttribute('data-theme-mode')), to, '설정 창도 함께');
             assert.deepEqual(await f.evaluate(() => [document.activeElement.dataset.mode, document.querySelectorAll('.theme-card.active').length, document.querySelector('.theme-card.active').dataset.mode]), [to, 1, to], '고른 카드 · 초점');
             const cur = await p.evaluate(() => getComputedStyle(document.querySelector('.settings-frame-close')).cursor);
-            assert.equal(/url\(|image-set/.test(cur), to === 'tno', '커서: ' + cur.slice(0, 40));
+            assert.match(cur, /url\(|image-set/, '커서: ' + cur.slice(0, 40));
+            cursors[to] = cursors[to] || cur; assert.equal(cursors[to], cur, '같은 테마는 같은 커서');
+            assert.equal(new Set(Object.values(cursors)).size, Object.keys(cursors).length, '테마마다 다른 커서');
             await p.evaluate(() => closeSettingsPanel());
             const tabs = await p.evaluate(() => [...document.querySelectorAll('.display-tab-btn, .disp-tab-btn')].filter(b => b.offsetParent).map(b => b.textContent.trim()));
             assert.ok(tabs.length >= 3, '표시 창 탭');
             for (const t of tabs) {
                 for (const q of [p, fresh]) await q.evaluate(t => [...document.querySelectorAll('.display-tab-btn, .disp-tab-btn')].find(b => b.offsetParent && b.textContent.trim() === t).click(), t);
                 await p.waitForTimeout(350);
+                for (let i = 0; i < 30 && await sizes(p) !== await sizes(fresh); i++) await p.waitForTimeout(100); // 바쁜 컴퓨터에서는 그림이 늦게 그려진다
                 assert.equal(await sizes(p), await sizes(fresh), `${from}→${to} · ${t} 탭의 크기가 새로 연 화면과 같다`);
             }
             await p.context().close(); await fresh.context().close();

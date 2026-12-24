@@ -1332,7 +1332,7 @@ body:not(.no-open-tab) > #emptyWorkspace { display: none; }
 .empty-ws-btn:hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
 html[data-theme-family="modern"] .empty-ws-btn { border-color: var(--m-border); border-radius: var(--m-radius, 9px); color: var(--m-text); }
 html[data-theme-family="modern"] .empty-ws-title { color: var(--m-text); font-weight: 700; }
-body.no-open-tab > *:not(#emptyWorkspace):not(.save-tab-bar):not(.save-panel-overlay):not(.settings-frame-overlay):not(.hemi-dialog-overlay):not(.hemi-tip):not(.kbd-toast):not(script):not(style) { display: none !important; }
+body.no-open-tab > *:not(#emptyWorkspace):not(#hemiLoad):not(.save-tab-bar):not(.save-panel-overlay):not(.settings-frame-overlay):not(.hemi-dialog-overlay):not(.hemi-tip):not(.kbd-toast):not(script):not(style) { display: none !important; }
 body.no-open-tab { overflow: hidden; }
 
         /* 가결 기준 "지정..." — 원별 분자/분모 */
@@ -1558,18 +1558,3 @@ html[data-theme-family="modern"] .sign-done { color: var(--m-text-2, #52525b); }
 html[data-exec-btn="off"] .simulate-btn,
 html[data-exec-btn="off"] .exec-bar { display: none !important; }
 
-        /* ===== 로딩 막대 (js/loadbar.js) — 금방 끝나면 안 보이게 0.15초 뒤에 나타남 ===== */
-        #hemiLoad { position: fixed; inset: 0; z-index: 2000000; display: flex; align-items: center; justify-content: center; background: var(--tno-bg); cursor: progress; }
-        @keyframes hemiLoadIn { from { opacity: 0; } to { opacity: 1; } }
-        .hemi-load-box { animation: hemiLoadIn .15s .15s both; width: min(420px, calc(100vw - 48px)); color: var(--tno-text); }
-        .hemi-load-name { color: var(--tno-neon); font-size: 1.2rem; margin-bottom: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .hemi-load-row { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; margin-bottom: 8px; }
-        .hemi-load-pct { color: var(--tno-neon); font-variant-numeric: tabular-nums; }
-        .hemi-load-track { height: 10px; border: 1px solid var(--tno-neon); overflow: hidden; }
-        .hemi-load-fill { height: 100%; background: var(--tno-neon); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; will-change: transform; }
-        .hemi-load-note { min-height: 1.4em; margin-top: 8px; font-size: .8rem; opacity: .7; font-variant-numeric: tabular-nums; }
-        html[data-theme-family="modern"] #hemiLoad { background: var(--m-bg); }
-        html[data-theme-family="modern"] .hemi-load-name { color: var(--m-text); font-weight: 700; }
-        html[data-theme-family="modern"] .hemi-load-pct { color: var(--m-text); }
-        html[data-theme-family="modern"] .hemi-load-track { height: 8px; border: none; border-radius: var(--m-radius-lg, 999px); background: var(--m-border); }
-        html[data-theme-family="modern"] .hemi-load-fill { background: var(--m-accent); }

@@ -1,7 +1,7 @@
 // ===== 자동 업데이트 — GitHub Release에 새 버전이 올라오면 받아서 설치 =====
 // 업데이트는 필수 — 새 버전이 확인되면 설치하기 전까지 앱을 쓸 수 없다 (preload.js가 모든 화면을 덮는 안내를 띄움).
 // 설치 프로그램(NSIS)으로 깐 앱: electron-updater가 Release의 업데이트 정보(latest.yml)를 보고 새 버전을 받고,
-//   다 받으면 지금 세이브를 저장한 뒤 다시 시작해 설치한다.
+//   다 받으면 지금 세이브를 저장한 뒤 다시 시작해 설치한다. 설치 프로그램은 업데이트일 때 묻지 않고 원래 자리에 설치한다 (tools/installer.nsh)
 // 압축(zip)으로 푼 앱: 스스로 바꿔 끼울 수 없으므로 새 버전 설치 프로그램을 받으라고 막고 Release 페이지를 열어 준다.
 // Steam 판(Steam이 업데이트) · 개발 중(npm start)에는 확인하지 않는다. 인터넷이 안 돼 확인 자체를 못 하면 막지 않는다.
 const { app, shell } = require('electron');
@@ -72,6 +72,11 @@ function newer(a, b) { // a가 b보다 새 버전인가
     if (!y.pre) return false;
     return x.pre.localeCompare(y.pre, 'en', { numeric: true }) > 0;
 }
+// GitHub는 같은 날 나온 Release를 이름순으로 돌려주기도 한다(obt.9가 obt.10보다 앞) — 목록 순서를 믿지 않고 버전을 견준다
+function newestRelease(list, wantPre) {
+    return (Array.isArray(list) ? list : []).filter(r => r && !r.draft && (wantPre || !r.prerelease) && parseVer(r.tag_name))
+        .reduce((best, r) => (!best || newer(r.tag_name, best.tag_name) ? r : best), null);
+}
 function fetchJson(url) {
     return new Promise((resolve, reject) => {
         const req = https.get(url, { headers: { 'User-Agent': 'Hemicycle-Updater', Accept: 'application/vnd.github+json' } }, res => {
@@ -91,7 +96,7 @@ async function checkByApi(manual) {
     try {
         const list = await fetchJson(`https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=10`);
         const wantPre = !!parseVer(app.getVersion())?.pre; // 사전 출시판(-obt 등)을 쓰고 있으면 사전 출시도 받는다
-        const rel = (Array.isArray(list) ? list : []).find(r => !r.draft && (wantPre || !r.prerelease));
+        const rel = newestRelease(list, wantPre);
         const latest = rel ? String(rel.tag_name || '').replace(/^v/, '') : null;
         if (latest && newer(latest, app.getVersion())) {
             setState({ status: 'available', latest, releaseUrl: rel.html_url || RELEASES_URL });
@@ -172,4 +177,5 @@ module.exports = {
     setAuto,
     openReleases: () => shell.openExternal(state.releaseUrl || RELEASES_URL),
     _newer: newer,
+    _newestRelease: newestRelease,
 };

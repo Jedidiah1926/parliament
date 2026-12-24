@@ -5355,16 +5355,17 @@
             try {
                 preset = await HemiPresets.find(presetId);
                 HemiLoad.begin(name || (preset && preset.title));
+                HemiLoad.reading(HemiPresets.sizeOf(preset));
                 const state = await HemiPresets.loadState(preset, HemiLoad.download);
                 // 화면 준비 — 단계 사이에 막대를 그릴 틈을 준다 (아직 어느 세이브도 열려 있지 않아 그 사이 저장될 것이 없다)
                 const bytes = HemiPresets.sizeOf(preset), t0 = performance.now();
                 const est = HemiLoad.guess(bytes);
-                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(90, est * .7);
+                HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
                 // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
-                HemiLoad.set(90, 'sim.load.save'); HemiLoad.creep(99, est * .3);
+                HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
                 // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
                 if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
                 const id = 'slot' + Date.now(), json = currentStateJSON();
@@ -5907,7 +5908,7 @@
             if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { showCustomAlert(i18n('sim.districtPreset.5')); return; }
             const text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
             HemiLoad.begin(String(file.name || '').replace(/\.(hemi|json)$/i, ''));
-            HemiLoad.set(40, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
+            HemiLoad.set(10, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
             await HemiLoad.paint();
             setTimeout(HemiLoad.done, 0); // 아래가 끝나면(오류가 나도) 사라진다
             const obj = JSON.parse(text);
@@ -6657,7 +6658,7 @@
                 confirmSaveBeforeLeaving(i18n('settings.lang.confirm'), () => {
                     setLang(code);
                     try { if(activeSlotId && !noOpenTab) sessionStorage.setItem('hemiBootLoadSlotId', activeSlotId); } catch(e) { /* 저장 불가 */ }
-                    suppressAutosaveOnUnload = true; location.reload();
+                    suppressAutosaveOnUnload = true; HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name);
                 });
             },
         };
@@ -6802,11 +6803,11 @@
             if(presetId) {
                 try {
                     presetMeta = await HemiPresets.find(presetId);
-                    HemiLoad.begin(name);
+                    HemiLoad.begin(name); HemiLoad.reading(HemiPresets.sizeOf(presetMeta));
                     presetState = await HemiPresets.loadState(presetMeta, HemiLoad.download);
                 } catch(e) { HemiLoad.done(); showCustomAlert(i18n('sim.run.3')); return; }
                 // 여기서만 틈을 준다 — 아래는 새 세이브가 생길 때까지 이어서 해야 지금 세이브에 섞이지 않는다
-                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
+                HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
                 await HemiLoad.paint();
                 setTimeout(HemiLoad.done, 0); // 아래 준비가 끝나면(어디서 끝나든) 사라진다
             }
@@ -9354,6 +9355,16 @@
             renderPartyInfoList();
             try { elecRenderList(); } catch(e) { /* 지지율 탭 준비 전 */ }
         }
+        // ── 파벌 의석 표시 ──────────────────
+        // p.factionView: 'party'(정당별 — 반원의 좌석은 정당 색, 의석 카드에도 파벌을 적지 않음) | 그 밖(파벌별, 기본)
+        // 보이는 방식만 바꾼다 — 파벌 의석 · 소속 의원 · 연정은 그대로다
+        const showsFactions = p => !!p && p.factionView !== 'party';
+        const factionSeatColor = (p, f) => (f.usePartyColor || !showsFactions(p)) ? p.color : f.color;
+        function setPartyFactionView(partyId, mode) {
+            const p = parties.find(x => x.id === partyId); if(!p) return;
+            if(mode === 'party') p.factionView = 'party'; else delete p.factionView;
+            simulate(); renderPartyInfoList();
+        }
         function toggleFactionHome(partyId, factionId, key, on) {
             const p = parties.find(x => x.id === partyId); if(!p?.factions) return;
             const f = p.factions.find(x => x.id === factionId); if(!f) return;
@@ -9495,7 +9506,17 @@
                     <span style="color:#555;font-size:0.8rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.faction.13'))}</span>
                     <button onclick="addFaction(${p.id})" style="background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.78rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.faction.14'))}</button>
                 </div>
-                ${hasF ? `<div class="faction-elec-mode" style="margin-bottom:6px;">
+                ${hasF ? `<div class="faction-view-mode" style="margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span style="color:#777;font-size:0.76rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.faction.20'))}</span>
+                        <div class="system-radio-group" style="flex:1;margin:0;">
+                            <button type="button" class="system-radio-btn ${showsFactions(p) ? 'active' : ''}" onclick="setPartyFactionView(${pidArg},'faction')">${escapeHtmlText(i18n('sim.faction.21'))}</button>
+                            <button type="button" class="system-radio-btn ${showsFactions(p) ? '' : 'active'}" onclick="setPartyFactionView(${pidArg},'party')">${escapeHtmlText(i18n('sim.faction.22'))}</button>
+                        </div>
+                    </div>
+                    <div style="color:#555;font-size:0.72rem;margin-top:3px;">${escapeHtmlText(i18n(showsFactions(p) ? 'sim.faction.23' : 'sim.faction.24'))}</div>
+                </div>
+                <div class="faction-elec-mode" style="margin-bottom:6px;">
                     <div style="display:flex;align-items:center;gap:6px;">
                         <span style="color:#777;font-size:0.76rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.faction.15'))}</span>
                         <div class="system-radio-group" style="flex:1;margin:0;">
@@ -14399,7 +14420,7 @@
                 if(factions.length > 0) {
                     let placed = 0;
                     factions.forEach(f => {
-                        const fc = f.usePartyColor ? p.color : f.color;
+                        const fc = factionSeatColor(p, f);
                         const fKey = `${p.id}__${f.id}`;
                         const fCoal = coalitions.find(c=>c.members.includes(fKey));
                         const fCoalRuling = !isPartyRuling && (fCoal && fCoal.isRuling);
@@ -16716,7 +16737,7 @@
                 if(factions.length > 0) {
                     let placed = 0;
                     factions.forEach(f => {
-                        const fc = f.usePartyColor ? p.color : f.color;
+                        const fc = factionSeatColor(p, f);
                         const fKey = `${p.id}__${f.id}`;
                         const fCoal = coalitions.find(c=>c.members.includes(fKey));
                         const fCoalRuling = !isPartyRuling && (fCoal && fCoal.isRuling);
@@ -16792,7 +16813,7 @@
                     if(factions.length > 0) {
                         let placed = 0;
                         factions.forEach(f => {
-                            const fc = f.usePartyColor ? p.color : f.color;
+                            const fc = factionSeatColor(p, f);
                             const fKey = `${p.id}__${f.id}`;
                             // 파벌 자체가 연정 멤버인지만 체크 (당 연정 폴백 없음)
                             const fCoal = coalitions.find(c=>c.members.includes(fKey));
@@ -17128,13 +17149,11 @@
             const maj = Math.floor(valid/2)+1;
             map.forEach(m => {
                 if(m.partyName==='Vacant') return;
+                // 카드는 언제나 연정 또는 정당 단위 — 파벌은 카드를 따로 만들지 않고 그 안에 적는다
                 let k = m.coalitionName ? 'c_'+m.coalitionName :
                         m.externalSupport ? 'e_'+m.partyName :
-                        (m.factionName && !m.isRuling) ? 'f_'+m.partyName+'__'+m.factionName :
                                           'p_'+m.partyName;
-                const displayName = m.coalitionName ? m.coalitionName :
-                                    (m.factionName && !m.isRuling) ? `${m.partyName} — ${m.factionName}` :
-                                                      m.partyName;
+                const displayName = m.coalitionName || m.partyName;
                 // partyColor: 당/연정 본래 색 (골드 stroke 아닌 실제 색)
                 const party = parties.find(p=>p.name===m.partyName);
                 const coalObjForColor = m.coalitionName ? coalitions.find(c=>c.name===m.coalitionName) : null;
@@ -17147,8 +17166,8 @@
                 // parties: 당별 집계 (legend-pill용)
                 if(!stats[k].parties[m.partyName]) stats[k].parties[m.partyName] = {n:0, c:partyColor, i:m.ideology};
                 stats[k].parties[m.partyName].n++;
-                // factions: 파벌별 집계
-                if(m.factionName) {
+                // factions: 파벌별 집계 ("정당별"로 보이는 정당은 나누지 않음)
+                if(m.factionName && showsFactions(party)) {
                     const fKey = `${m.partyName}__${m.factionName}`;
                     if(!stats[k].factions[fKey]) stats[k].factions[fKey] = {n:0, name:m.factionName, partyName:m.partyName, c:m.color};
                     stats[k].factions[fKey].n++;
@@ -17215,7 +17234,6 @@
 
                 // legend-pill: 파벌 있으면 파벌별, 없으면 당별 — 대표당 우선, 이후 의석 수 순
                 let subs = '';
-                const hasFactions = Object.keys(s.factions||{}).length > 0;
                 const partyEntries = Object.entries(s.parties).sort((a,b)=>{
                     if(a[0]===leadPartyName) return -1;
                     if(b[0]===leadPartyName) return 1;
@@ -17223,21 +17241,14 @@
                 });
                 const abbrOf = n => { const pp = parties.find(x=>x.name===n); return pp?.abbr ? pp.abbr : n; };
                 const fAbbrOf = (pn, fn) => parties.find(x=>x.name===pn)?.factions?.find(f=>f.name===fn)?.abbr || fn;
-                if(hasFactions) {
-                    subs = Object.values(s.factions).map(f=>
-                        `<span class="legend-pill" title="${f.partyName} — ${f.name}"><span style="background:${f.c};width:8px;height:8px;display:inline-block;"></span>${abbrOf(f.partyName)} — ${fAbbrOf(f.partyName, f.name)}(${f.n})</span>`
-                    ).join('');
-                    // 파벌 배정 안 된 나머지 의석
-                    partyEntries.forEach(([n,d])=>{
-                        const fTotal = Object.values(s.factions).filter(f=>f.partyName===n).reduce((a,f)=>a+f.n,0);
-                        const rem = d.n - fTotal;
-                        if(rem > 0) subs += `<span class="legend-pill" title="${n}"><span style="background:${d.c};width:8px;height:8px;display:inline-block;"></span>${abbrOf(n)}(${rem})</span>`;
-                    });
-                } else {
-                    subs = partyEntries.map(([n,d])=>
-                        `<span class="legend-pill" title="${n}"><span style="background:${d.c};width:8px;height:8px;display:inline-block;"></span>${abbrOf(n)}(${d.n})</span>`
-                    ).join('');
-                }
+                const pill = (title, color, text, n) => `<span class="legend-pill" title="${escapeHtmlText(title)}"><span style="background:${color};width:8px;height:8px;display:inline-block;"></span>${text}(${n})</span>`;
+                // 정당 순서대로 — 파벌을 나눠 보이는 정당은 파벌들 다음에 파벌 밖 의석. 정당이 하나뿐인 카드는 파벌 이름만 적는다
+                subs = partyEntries.map(([n,d])=>{
+                    const fs = Object.values(s.factions).filter(f=>f.partyName===n).sort((a,b)=>b.n-a.n);
+                    const rem = d.n - fs.reduce((a,f)=>a+f.n,0);
+                    const pre = partyEntries.length > 1 ? `${abbrOf(n)} — ` : '';
+                    return fs.map(f=>pill(`${n} — ${f.name}`, f.c, pre + fAbbrOf(n, f.name), f.n)).join('') + (rem > 0 ? pill(n, d.c, abbrOf(n), rem) : '');
+                }).join('');
 
                 // 사진/이름 결정
                 let photo = '', leaderName = '', floorLeaderName = '', isLogo = false, hidePhotoBox = false;
