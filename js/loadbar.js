@@ -34,6 +34,7 @@
             + '<div class="hemi-load-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="hemi-load-fill"></div></div>'
             + '<div class="hemi-load-note"></div></div>';
         document.body.appendChild(box);
+        if (window.HemiCursor) HemiCursor.spin('progress'); // 파란 고리가 도는 커서
         move(pct, 0);
     }
     // 지금 눈에 보이는 자리 (스스로 움직이는 중일 수 있다)

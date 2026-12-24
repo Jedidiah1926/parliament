@@ -1,6 +1,7 @@
 // ===== Hemicycle — 테마 색 커서 모듈 =====
 //  - 네온(네온 바탕 모드 테마 포함): 픽셀아트 커서(기본·손가락·텍스트·로딩)를 현재 강조색(--tno-neon)으로
-//  - 라이트 · 다크: 모서리가 둥근 커서 한 벌(화살표 · 손 · 글자 · 십자 · 금지 · 크기 조절 등). 라이트는 검정에 흰 테두리, 다크는 흰색에 검정 테두리
+//  - 라이트 · 다크: 직접 그린 둥근 커서 한 벌(화살표 · 글자 · 십자 · 금지 · 끌기 · 크기 조절 등, 손 모양 없음).
+//    라이트는 흰색에 어두운 테두리, 다크는 검정에 밝은 테두리. 기다리는 동안의 파란 고리는 돈다 (spin)
 // 테마 색이나 모드가 바뀌면 theme.js가 쏘는 'hemi-theme-color' 이벤트를 받아 다시 그린다.
 // 각 페이지 CSS에 이미 적힌 cursor: pointer / text / not-allowed … 규칙도 찾아서
 // 커스텀 커서로 바꿔 주므로, CSS 파일을 따로 고칠 필요가 없다.
@@ -86,54 +87,56 @@
         return { url: cv.toDataURL('image/png'), hx: (shape.hot[0] + ox) * scale + pad, hy: shape.hot[1] * scale + pad };
     }
 
-    // ---- 라이트 · 다크 커서 (1칸 = 1px) ----
-    // 모두 같은 모양새: 둥글게 채운 도형에 고른 테두리. solid = 채운 도형, wire = 굵기가 있는 선 (테두리를 먼저 깔고 위에 그린다)
-    const EDGE = 1.2; // 테두리 굵기
+    // ---- 라이트 · 다크 커서 (1칸 = 1px) — 직접 그린 Hemicycle 한 벌 ----
+    // 남의 커서 파일이나 그림을 가져오거나 본뜨지 않는다 (이 게임은 판매한다). 손 모양은 쓰지 않는다: 누를 수 있는 곳도 화살표, 끌기는 네 방향
+    // solid = 채운 도형, wire = 굵기가 있는 선. 둘 다 고른 테두리가 붙는다
+    const EDGE = 1.3; // 테두리 굵기
     const P = d => new Path2D(d);
-    function arrowPath() { // 네 꼭짓점을 둥글린, 꼬리 없는 화살표
-        const pts = [[2.2, 1.6], [18.3, 15.1], [8.3, 15.1], [2.2, 22.1]], r = [1.25, 1.25, 1.1, 1.25], p = new Path2D();
-        p.moveTo(2.2, 12);
-        pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; p.arcTo(a[0], a[1], b[0], b[1], r[i]); });
+    // 꼭짓점을 둥글린 다각형 — [x, y, 둥글기]
+    function poly(pts) {
+        const p = new Path2D(), n = pts.length;
+        p.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+        pts.forEach((a, i) => { const b = pts[(i + 1) % n]; p.arcTo(a[0], a[1], b[0], b[1], a[2]); });
         p.closePath();
         return p;
     }
-    // 손: 손가락 네 개의 윗끝 높이(tops)만 바꿔 가리키기 · 펴기 · 쥐기를 함께 그린다
-    function handPath(tops, thumb) {
-        const xs = [8.2, 11.6, 14.8, 18], ws = [3.4, 3.2, 3.2, 3], p = new Path2D();
-        p.moveTo(8.2, 13.2);
-        xs.forEach((x, i) => { const r = ws[i] / 2; p.lineTo(x, tops[i] + r); p.arc(x + r, tops[i] + r, r, Math.PI, 0); if (i < 3) p.lineTo(x + ws[i], Math.max(tops[i], tops[i + 1]) + 1.6); });
-        p.lineTo(21, 15.6); p.bezierCurveTo(21, 19.6, 18.6, 22, 14.9, 22); p.bezierCurveTo(11.6, 22, 10, 20.9, 8.4, 18.6);
-        if (thumb) { p.lineTo(4.6, 13.6); p.bezierCurveTo(3.4, 11.9, 5.4, 10.2, 6.9, 11.6); } else { p.lineTo(6.6, 16.2); p.bezierCurveTo(5.4, 14.2, 6.6, 12.4, 8.2, 12.6); }
-        p.closePath();
-        return p;
-    }
-    const hand = (tops, thumb, lines) => g => { g.solid(handPath(tops, thumb)); g.line(P(lines), .9); };
-    // 두 방향 화살표 (크기 조절) — 가운데에서 deg만큼 돌림
-    const twoWay = (deg, bar) => g => g.turn(deg, 12, 12, () => g.wire(P('M9 12H2.6M5.4 9L2.4 12L5.4 15M15 12H21.4M18.6 9L21.6 12L18.6 15' + (bar ? 'M12 5.5V18.5' : '')), 1.9));
-    const ring = (g, x, y, r, w) => { const p = new Path2D(); p.arc(x, y, r, -2.5, 1.9); g.plain(p, w, g.blue); }; // 진행 중 — 열린 고리
+    const arrow = g => g.solid(poly([[1.7, 1.7, 1.5], [20.6, 8.5, 1.6], [12, 12, 1.7], [8.5, 20.6, 1.6]])); // 대각선으로 좌우가 같은 종이비행기 꼴
+    const head = (g, deg, c, d) => g.turn(deg, c, c, () => g.solid(poly([[c + d, c, .7], [c + d - 4.6, c - 3.7, .8], [c + d - 4.6, c + 3.7, .8]]))); // 세모 화살촉
+    const shaft = (g, deg, c, d) => g.turn(deg, c, c, () => g.wire(P(`M${c - d} ${c}H${c + d}`), 2));
+    const twoWay = (deg, bar) => g => {
+        if (bar) g.turn(deg, 12, 12, () => { g.wire(P('M12 6V18'), 2); head(g, 0, 12, 10.4); head(g, 180, 12, 10.4); });
+        else { shaft(g, deg, 12, 7); head(g, deg, 12, 10.4); head(g, deg + 180, 12, 10.4); g.turn(deg, 12, 12, () => g.flat(P('M5.5 11H18.5V13H5.5Z'))); }
+    };
+    const fourWay = dot => g => {
+        [0, 90].forEach(a => shaft(g, a, 12, 6)); [0, 90, 180, 270].forEach(a => head(g, a, 12, 10.6));
+        g.flat(P('M5.5 11H18.5V13H5.5ZM11 5.5H13V18.5H11Z'));
+        if (dot) g.disc(12, 12, 3, g.blue);
+    };
+    const SPIN = 12; // 도는 고리의 장면 수
+    const spinner = (g, x, y, r, w, t) => { // 옅은 고리 위를 도는 파란 줄
+        const arc = (a, b) => { const p = new Path2D(); p.arc(x, y, r, a, b); return p; }, a = t / SPIN * Math.PI * 2 - Math.PI / 2;
+        g.plain(arc(0, Math.PI * 2), w, g.track); g.plain(arc(a, a + 1.9), w, g.blue);
+    };
     const MODERN = {
-        default: { hot: [2, 2], draw: g => g.solid(arrowPath()) },
-        pointer: { hot: [10, 2], draw: hand([2.2, 7.5, 8.3, 9.5], true, 'M14.8 10.6V13.4M18 11.6V13.8') },
-        grab: { hot: [13, 12], draw: hand([3.6, 2.2, 3, 5], true, 'M11.6 6V11.4M14.8 5.4V11.4M18 7V11.8') },
-        grabbing: { hot: [13, 14], draw: hand([9, 8.2, 8.6, 9.6], false, 'M11.6 11V13.8M14.8 10.8V13.8M18 11.6V14') },
-        text: { hot: [12, 12], draw: g => g.wire(P('M8.6 3.4C10.6 3.4 12 4.2 12 6V18C12 19.8 10.6 20.6 8.6 20.6M15.4 3.4C13.4 3.4 12 4.2 12 6M12 18C12 19.8 13.4 20.6 15.4 20.6'), 1.5) },
-        crosshair: { hot: [12, 12], draw: g => { g.wire(P('M12 1.8V6.2M12 17.8V22.2M1.8 12H6.2M17.8 12H22.2M18.6 12A6.6 6.6 0 1 1 5.4 12A6.6 6.6 0 1 1 18.6 12'), 1.8); g.solid(P('M13.1 12A1.1 1.1 0 1 1 10.9 12A1.1 1.1 0 1 1 13.1 12')); } },
-        help: { size: 32, hot: [2, 2], draw: g => { g.solid(arrowPath()); g.wire(P('M20.4 6.6C20.4 1.8 27.8 2 27.8 6.6C27.8 9.4 24.1 9.6 24.1 12.8M24.1 16.8V16.9'), 2.1); } },
-        progress: { size: 32, hot: [2, 2], draw: g => { g.solid(arrowPath()); ring(g, 24, 8, 4.8, 2.8); } },
-        wait: { hot: [12, 12], draw: g => ring(g, 12, 12, 8, 4.2) },
-        'not-allowed': { hot: [12, 12], draw: g => { g.disc(12, 12, 10.6); g.plain(P('M19.6 12A7.6 7.6 0 1 1 4.4 12A7.6 7.6 0 1 1 19.6 12M6.8 6.8L17.2 17.2'), 2.7, g.red); } },
-        move: { hot: [12, 12], draw: g => { twoWay(0)(g); twoWay(90)(g); } },
+        default: { hot: [2, 2], draw: arrow }, pointer: { hot: [2, 2], draw: arrow },
+        grab: { hot: [12, 12], draw: fourWay(false) }, move: { hot: [12, 12], draw: fourWay(false) }, grabbing: { hot: [12, 12], draw: fourWay(true) },
+        text: { hot: [12, 12], draw: g => g.wire(P('M12 4V20M9.2 4H14.8M9.2 20H14.8'), 1.2) },
+        crosshair: { hot: [12, 12], draw: g => { g.wire(P('M12 2.5V8.5M12 15.5V21.5M2.5 12H8.5M15.5 12H21.5'), 1.8); g.disc(12, 12, 1.2, g.fill); } },
+        help: { size: 32, hot: [2, 2], draw: g => { arrow(g); g.disc(23, 22.5, 7.4, g.edge); g.disc(23, 22.5, 6.2, g.blue); g.plain(P('M21 20.9C21 18.3 25.1 18.4 25.1 20.9C25.1 22.5 23 22.4 23 24M23 26V26.05'), 1.5, g.on); } },
+        progress: { size: 32, hot: [2, 2], draw: (g, t) => { arrow(g); spinner(g, 23, 22.5, 4.8, 2.6, t); } },
+        wait: { hot: [12, 12], draw: (g, t) => spinner(g, 12, 12, 8, 3.8, t) },
+        'not-allowed': { hot: [12, 12], draw: g => { g.disc(12, 12, 10.2, g.edge); g.disc(12, 12, 9, g.red); g.plain(P('M8.2 8.2L15.8 15.8M15.8 8.2L8.2 15.8'), 2.4, '#fff'); } },
         'ew-resize': { hot: [12, 12], draw: twoWay(0) }, 'ns-resize': { hot: [12, 12], draw: twoWay(90) },
         'nwse-resize': { hot: [12, 12], draw: twoWay(45) }, 'nesw-resize': { hot: [12, 12], draw: twoWay(-45) },
         'col-resize': { hot: [12, 12], draw: twoWay(0, true) }, 'row-resize': { hot: [12, 12], draw: twoWay(90, true) }
     };
     MODERN.cell = MODERN.crosshair;
-    // 라이트는 검정에 흰 테두리, 다크는 흰색에 검정 테두리
+    // 테두리가 있는 커서: 라이트는 어두운 테두리(속은 흰색), 다크는 밝은 테두리(속은 검정). 테두리가 없는 고리: 라이트는 어두운 색, 다크는 밝은 색
     const MODERN_COLORS = {
-        light: { fill: '#1b1b1b', edge: '#ffffff', blue: '#0a63c9', red: '#e5484d' },
-        dark: { fill: '#f5f5f5', edge: '#17181b', blue: '#4cc2ff', red: '#ff6b6b' }
+        light: { fill: '#ffffff', edge: '#17181b', blue: '#0a63c9', on: '#ffffff', track: 'rgba(10,99,201,.25)', red: '#dc3a40' },
+        dark: { fill: '#141518', edge: '#ffffff', blue: '#4cc2ff', on: '#08202e', track: 'rgba(76,194,255,.28)', red: '#e5484d' }
     };
-    function renderModern(kind, mode, scale) {
+    function renderModern(kind, mode, scale, t = 0) {
         const m = MODERN[kind], c = MODERN_COLORS[mode], cv = document.createElement('canvas');
         cv.width = cv.height = (m.size || 24) * scale;
         const ctx = cv.getContext('2d');
@@ -141,14 +144,14 @@
         const stroke = (p, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(p); };
         const fill = (p, color) => { ctx.fillStyle = color; ctx.fill(p); };
         m.draw({
-            blue: c.blue, red: c.red,
+            ...c,
             solid: p => { stroke(p, EDGE * 2, c.edge); fill(p, c.fill); },
             wire: (p, w) => { stroke(p, w + EDGE * 2, c.edge); stroke(p, w, c.fill); },
-            line: (p, w) => stroke(p, w, c.edge),
             plain: (p, w, color) => stroke(p, w, color),
-            disc: (x, y, r) => { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); fill(p, c.edge); },
+            flat: p => fill(p, c.fill),
+            disc: (x, y, r, color) => { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); fill(p, color); },
             turn: (deg, x, y, fn) => { ctx.save(); ctx.translate(x, y); ctx.rotate(deg * Math.PI / 180); ctx.translate(-x, -y); fn(); ctx.restore(); }
-        });
+        }, t);
         return { url: cv.toDataURL('image/png'), hx: m.hot[0], hy: m.hot[1] };
     }
     const modernRule = mode => `:where(html[data-theme-family="modern"]${mode === 'dark' ? '[data-theme-mode="dark"]' : ''}) { ${Object.keys(MODERN).map(k => `--hemi-cursor-${k}: ${cursorText(k, renderModern(k, mode, 1), renderModern(k, mode, 2))};`).join(' ')} }`;
@@ -252,8 +255,21 @@
 
     window.refreshHemiCursors = () => apply(true);
     // 다른 테마의 커서를 미리 준비 — 설정 창을 열 때 (js/theme-show.js)
-    window.HemiCursor = { prepare: () => {
+    function prepare() {
         const changed = [draw('light'), draw('dark'), !neonKey && draw('neon', window.getThemeColor ? window.getThemeColor() : '#00ffff')];
         if (changed.some(Boolean)) { write(); patchSheets(); }
-    } };
+    }
+    // 기다리는 커서를 돌린다 — 로딩 막대(progress) · 바쁜 화면(wait)이 뜰 때 부른다. 장면은 처음 부를 때 한 번만 그린다.
+    // 브라우저는 움직이는 커서 파일을 쓰지 못해 CSS로 그림을 바꾼다. 화면이 계산으로 멈춰 있는 동안에는 함께 멈춘다
+    const SPIN_ON = { progress: '#hemiLoad', wait: '[aria-busy="true"]' }, spun = new Set();
+    function spin(kind) {
+        const mode = modernMode(), name = `hemi-cursor-${kind}-${mode}`;
+        if (isNeon() || spun.has(name)) return;
+        spun.add(name);
+        const frames = Array.from({ length: SPIN }, (_, t) => `${(t / SPIN * 100).toFixed(3)}% { cursor: ${cursorText(kind, renderModern(kind, mode, 1, t), renderModern(kind, mode, 2, t))}; }`);
+        const el = document.createElement('style');
+        el.textContent = `@keyframes ${name} { ${frames.join(' ')} }\nhtml[data-theme-family="modern"]${mode === 'dark' ? '[data-theme-mode="dark"]' : ':not([data-theme-mode="dark"])'} ${SPIN_ON[kind]} { animation: ${name} .9s step-end infinite; }`;
+        (document.head || document.documentElement).appendChild(el);
+    }
+    window.HemiCursor = { prepare, spin };
 })();
