@@ -1332,7 +1332,7 @@ body:not(.no-open-tab) > #emptyWorkspace { display: none; }
 .empty-ws-btn:hover { background: color-mix(in srgb, var(--tno-neon) 14%, transparent); }
 html[data-theme-family="modern"] .empty-ws-btn { border-color: var(--m-border); border-radius: var(--m-radius, 9px); color: var(--m-text); }
 html[data-theme-family="modern"] .empty-ws-title { color: var(--m-text); font-weight: 700; }
-body.no-open-tab > *:not(#emptyWorkspace):not(.save-tab-bar):not(.save-panel-overlay):not(.settings-frame-overlay):not(.hemi-dialog-overlay):not(.hemi-tip):not(.kbd-toast):not(script):not(style) { display: none !important; }
+body.no-open-tab > *:not(#emptyWorkspace):not(#hemiLoad):not(.save-tab-bar):not(.save-panel-overlay):not(.settings-frame-overlay):not(.hemi-dialog-overlay):not(.hemi-tip):not(.kbd-toast):not(script):not(style) { display: none !important; }
 body.no-open-tab { overflow: hidden; }
 
         /* 가결 기준 "지정..." — 원별 분자/분모 */

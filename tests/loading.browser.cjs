@@ -52,6 +52,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await q.goto(base + '/index.html'); await q.evaluate(() => { sessionStorage.vis = '[]'; }); assert.equal(await q.locator('#hemiLoad').count(), 0);
         await Promise.all([q.waitForEvent('load'), q.evaluate(() => pickHomeLang('kr'))]); await q.waitForFunction(() => getLang() === 'kr' && !document.getElementById('hemiLoad'));
         const home = await q.evaluate(() => JSON.parse(sessionStorage.vis).map(v => v[3])); assert.ok(home.includes('Switching language…') && home.includes('언어를 바꾸는 중…'), [...new Set(home)].join('|'));
+        // 열린 세이브가 없는 빈 화면에서도 보인다
+        await q.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await q.goto(base + '/main.html'); await q.waitForFunction(() => noOpenTab && !document.getElementById('hemiLoad'));
+        await q.evaluate(() => HemiLoad.begin('빈 화면')); assert.equal(await q.locator('.hemi-load-track').isVisible(), true); await q.evaluate(() => HemiLoad.done()); await q.waitForFunction(() => !document.getElementById('hemiLoad'));
         await c.close();
         const b = await open(true); // 프리셋을 못 받으면 — 막대는 사라지고 알림이 뜬다
         assert.equal(await b.p.evaluate(() => noOpenTab), true); assert.equal(await b.p.locator('.hemi-dialog').count(), 1);
