@@ -105,11 +105,10 @@
     const shaft = (g, deg, c, d) => g.turn(deg, c, c, () => g.wire(P(`M${c - d} ${c}H${c + d}`), 2));
     const twoWay = (deg, bar) => g => {
         if (bar) g.turn(deg, 12, 12, () => { g.wire(P('M12 6V18'), 2); head(g, 0, 12, 10.4); head(g, 180, 12, 10.4); });
-        else { shaft(g, deg, 12, 7); head(g, deg, 12, 10.4); head(g, deg + 180, 12, 10.4); g.turn(deg, 12, 12, () => g.flat(P('M5.5 11H18.5V13H5.5Z'))); }
+        else g.join(() => { shaft(g, deg, 12, 7); head(g, deg, 12, 10.4); head(g, deg + 180, 12, 10.4); });
     };
     const fourWay = dot => g => {
-        [0, 90].forEach(a => shaft(g, a, 12, 6)); [0, 90, 180, 270].forEach(a => head(g, a, 12, 10.6));
-        g.flat(P('M5.5 11H18.5V13H5.5ZM11 5.5H13V18.5H11Z'));
+        g.join(() => { [0, 90].forEach(a => shaft(g, a, 12, 7)); [0, 90, 180, 270].forEach(a => head(g, a, 12, 10.6)); });
         if (dot) g.disc(12, 12, 3, g.blue);
     };
     const SPIN = 12; // 도는 고리의 장면 수
@@ -143,12 +142,13 @@
         ctx.scale(scale, scale); ctx.lineJoin = ctx.lineCap = 'round';
         const stroke = (p, w, color) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(p); };
         const fill = (p, color) => { ctx.fillStyle = color; ctx.fill(p); };
+        let pass = '';
         m.draw({
             ...c,
-            solid: p => { stroke(p, EDGE * 2, c.edge); fill(p, c.fill); },
-            wire: (p, w) => { stroke(p, w + EDGE * 2, c.edge); stroke(p, w, c.fill); },
+            solid: p => { if (pass !== 'fill') stroke(p, EDGE * 2, c.edge); if (pass !== 'edge') fill(p, c.fill); },
+            wire: (p, w) => { if (pass !== 'fill') stroke(p, w + EDGE * 2, c.edge); if (pass !== 'edge') stroke(p, w, c.fill); },
+            join: fn => { pass = 'edge'; fn(); pass = 'fill'; fn(); pass = ''; }, // 테두리를 모두 깐 뒤 속을 칠해 하나로 잇는다
             plain: (p, w, color) => stroke(p, w, color),
-            flat: p => fill(p, c.fill),
             disc: (x, y, r, color) => { const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2); fill(p, color); },
             turn: (deg, x, y, fn) => { ctx.save(); ctx.translate(x, y); ctx.rotate(deg * Math.PI / 180); ctx.translate(-x, -y); fn(); ctx.restore(); }
         }, t);
