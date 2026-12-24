@@ -7,9 +7,13 @@
     function create({ frame, work, onState, onStatus, onTrial }) {
         let on = false, ready = false, startKey = '', applyT = 0, seq = 0, bootT = 0, state = null; const waits = new Map();
         const status = s => onStatus(s), keyOf = w => JSON.stringify([w.kind, w.startId, w.start && w.start.kind, w.start && w.start.preset, w.start && w.start.name, w.start && w.start.kind === 'save' ? w.stamp : 0]);
-        const send = (op, a) => { if (!frame.contentWindow) return Promise.resolve(null); const id = ++seq; return new Promise(res => { waits.set(id, res); frame.contentWindow.postMessage({ hemiLive: 1, id, op, a }, '*'); }); };
+        const post = (op, a) => { if (!frame.contentWindow) return Promise.resolve(null); const id = ++seq; return new Promise(res => { waits.set(id, res); frame.contentWindow.postMessage({ hemiLive: 1, id, op, a }, '*'); }); };
+        // 모아 둔 고친 내용을 지금 보낸다. 시작 나라가 바뀌었으면 처음부터 다시 띄운다
+        function flush() { if (!applyT) return; clearTimeout(applyT); applyT = 0; if (!on) return; const w = work(); if (keyOf(w) !== startKey) { boot(); return; } if (ready) post('apply', { data: w.data, conds: w.conds }); }
+        // 고치자마자 "하루" 같은 단추를 눌러도 고친 내용으로 돌아가게, 할 일을 보내기 전에 먼저 보낸다
+        const send = (op, a) => { if (op !== 'begin') flush(); return post(op, a); };
         function boot() {
-            const w = work(); on = true; ready = false; state = null; startKey = keyOf(w); waits.forEach(f => f(null)); waits.clear(); status('loading'); CLEAR.forEach(k => sessionStorage.removeItem(k));
+            clearTimeout(applyT); applyT = 0; const w = work(); on = true; ready = false; state = null; startKey = keyOf(w); waits.forEach(f => f(null)); waits.clear(); status('loading'); CLEAR.forEach(k => sessionStorage.removeItem(k));
             if (w.start && w.start.kind === 'save') { if (!w.start.state) { status('nosave'); return; } } else sessionStorage.setItem('hemiBootPresetId', (w.start && w.start.preset) || 'builtin:tutorial');
             sessionStorage.setItem('hemiBootNewSaveName', 'live'); frame.src = 'teaser79.html?live=1&t=' + Date.now(); clearTimeout(bootT); bootT = setTimeout(() => { if (!ready) status('slow'); }, 45000);
         }
@@ -23,9 +27,8 @@
         return {
             boot, send, get on() { return on; }, get ready() { return ready; }, get state() { return state; },
             stop() { on = ready = false; state = null; clearTimeout(bootT); frame.removeAttribute('src'); frame.src = 'about:blank'; status('off'); },
-            // 고친 내용을 잠깐 모아 보낸다. 시작 나라가 바뀌면 처음부터 다시 띄운다
-            changed() { if (!on) return; clearTimeout(applyT); applyT = setTimeout(() => { const w = work(); if (keyOf(w) !== startKey) { boot(); return; } if (ready) send('apply', { data: w.data, conds: w.conds }); }, 300); },
-            conds(c) { if (ready) send('conds', c); },
+            changed() { if (!on) return; clearTimeout(applyT); applyT = setTimeout(flush, 300); }, // 고친 내용을 잠깐 모아 보낸다
+            conds(c) { if (ready && !applyT) post('conds', c); }, // 고친 내용과 함께 갈 것이면 따로 보내지 않는다
         };
     }
     window.HemiStudioLive = { create };
