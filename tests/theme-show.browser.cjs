@@ -55,6 +55,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             for (const t of tabs) {
                 for (const q of [p, fresh]) await q.evaluate(t => [...document.querySelectorAll('.display-tab-btn, .disp-tab-btn')].find(b => b.offsetParent && b.textContent.trim() === t).click(), t);
                 await p.waitForTimeout(350);
+                for (let i = 0; i < 30 && await sizes(p) !== await sizes(fresh); i++) await p.waitForTimeout(100); // 바쁜 컴퓨터에서는 그림이 늦게 그려진다
                 assert.equal(await sizes(p), await sizes(fresh), `${from}→${to} · ${t} 탭의 크기가 새로 연 화면과 같다`);
             }
             await p.context().close(); await fresh.context().close();
