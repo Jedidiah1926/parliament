@@ -6,6 +6,21 @@
     const tags=new Set(['path','polygon','polyline','rect','circle','ellipse']);
     const attrs=new Set(['d','points','cx','cy','r','x','y','width','height','rx','ry','transform','fill-rule']);
     const color=x=>typeof x==='string'&&/^#[\da-f]{6}$/i.test(x);
+    // 나라 이름으로 정하는 기본 색 — 이름 가운데 하나와 (띄어쓰기 · 대소문자를 빼고) 같으면 그 색. 여기 없는 나라는 ''
+    const squash=x=>String(x??'').toLowerCase().replace(/[\s.'’]/g,'');
+    const nationColors=new Map([
+        ['#ffe6c4','일본|일본국|일본제국|Japan|Empire of Japan|日本|日本国'],
+        ['#35a4ff','미국|미합중국|아메리카합중국|United States|United States of America|The United States|USA|US|アメリカ|アメリカ合衆国'],
+        ['#ff2a77','영국|대영제국|연합왕국|그레이트브리튼 북아일랜드 연합왕국|그레이트브리튼 및 북아일랜드 연합왕국|United Kingdom|Great Britain|Britain|UK|United Kingdom of Great Britain and Northern Ireland|イギリス|英国'],
+        ['#2295ff','프랑스|프랑스 공화국|France|French Republic|フランス'],
+        ['#b20016','소련|소비에트 연방|소비에트 사회주의 공화국 연방|Soviet Union|USSR|Union of Soviet Socialist Republics|ソ連|ソビエト連邦'],
+        ['#8a8a8a','독일|서독|독일연방공화국|Germany|West Germany|Federal Republic of Germany|ドイツ|西ドイツ'],
+        ['#dd1a29',"중국|중화인민공화국|China|People's Republic of China|PRC|中国|中華人民共和国"],
+        ['#5d5da8','유고슬라비아|유고슬라비아 사회주의 연방공화국|Yugoslavia|Socialist Federal Republic of Yugoslavia|ユーゴスラビア'],
+        ['#ffbe70','인도|인도 공화국|India|Republic of India|インド'],
+        ['#da0000','동독|독일민주공화국|East Germany|German Democratic Republic|GDR|東ドイツ'],
+    ].flatMap(([hex,names])=>names.split('|').map(n=>[squash(n),hex])));
+    const nationColor=name=>nationColors.get(squash(name))||'';
     function geometry(preset){
         const source=preset?.format==='hemicycle-districts'&&preset.district?.svgMap;
         if(!object(source)||!Array.isArray(source.shapes)||!source.shapes.length)throw Error(i18n('sim.worldMapData.1'));
@@ -62,6 +77,6 @@
         if(eco&&Array.isArray(eco.zones)&&eco.zones.length)out.economicRegions=economic(eco,keys);
         return out;
     }
-    const api={geometry,extension,economic,zoneId,read,normalize,write,color,clone};
+    const api={geometry,extension,economic,zoneId,read,normalize,write,color,nationColor,clone};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HemiWorldMapData=api;
 })(typeof window==='undefined'?globalThis:window);

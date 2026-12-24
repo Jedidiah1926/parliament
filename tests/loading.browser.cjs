@@ -52,6 +52,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await q.goto(base + '/index.html'); await q.evaluate(() => { sessionStorage.vis = '[]'; }); assert.equal(await q.locator('#hemiLoad').count(), 0);
         await Promise.all([q.waitForEvent('load'), q.evaluate(() => pickHomeLang('kr'))]); await q.waitForFunction(() => getLang() === 'kr' && !document.getElementById('hemiLoad'));
         const home = await q.evaluate(() => JSON.parse(sessionStorage.vis).map(v => v[3])); assert.ok(home.includes('Switching language…') && home.includes('언어를 바꾸는 중…'), [...new Set(home)].join('|'));
+        // 게임에서 시작 화면으로 — 저장하기 전에 막대가 먼저 그려지고, 시작 화면이 이어받아 사라진다. 바꾼 것은 저장된다
+        await q.goto(base + '/main.html'); await q.waitForFunction(() => !!activeSlotId && !document.getElementById('hemiLoad'));
+        await q.evaluate(() => { sessionStorage.vis = '[]'; document.getElementById('nationNameInput').value = '돌아가는 나라'; const save = saveActiveNow; saveActiveNow = (...a) => { sessionStorage.atSave = document.querySelector('.hemi-load-label')?.textContent || '없음'; return save(...a); }; });
+        await Promise.all([q.waitForURL('**/index.html'), q.click('.save-tab-home')]); await q.waitForFunction(() => document.readyState === 'complete' && !document.getElementById('hemiLoad'));
+        const ret = await q.evaluate(() => ({ at: sessionStorage.atSave, vis: JSON.parse(sessionStorage.vis) }));
+        assert.equal(ret.at, '메인 화면으로 돌아가는 중…'); assert.deepEqual([...new Set(ret.vis.map(v => v[3]))], ['메인 화면으로 돌아가는 중…']);
+        assert.ok(ret.vis.some(v => v[0] === 'main.html') && ret.vis.some(v => v[0] === 'index.html' && v[1] > 10), '두 화면에 걸쳐 보인다');
+        await q.goto(base + '/main.html'); await q.waitForFunction(() => !!activeSlotId && !document.getElementById('hemiLoad')); assert.equal(await q.evaluate(() => document.getElementById('nationNameInput').value), '돌아가는 나라');
         // 열린 세이브가 없는 빈 화면에서도 보인다
         await q.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await q.goto(base + '/main.html'); await q.waitForFunction(() => noOpenTab && !document.getElementById('hemiLoad'));
         await q.evaluate(() => HemiLoad.begin('빈 화면')); assert.equal(await q.locator('.hemi-load-track').isVisible(), true); await q.evaluate(() => HemiLoad.done()); await q.waitForFunction(() => !document.getElementById('hemiLoad'));

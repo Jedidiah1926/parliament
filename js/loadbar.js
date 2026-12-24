@@ -1,6 +1,6 @@
 // ===== 로딩 막대 — 게임 화면을 여는 동안 어디까지 왔는지 (%, 받은 양, 남은 시간) =====
 // 시작 화면(index.html)에서 누르는 순간 뜨고(go), 게임 화면(main.html)이 <body> 맨 앞에서 읽어 그 자리에서 이어 간다.
-// 언어를 바꿔 화면을 다시 읽을 때도 같다(reload). 구간은 실제로 걸리는 시간에 맞춘다:
+// 게임에서 시작 화면으로 돌아갈 때(home), 언어를 바꿔 화면을 다시 읽을 때(reload)도 같다. 구간은 실제로 걸리는 시간에 맞춘다:
 //   1) 화면 옮기기 0 ~ 10%   2) 게임 읽기 10 ~ 25% — 스크립트 파일이 하나씩 읽힐 때마다
 //   3) 프리셋 읽기 25 ~ 45% (웹은 60%까지, 실제로 받은 양 — js/presets.js loadState의 onProgress)
 //   4) 화면 준비 ~ 99% — 가장 오래 걸린다. 계산으로 화면이 멈춰 글자를 못 바꾸므로, 막대와 숫자를 CSS로 스스로 움직인다
@@ -37,21 +37,24 @@
         if (window.HemiCursor) HemiCursor.spin('progress'); // 파란 고리가 도는 커서
         move(pct, 0);
     }
-    // 지금 눈에 보이는 자리 (스스로 움직이는 중일 수 있다)
-    const matrix = c => { const m = getComputedStyle(box.querySelector('.hemi-load-' + c)).transform; return m && m !== 'none' ? new DOMMatrix(m) : null; };
+    let running = []; // 지금 가는 중인 막대 · 숫자의 움직임
     // 스스로 갈 때: 어림한 시간에 80%까지, 더 걸리면 남은 길을 천천히 — 한자리에 멈춰 보이지 않게 (전체 길이는 어림의 4배)
     const SLOW = 4, KNEE = .8, canLinear = !!(window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 0.5 20%, 1)'));
     const when = v => (v <= KNEE ? v / KNEE / SLOW : 1 / SLOW + (v - KNEE) / (1 - KNEE) * (1 - 1 / SLOW)) * 100; // 길의 v만큼 갔을 때의 시간(%)
     const numEase = n => 'linear(' + Array.from({ length: n + 1 }, (_, i) => `${(i / n).toFixed(4)} ${when(i / n).toFixed(2)}% ${when(Math.min(1, (i + 1) / n)).toFixed(2)}%`).join(', ') + ')'; // 막대가 그 숫자에 닿을 때 한 칸씩
+    // 막대와 숫자를 늘 함께 새로 출발시킨다 — 따로 두면 바쁠 때 출발 시각이 달라져 서로 어긋난다. 숫자의 자리는 눈에 보이는 막대에서 정한다
     function move(pct, ms, self) {
-        const fill = box.querySelector('.hemi-load-fill'), num = box.querySelector('.hemi-load-num'), f = matrix('fill'), n = matrix('num');
-        const at = f ? f.a * 100 : 0, row = n ? Math.round(-n.f / ROW) : 0, to = Math.max(at, pct), k = Math.max(row, Math.round(to)); // 뒤로 가지 않는다
-        const n1 = Math.max(1, k - row), slow = self && canLinear, d = slow ? ms * SLOW : ms;
-        fill.style.transition = ms ? `transform ${d}ms ${slow ? `linear(0, ${KNEE} ${100 / SLOW}%, 1)` : 'linear'}` : 'none';
-        num.style.transition = ms ? `transform ${d}ms ${slow ? numEase(n1) : `steps(${n1})`}` : 'none';
-        fill.style.transform = `scaleX(${to / 100})`;
-        num.style.transform = `translateY(${-k * ROW}px)`;
-        if (!ms) void fill.offsetWidth; // 이 자리에서 시작하게
+        const fill = box.querySelector('.hemi-load-fill'), num = box.querySelector('.hemi-load-num'), m = getComputedStyle(fill).transform;
+        const at = m && m !== 'none' ? new DOMMatrix(m).a * 100 : 0, to = Math.max(at, pct); // 뒤로 가지 않는다
+        const row = Math.min(100, Math.floor(at + .5)), k = Math.max(row, Math.round(to)), n = Math.max(1, k - row), slow = self && canLinear;
+        const X = v => `scaleX(${v / 100})`, Y = v => `translateY(${-v * ROW}px)`, opts = { duration: slow ? ms * SLOW : ms, fill: 'forwards' };
+        running.forEach(a => a.cancel()); running = [];
+        fill.style.transform = X(to); num.style.transform = Y(k);
+        if (!ms || !fill.animate) return;
+        const t = document.timeline.currentTime;
+        running = [fill.animate({ transform: [X(at), X(to)] }, { ...opts, easing: slow ? `linear(0, ${KNEE} ${100 / SLOW}%, 1)` : 'linear' }),
+            num.animate({ transform: [Y(row), Y(k)] }, { ...opts, easing: slow ? numEase(n) : `steps(${n})` })];
+        running.forEach(a => { a.startTime = t; });
     }
     function render() {
         if (!box || !state) return;
@@ -133,10 +136,12 @@
         paint().then(run);
     }
     const go = (url, name) => leave(name, 'sim.load.open', () => { location.href = url; });
+    // 시작 화면으로 — before: 떠나기 전에 할 일(저장). 화면이 잠깐 멈출 수 있어 막대를 먼저 그린다. 오류가 나도 이동은 계속
+    const home = (url = 'index.html', before) => leave('', 'sim.load.home', () => { try { if (before) before(); } catch (e) { /* 이동은 계속 */ } location.href = url; });
     const reload = name => leave(name, 'sim.load.lang', () => location.reload()); // 언어를 바꾼 뒤 (name: 언어 이름)
     window.addEventListener('pageshow', e => { if (e.persisted) done(); }); // "뒤로"로 돌아온 화면에 막대가 남지 않게
 
-    window.HemiLoad = { begin, set, creep, done, paint, download, reading, guess, learn, go, reload, get active() { return !!state; } };
+    window.HemiLoad = { begin, set, creep, done, paint, download, reading, guess, learn, go, home, reload, get active() { return !!state; } };
 
     // ---- 페이지를 여는 동안 ----
     const game = !!(document.currentScript && document.currentScript.hasAttribute('data-game')); // 게임 화면은 언제나, 다른 화면은 이어받을 때만
@@ -146,7 +151,7 @@
     if (!game && !from) return;
     try { preset = !!sessionStorage.getItem('hemiBootPresetId'); name = sessionStorage.getItem('hemiBootNewSaveName') || sessionStorage.getItem('hemiBootImportedName') || ''; } catch (e) { /* 저장소 없음 */ }
     begin(name || (from && from.name), from && from.label, from ? Math.min(HOP, HOP * (Date.now() - from.t) / HOP_MS) : 0);
-    if (!game) { // 시작 화면을 새 언어로 다시 여는 중 — 금방 끝나도 번쩍이지 않게 잠깐은 보인다
+    if (!game) { // 시작 화면으로 돌아오거나 새 언어로 다시 여는 중 — 금방 끝나도 번쩍이지 않게 잠깐은 보인다
         creep(90, 900);
         window.addEventListener('load', () => setTimeout(done, Math.max(0, 600 - (Date.now() - from.t))));
         return;

@@ -1,0 +1,23 @@
+# 이미 깔린 앱이 GitHub에서 새 버전을 제대로 찾는지 — electron-updater가 보는 목록(releases.atom)의 순서를 확인한다 (읽기만)
+name: Update feed check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/feed-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL -H 'accept: application/atom+xml' "https://github.com/$GITHUB_REPOSITORY/releases.atom" -o feed.xml
+          grep -o 'releases/tag/[^"]*' feed.xml | sed 's#.*/##' > tags.txt
+          grep -o '<updated>[^<]*' feed.xml | tail -n +2 | paste tags.txt - 
+          first=$(grep -m1 -- '-obt\.' tags.txt); newest=$(grep -- '-obt\.' tags.txt | sort -V | tail -n1)
+          echo "앱이 고르는 버전: $first / 가장 새 버전: $newest"
+          [ "$first" = "$newest" ]

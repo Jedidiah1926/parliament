@@ -33,7 +33,7 @@
             { key: 'court', icon: '🔨', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
         ],
         items: [
-            { main: 'election', id: 'elecSubTabCivil', label: i18n('sim.sidenav.pv.civil'), ver: '1.7.4', after: 'elecSubTabApproval' },
+            { main: 'election', id: 'elecSubTabCivil', label: i18n('sim.sidenav.pv.civil'), ver: '1.7.4', after: 'elecSubTabMapproval' },
             { main: 'nation', id: 'subTabLocalgov', label: i18n('sim.sidenav.pv.localgov'), ver: '1.7.5', after: 'subTabRegions' },
             { main: 'setup', id: 'subTabCompact', label: i18n('sim.sidenav.pv.compact'), ver: '1.7.6', after: 'subTabCoalition' },
             { main: 'election', id: 'elecSubTabCampaigning', label: i18n('sim.sidenav.pv.campaigning'), ver: '1.7.7', after: 'elecSubTabCivil' },
@@ -53,13 +53,15 @@
             { main: 'nation', id: 'subTabVassals', label: i18n('sim.sidenav.6'), ver: '1.6.8', after: 'subTabUnrecovered' },
         ],
     };
-    // ── 심화 기능을 모은 하위 폴더 — 메인 탭 키: [{ id, items: 탭 버튼 id, after: 이 항목 다음에(없으면 첫 항목 자리), names: 폴더 안에서 쓰는 짧은 이름 }] ──
+    // ── 심화 기능을 모은 하위 폴더 — 메인 탭 키: [{ id, items: 탭 버튼 id, after: 이 항목 다음에(없으면 첫 항목 자리), names: 폴더 안에서 쓰는 짧은 이름, open: 처음부터 펼쳐 둠 }] ──
+    // 자주 쓰는 기본 기능이라도 짝이 되는 폴더가 있으면(시민 · 이민자 여론) 같이 폴더로 두고 open으로 펼쳐 둔다
     // 이름은 sim.sidenav.dir.<id>. 보이는 항목이 하나뿐이면(군주정이 아닌 나라 등) 폴더 없이 그 항목만 보인다
     const TAB_DIRS = {
         setup: [{ id: 'members', items: ['subTabMembers', 'subTabList'] }, { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] }],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
-        election: [{ id: 'migrant', items: ['elecSubTabMtendency', 'elecSubTabMprob'], names: { elecSubTabMtendency: i18n('sim.sidenav.dir.lean'), elecSubTabMprob: i18n('sim.sidenav.dir.support') } },
-            { id: 'press', items: ['elecSubTabArticles', 'elecSubTabOutlets', 'elecSubTabPolls'], after: 'elecSubTabApproval' }],
+        election: [{ id: 'citizen', items: ['elecSubTabTendency', 'elecSubTabProb', 'elecSubTabApproval'], open: true, names: { elecSubTabApproval: i18n('sim.news.11'), elecSubTabTendency: i18n('sim.sidenav.dir.lean'), elecSubTabProb: i18n('sim.sidenav.dir.support') } },
+            { id: 'migrant', items: ['elecSubTabMtendency', 'elecSubTabMprob', 'elecSubTabMapproval'], names: { elecSubTabMapproval: i18n('sim.news.11'), elecSubTabMtendency: i18n('sim.sidenav.dir.lean'), elecSubTabMprob: i18n('sim.sidenav.dir.support') } },
+            { id: 'press', items: ['elecSubTabArticles', 'elecSubTabOutlets', 'elecSubTabPolls'], after: 'elecSubTabMapproval' }],
         cabinet: [{ id: 'force', items: ['subTabMilitary', 'subTabCoup', 'subTabRevolution'] },
             { id: 'council', items: ['subTabCouncil', 'subTabCouncilArchive'], names: { subTabCouncil: i18n('sim.sidenav.dir.meeting'), subTabCouncilArchive: i18n('sim.sidenav.dir.log') } }],
         nation: [{ id: 'land', items: ['subTabRegions', 'subTabUnrecovered', 'subTabVassals'] }],
@@ -171,22 +173,22 @@
     function tabDir(key, def, items, itemsEl) {
         const mem = def.items.map(id => items.find(x => x.src.id === id)).filter(Boolean);
         if (mem.length < 2) return null;
-        const store = `dir:${key}/${def.id}`, label = i18n('sim.sidenav.dir.' + def.id);
+        const store = `${def.open ? 'shut' : 'dir'}:${key}/${def.id}`, label = i18n('sim.sidenav.dir.' + def.id);
         const wrap = document.createElement('div'), head = document.createElement('button'), kids = document.createElement('div');
         const d = { id: def.id, label, mem, wrap, head, on: false, solo: false, last: null };
-        wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) ? '' : ' closed'); wrap.dataset.dir = def.id;
+        wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) !== !!def.open ? '' : ' closed'); wrap.dataset.dir = def.id;
         head.type = 'button'; head.className = 'mn-item mn-sub-head'; head.title = label; head.dataset.tipWhen = 'collapsed';
         head.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-fold">' + CHEV + '</span>';
         head.querySelector('.mn-text').textContent = label;
         kids.className = 'mn-subitems';
         const at = def.after && items.find(x => x.src.id === def.after);
-        if (at) itemsEl.insertBefore(wrap, at.el.nextSibling); else itemsEl.insertBefore(wrap, mem[0].el);
+        if (at) itemsEl.insertBefore(wrap, (at.dir ? at.dir.wrap : at.el).nextSibling); else itemsEl.insertBefore(wrap, mem[0].el);
         mem.forEach(m => { m.dir = d; m.name = (def.names || {})[m.src.id]; m.el.classList.add('mn-subitem'); kids.appendChild(m.el); });
         wrap.append(head, kids);
         d.closed = () => wrap.classList.contains('closed') && !d.solo;
         d.set = open => {
             if (d.solo || open === !d.closed()) return;
-            const saved = openSubs(); if (open) saved.add(store); else saved.delete(store);
+            const saved = openSubs(); if (open !== !!def.open) saved.add(store); else saved.delete(store); // 처음 상태와 다를 때만 적는다
             safeSet(OPEN_SUBS_KEY, JSON.stringify([...saved]));
             slide(kids, !open, () => { wrap.classList.toggle('closed', !open); d.sync(); });
         };
@@ -499,6 +501,7 @@
         subTabPartypol: ['당내 정치', '전당대회', '당수 선출', '경선', '당론', '징계', '제명', '복당', '탈당', '분당', '계보', '당비', '당원', '대의원', '결속도'],
         elecSubTabOutlets: ['언론사', '방송사', '통신사', '폐간', '언론 자유', '검열', '언론 통제', '정치 성향'],
         elecSubTabPolls: ['여론조사', '조사 기관', '표본', '오차범위', '후보 지지율'],
+        elecSubTabMapproval: ['이민자 국정 지지율'],
         elecSubTabApproval: ['국정 지지율', '대통령 지지율', '총리 지지율', '내각 지지율', '여론 추이', '허니문'],
         subTabDecisions: ['결정', '이벤트', '모드', '스크립트 모드', '창작마당', '모딩', 'mod'],
     };

@@ -38,6 +38,16 @@ const IDS = ['builtin:pretendard', 'builtin:nanumneo', 'builtin:freesentation', 
                 assert.equal(await p.getAttribute(`#fontList [data-font="${id}"]`, 'aria-checked'), 'true');
             }
             assert.ok(seen.size >= 2, `${where}: 폰트마다 모양이 다르다`);
+            // 글자 크기 — 기본 폰트에서도 막대가 보이고 먹는다. 기본 폰트를 다시 눌러도 크기는 그대로, "기본 크기"로 되돌린다
+            const plain = (await width(def))[0], slide = v => p.evaluate(v => { const r = document.getElementById('fontAdjust'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+            assert.equal(await p.locator('#fontAdjust').isVisible(), true, where); assert.equal(await p.locator('#fontAdjustReset').isDisabled(), true, where);
+            await slide(120); assert.ok(Math.abs((await width(def))[0] / plain - 1.2) < 0.02, `${where}: 기본 폰트 120%`);
+            await p.click(`#fontList [data-font="${def}"]`); assert.equal(await p.textContent('#fontAdjustNum'), '120%', where);
+            if (theme === 'tno') { // 네온의 기본 폰트는 언어를 따라가고, 맞춘 크기는 남는다
+                const other = def === IDS[3] ? 'maruminya' : 'neodgm'; const back = await p.evaluate(o => { const h = document.documentElement, v = h.getAttribute('data-neon-font'); h.setAttribute('data-neon-font', o); const f = HemiFont.get('neon'); if (v === null) h.removeAttribute('data-neon-font'); else h.setAttribute('data-neon-font', v); return [f.id, f.adjust]; }, other);
+                assert.deepEqual(back, [`builtin:${other}`, 120], where);
+            }
+            await p.click('#fontAdjustReset'); assert.ok(Math.abs((await width(def))[0] - plain) < 0.6, `${where}: 기본 크기로`); assert.equal(await p.evaluate(k => HemiFont.get(k), fam), null, where);
             // 다른 화면에서도 그대로
             await p.click(`#fontList [data-font="${IDS.find(x => x !== def)}"]`); await p.goto(base + '/index.html');
             assert.equal(await p.evaluate(k => HemiFont.get(k).id, fam), IDS.find(x => x !== def));

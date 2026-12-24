@@ -329,7 +329,8 @@
         }
 
         .controls-content {
-            padding: 15px;
+            --cc-x: 15px; --cc-y: 15px; /* 바닥에 붙는 줄(js/news.js .nw-foot)이 이 여백까지 덮는다 */
+            padding: var(--cc-y) var(--cc-x);
             overflow-y: auto;
             flex: 1;
         }

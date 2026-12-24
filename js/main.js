@@ -6118,8 +6118,8 @@
             box.innerHTML = `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
                 <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
                 <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`;
-            box.querySelector('[data-ws="saves"]').addEventListener('click', () => { location.href = full ? 'index.html#saves-continue' : IS_TEASER_MODE ? HemiDev.pickUrl(TEASER_ID) : 'index.html#saves'; });
-            box.querySelector('[data-ws="home"]').addEventListener('click', () => { location.href = 'index.html'; });
+            box.querySelector('[data-ws="saves"]').addEventListener('click', () => HemiLoad.home(full ? 'index.html#saves-continue' : IS_TEASER_MODE ? HemiDev.pickUrl(TEASER_ID) : 'index.html#saves'));
+            box.querySelector('[data-ws="home"]').addEventListener('click', () => HemiLoad.home());
         }
         // 탭 닫기 — 지금 탭을 닫으면 오른쪽(없으면 왼쪽) 탭으로 옮겨 가고, 남은 탭이 없으면 빈 화면
         function closeSaveTab(id) {
@@ -6692,7 +6692,8 @@
 
         // 상단 탭 바 맨 왼쪽 집 아이콘 — 지금 상태를 바로 저장한 뒤 메인 화면(index.html)으로 돌아간다
         function goHomeScreen() {
-            const go = () => { suppressAutosaveOnUnload = true; location.href = 'index.html'; };
+            const go = () => { suppressAutosaveOnUnload = true; HemiLoad.home(); };
+            if(autosaveEnabled && activeSlotId && !noOpenTab) { HemiLoad.home(undefined, () => { flushSaveSoon(); saveActiveNow(); suppressAutosaveOnUnload = true; }); return false; } // 묻지 않는 경우 — 막대를 띄운 다음 저장
             try { confirmSaveBeforeLeaving(i18n('sim.panels.2'), go); }
             catch(e) { go(); } // 저장 중 오류가 나도 이동은 계속
             return false;

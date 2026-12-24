@@ -1483,7 +1483,7 @@
                     before: [call('switchMainTab', 'election'), call('elecSwitchSub', 'articles')],
                     enter: () => { T.pubBase = pubCount(); },
                     target: '#elecSubArticles',
-                    allow: ['#elecSubArticles', '.nw-overlay'],
+                    allow: ['#elecSubArticles', '#dispPanelNews'], // 전문 보기는 오른쪽 화면에서 열린다
                     title: i18n('tut.opinion.5'),
                     text: i18n('tut.opinion.6'),
                     task: () => pubCount() > T.pubBase,

@@ -4,6 +4,8 @@
     if(!document.getElementById('mainContentWorld'))return;
     const D=HemiWorldMapData,NS='http://www.w3.org/2000/svg',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const palette=['#437fa2','#c34e4e','#8f72ac','#b49c47','#5b986d','#bf8052','#599e9d','#a76c8e'];
+    // 직접 고른 국가 색 { 국가 id: 색 } — 세계지도 파일이 없어도 정할 수 있게 지도(S)와 따로 두고 worldColors 칸에 저장한다. 고르지 않은 나라는 기본 색(autoColor)
+    let C=Object.create(null);
     let S=null,revision=0,loadRequest=0,selected='',country='',tool='paint',camera=null,baseBox=null,pan=null,stroke=null,past=[],future=[],nodes=new Map();
     // 경제권(지도상의 경제 지역) — 국가 영토(S.owners)와 별도의 레이어. 같은 지도 · 같은 붓으로 칠하되 자료 · 실행 취소 기록 · 저장 칸(economicRegions)이 따로다.
     // layer: 지금 지도가 보여 주고 칠하는 레이어 ('owners' = 국가 영토, 'zones' = 경제권). 세계 › 지도 / 세계 › 경제권 탭을 따라간다
@@ -19,7 +21,14 @@
     const name=r=>r.self?(document.getElementById('nationNameInput').value.trim()||i18n('sim.history.173')):r.name||i18n('sim.worldMap.1');
     const snapshot=()=>rows().map(r=>({id:String(r.id),name:name(r),flag:r.flag||'🏳',self:!!r.self}));
     const countryOf=id=>rows().find(r=>String(r.id)===String(id));
-    const colorOf=id=>{const i=rows().findIndex(r=>String(r.id)===String(id));return i<0?'#35404b':S?.colors[id]||palette[i%palette.length];};
+    // 기본 색: 이름이 알려진 나라는 정해 둔 색, 나머지는 id로 고른 팔레트 색 (순서가 바뀌거나 다른 나라를 지워도 그대로)
+    const autoColor=r=>D.nationColor(name(r))||palette[[...String(r.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%palette.length];
+    const colorOf=id=>{const r=countryOf(id);return r?C[String(id)]||autoColor(r):'#35404b';};
+    // 예전 판은 목록 순서대로 팔레트 색을 모든 나라에 적어 두었다 — 그 색은 고른 것이 아니므로, 기본 색이 정해진 나라면 버린다. list: 그 색을 적은 파일의 나라 목록
+    const chosenColors=(colors,list)=>Object.assign(Object.create(null),Object.fromEntries(Object.entries(colors||{}).filter(([id,hex])=>{
+        const i=list.findIndex(r=>String(r.id)===id),named=i<0?'':D.nationColor(list[i].name||name(list[i]));
+        return D.color(hex)&&!(named&&(hex.toLowerCase()===named||hex.toLowerCase()===palette[i%palette.length]));})));
+    const allColors=()=>Object.fromEntries(rows().map(r=>[String(r.id),colorOf(r.id)])); // 지도 파일 · 세이브의 지도 칸에는 보이는 색을 모두 적는다 (맵 메이커와 예전 판이 읽는다)
     const ownerOf=key=>S&&Object.hasOwn(S.owners,key)?S.owners[key]:'';
     const regionName=key=>S?.preset.district.names?.house?.[key]||key;
     // 칠할 때마다 세이브 전체를 그 자리에서 쓰면 큰 세이브에서 붓질이 끊긴다 — 잠깐 모았다가 한 번에 저장한다 (떠나거나 닫을 때는 js/main.js가 바로 마친다)
@@ -30,7 +39,7 @@
     controls.innerHTML=`<section class="wm-controls"><h3>${esc(i18n('sim.worldMap.6'))}</h3><p class="wm-dim">${esc(i18n('sim.worldMap.7'))}</p>
     <div class="wm-row"><button type="button" class="wm-btn" id="wmOpen">${esc(i18n('sim.worldMap.8'))}</button><button type="button" class="wm-btn" id="wmExport">${esc(i18n('sim.main.16'))}</button><input type="file" id="wmFile" accept=".hemimap,.json,application/json" hidden></div>
     <p id="wmStatus" class="wm-dim" role="status">${esc(i18n('sim.worldMap.9'))}</p><p id="wmLock" class="wm-lock" role="status" hidden></p>
-    <label for="wmCountry">${esc(i18n('sim.worldMap.2'))}</label><div class="wm-row"><select id="wmCountry" aria-label="${esc(i18n('sim.worldMap.2'))}"></select><input type="color" id="wmColor" aria-label="${esc(i18n('sim.worldMap.3'))}"></div>
+    <label for="wmCountry">${esc(i18n('sim.worldMap.2'))}</label><div class="wm-row"><select id="wmCountry" aria-label="${esc(i18n('sim.worldMap.2'))}"></select><input type="color" id="wmColor" aria-label="${esc(i18n('sim.worldMap.3'))}"><button type="button" class="wm-btn" id="wmColorReset">${esc(i18n('sim.worldMap.70'))}</button></div>
     <div class="wm-row wm-tools" role="group" aria-label="${esc(i18n('sim.worldMap.4'))}"><button type="button" class="wm-btn" data-wm-tool="paint">${esc(i18n('sim.worldMap.10'))}</button><button type="button" class="wm-btn" data-wm-tool="inspect">${esc(i18n('sim.worldMap.11'))}</button><button type="button" class="wm-btn" data-wm-tool="erase">${esc(i18n('sim.worldMap.12'))}</button></div>
     <p class="wm-dim">${esc(i18n('sim.worldMap.13'))}</p>
     <div class="wm-row"><button type="button" class="wm-btn" id="wmUndo">${esc(i18n('sim.worldMap.14'))}</button><button type="button" class="wm-btn" id="wmRedo">${esc(i18n('sim.worldMap.15'))}</button><button type="button" class="wm-btn" id="wmClear">${esc(i18n('sim.worldMap.16'))}</button></div>
@@ -66,24 +75,26 @@
     function status(text){$('wmStatus').textContent=text;}
     function updateControls(){
         const list=rows();
-        if(S)list.forEach((r,i)=>{const id=String(r.id);if(!D.color(S.colors[id]))S.colors[id]=palette[i%palette.length];});
         if(!countryOf(country))country=String((list.find(r=>r.self)||list[0])?.id||'');
         $('wmCountry').innerHTML=list.map(r=>`<option value="${esc(r.id)}">${esc(name(r))}</option>`).join('');$('wmCountry').value=country;
-        $('wmColor').value=colorOf(country);$('wmColor').disabled=!S||!country;
+        $('wmColor').value=colorOf(country);$('wmColor').disabled=!country;$('wmColorReset').disabled=!C[country];
         for(const id of ['wmZoomOut','wmZoomIn','wmFit'])$(id).disabled=!S;
         $('wmExport').disabled=!S;$('wmClear').disabled=!S;$('wmUndo').disabled=!past.length;$('wmRedo').disabled=!future.length;
         controls.querySelectorAll('[data-wm-tool]').forEach(b=>b.setAttribute('aria-pressed',String(tool===b.dataset.wmTool)));
         const counts=new Map();let assigned=0;
         if(S)Object.keys(S.owners).forEach(key=>{const id=ownerOf(key);if(countryOf(id)){counts.set(id,(counts.get(id)||0)+1);assigned++;}});
-        $('wmLegend').innerHTML=list.map(r=>`<button type="button" class="wm-country ${String(r.id)===country?'on':''}" data-wm-country="${esc(r.id)}"><i style="background:${colorOf(r.id)}"></i><span>${esc(name(r))}</span><b>${counts.get(String(r.id))||0}</b></button>`).join('');
+        const lw=lockWhy('worldMap');
+        // 색 네모는 누르면 그 나라의 색을 고르는 칸, 이름은 칠할 나라를 고르는 단추
+        $('wmLegend').innerHTML=list.map(r=>`<div class="wm-nation ${String(r.id)===country?'on':''}"><span class="wm-swatch"><i style="background:${colorOf(r.id)}"></i><input type="color" data-wm-tint="${esc(r.id)}" value="${colorOf(r.id)}" aria-label="${esc(i18n('sim.worldMap.71',{name:name(r)}))}" title="${esc(i18n('sim.worldMap.71',{name:name(r)}))}"${lw?' disabled':''}></span><button type="button" class="wm-country" data-wm-country="${esc(r.id)}" aria-pressed="${String(r.id)===country}"><span>${esc(name(r))}</span><b>${counts.get(String(r.id))||0}</b></button></div>`).join('');
         $('wmLegend').querySelectorAll('[data-wm-country]').forEach(b=>b.onclick=()=>{country=b.dataset.wmCountry;tool='paint';updateControls();});
+        $('wmLegend').querySelectorAll('[data-wm-tint]').forEach(i=>{i.oninput=()=>tint(i.dataset.wmTint,i.value);i.onchange=save;});
         if(S){const n=S.preset.district.svgMap.shapes.length;status(i18n('sim.worldMap.42', { name: S.preset.meta?.name||i18n('sim.worldMap.6'), v: n, assigned, assigned2: n-assigned }));}else status(i18n('sim.worldMap.9'));
         if(selected&&S){const id=ownerOf(selected),r=countryOf(id);$('wmRegion').textContent=`${regionName(selected)} · ${r?name(r):i18n('sim.worldMap.43')}`;}
         else $('wmRegion').textContent=i18n('sim.worldMap.17');
         panel.querySelectorAll('[data-wm-layer]').forEach(b=>{b.setAttribute('aria-pressed',String(layer===b.dataset.wmLayer));b.disabled=!S;});
         // 직접 수정이 잠긴 시나리오 — 이유를 보여 주고 바꾸는 조작을 끈다 (구역 확인 · 확대/이동 · 내보내기는 그대로)
-        const lw=lockWhy('worldMap');$('wmLock').hidden=!lw;$('wmLock').textContent=lw?'🔒 '+lw:'';
-        if(lw){for(const id of ['wmOpen','wmClear','wmUndo','wmRedo','wmAddCountry','wmNewName','wmColor'])$(id).disabled=true;controls.querySelectorAll('[data-wm-tool]').forEach(b=>{b.disabled=b.dataset.wmTool!=='inspect';b.setAttribute('aria-pressed',String(b.dataset.wmTool==='inspect'));});}
+        $('wmLock').hidden=!lw;$('wmLock').textContent=lw?'🔒 '+lw:'';
+        if(lw){for(const id of ['wmOpen','wmClear','wmUndo','wmRedo','wmAddCountry','wmNewName','wmColor','wmColorReset'])$(id).disabled=true;controls.querySelectorAll('[data-wm-tool]').forEach(b=>{b.disabled=b.dataset.wmTool!=='inspect';b.setAttribute('aria-pressed',String(b.dataset.wmTool==='inspect'));});}
         else {for(const id of ['wmOpen','wmAddCountry','wmNewName'])$(id).disabled=false;controls.querySelectorAll('[data-wm-tool]').forEach(b=>{b.disabled=false;});}
         updateEcon();
     }
@@ -232,7 +243,15 @@
     svg.addEventListener('keydown',e=>{if(!S||e.ctrlKey||e.metaKey||e.altKey)return;const key=e.target.closest('[data-wm-key]')?.dataset.wmKey;if((e.key==='Enter'||e.key===' ')&&key){e.preventDefault();const before=D.clone(current());paint(key);remember(before);updateControls();}else if(['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();if(e.key==='0')fit();else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8);else {const b=baseBox;camera.x+=(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0)*b[2]/camera.zoom*.1;camera.y+=(e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0)*b[3]/camera.zoom*.1;setView();}}});
     $('wmZoomIn').onclick=()=>zoom(1.25);$('wmZoomOut').onclick=()=>zoom(.8);$('wmFit').onclick=fit;
     $('wmCountry').onchange=e=>{country=e.target.value;updateControls();};
-    $('wmColor').oninput=e=>{if(lockWhy('worldMap'))return;if(S&&country&&D.color(e.target.value)){S.colors[country]=e.target.value;repaint();}};$('wmColor').onchange=save;
+    // 고르는 동안에는 목록을 다시 만들지 않고 색만 바꾼다 (열려 있는 색 창이 붙은 칸이 사라지지 않게)
+    function tint(id,hex){
+        if(lockWhy('worldMap')||!countryOf(id)||!D.color(hex))return;
+        C[id]=hex;if(layer==='owners')for(const k of nodes.keys())if(ownerOf(k)===id)styleRegion(k);
+        const sw=[...$('wmLegend').querySelectorAll('[data-wm-tint]')].find(i=>i.dataset.wmTint===id);if(sw){if(sw.value!==hex)sw.value=hex;sw.previousElementSibling.style.background=hex;}
+        if(id===country){if($('wmColor').value!==hex)$('wmColor').value=hex;$('wmColorReset').disabled=false;}
+    }
+    $('wmColor').oninput=e=>tint(country,e.target.value);$('wmColor').onchange=save;
+    $('wmColorReset').onclick=()=>{if(lockWhy('worldMap')||!C[country])return;delete C[country];repaint();save();};
     controls.querySelectorAll('[data-wm-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.wmTool;updateControls();});
     $('wmUndo').onclick=()=>{if(!S||!past.length||lockWhy('worldMap'))return;const was=D.clone(S.owners);future.push(was);S.owners=Object.assign(Object.create(null),past.pop());repaint();save();notify('manual',diffKeys(was,S.owners));};
     $('wmRedo').onclick=()=>{if(!S||!future.length||lockWhy('worldMap'))return;const was=D.clone(S.owners);past.push(was);S.owners=Object.assign(Object.create(null),future.pop());repaint();save();notify('manual',diffKeys(was,S.owners));};
@@ -266,23 +285,24 @@
             mapping.set(r.id,String(found.id));used.add(String(found.id));
         }
         data.owners=Object.assign(Object.create(null),Object.fromEntries(Object.entries(data.owners).map(([k,id])=>[k,mapping.get(id)||id])));
-        data.colors=Object.assign(Object.create(null),Object.fromEntries(Object.entries(data.colors).map(([id,c])=>[mapping.get(id)||id,c])));
+        for(const [id,c]of Object.entries(chosenColors(data.colors,data.countries)))C[mapping.get(id)||id]=c;
         data.countries=snapshot();
     }
     // 지도 파일에 경제권이 들어 있으면 그것으로, 없으면 경제권 목록은 두고 배정만 비운다 — 새 지도의 구역에 옛 배정을 조용히 붙이지 않는다
     function importData(preset){const next=D.read(preset);loadRequest++;mergeCountries(next);E=next.economic||D.economic({zones:E.zones});delete next.economic;S=next;revision++;past=[];future=[];zPast=[];zFuture=[];$('weEdit').dataset.zone='';draw();save();notify('import');return true;}
     $('wmOpen').onclick=()=>$('wmFile').click();
     $('wmFile').onchange=async e=>{const file=e.target.files[0],token=revision,request=++loadRequest;e.target.value='';if(!file)return;if(lockWhy('worldMap')){HemiUI.alert(lockWhy('worldMap'));return;}try{const data=JSON.parse(await HemiFile.readText(file));D.read(data);if(token!==revision||request!==loadRequest)return;if(S&&!await HemiUI.confirm(i18n('sim.worldMap.68')))return;if(token!==revision||request!==loadRequest)return;importData(data);show();}catch(err){if(token===revision&&request===loadRequest)HemiUI.alert((i18n('sim.worldMap.69') + " ")+err.message);}};
-    $('wmExport').onclick=async()=>{if(!S)return;const out=D.write(S,snapshot(),E);const blob=await HemiFile.encode(out),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=String(out.meta?.name||'world-map').replace(/[\\/:*?"<>|]/g,'_')+'.hemimap';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+    $('wmExport').onclick=async()=>{if(!S)return;const out=D.write({...S,colors:allColors()},snapshot(),E);const blob=await HemiFile.encode(out),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=String(out.meta?.name||'world-map').replace(/[\\/:*?"<>|]/g,'_')+'.hemimap';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
     function show(){disp.style.display='';switchDispTab('worldmap');}
     const origSub=window.switchSubTab;window.switchSubTab=function(main,sub){const r=origSub.apply(this,arguments);if(main==='world'&&sub==='worldmap'){setLayer('owners');repaint();show();}else if(main==='world'&&sub==='econblocs'){setLayer('zones');repaint();show();}return r;};
     const origDisp=window.switchDispTab;window.switchDispTab=function(id){const r=origDisp.apply(this,arguments);if(id==='worldmap')repaint();return r;};
-    const origGet=window.getAppState;window.getAppState=function(){const state=origGet.apply(this,arguments);if(S)state.worldMap=D.clone({...S,countries:snapshot()});if(E.zones.length)state.economicRegions=D.clone(E);return state;};
+    const origGet=window.getAppState;window.getAppState=function(){const state=origGet.apply(this,arguments);if(S)state.worldMap=D.clone({...S,colors:allColors(),countries:snapshot()});if(S||Object.keys(C).length)state.worldColors={...C};if(E.zones.length)state.economicRegions=D.clone(E);return state;};
     const origSet=window.setAppState;window.setAppState=function(state){const r=origSet.apply(this,arguments);revision++;loadRequest++;past=[];future=[];try{S=D.normalize(state?.worldMap);}catch(e){S=null;}
+        const wc=state?.worldColors;C=wc&&typeof wc==='object'?Object.assign(Object.create(null),Object.fromEntries(Object.entries(wc).filter(([,hex])=>D.color(hex)))):S?chosenColors(S.colors,S.countries.length?S.countries:rows()):Object.create(null);
         // 경제권은 세계지도와 다른 칸(economicRegions) — 예전 세이브에는 없다. 지금 지도에 없는 구역의 배정은 버린다
         E=D.economic(state?.economicRegions,S?new Set(S.preset.district.svgMap.shapes.map(sh=>sh.key)):new Set());zone='';zPast=[];zFuture=[];$('weEdit').dataset.zone='';
         draw();return r;};
     // 시나리오가 붙거나 바뀌면 잠금 표시를 다시 맞춘다
     window.addEventListener('hemi-campaign-changed',()=>setTimeout(updateControls,0));
-    window.HemiWorldMap={get state(){return S;},get economic(){return E;},get layer(){return layer;},importData,show,fit,applyOwners,applyZones,context,zoneStats:renderZoneStats};draw();
+    window.HemiWorldMap={get state(){return S;},colorOf,get economic(){return E;},get layer(){return layer;},importData,show,fit,applyOwners,applyZones,context,zoneStats:renderZoneStats};draw();
 })();

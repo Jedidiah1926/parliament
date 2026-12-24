@@ -2110,7 +2110,7 @@ html[data-theme-family="modern"] .nation-id-bar {
     padding: 0 20px 14px;
 }
 html[data-theme-family="modern"] .nation-name-disp { color: var(--m-text-3) !important; font-size: 13px; }
-html[data-theme-family="modern"] .controls-content { padding: 16px 18px; }
+html[data-theme-family="modern"] .controls-content { --cc-x: 18px; --cc-y: 16px; }
 html[data-theme-family="modern"] .theme-panel-box {
     background: var(--m-surface) !important;
     border: none !important;

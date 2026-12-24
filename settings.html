@@ -116,15 +116,15 @@
                 <section class="set-section" data-section="font">
                     <div class="font-top"><div class="set-seg" role="group"><button type="button" id="fontForModern" onclick="pickFontFamily('modern')" data-i18n="settings.font.modern">라이트 · 다크</button><button type="button" id="fontForNeon" onclick="pickFontFamily('neon')" data-i18n="settings.font.neon">네온</button></div><div class="set-desc" data-i18n="settings.font.desc">라이트 · 다크와 네온의 폰트를 따로 고릅니다</div></div>
                     <div class="font-preview" id="fontPreview" aria-hidden="true"><b id="fontPreviewName"></b><p data-i18n="settings.font.sample">제22대 국회 재적 300석, 과반 151석</p><small>Hemicycle ABCabc 0123456789</small></div>
-                    <div class="set-block"><h3 class="set-card-title" data-i18n="settings.font.list">폰트 고르기</h3><div class="set-card font-list" id="fontList" role="radiogroup"></div></div>
                     <div class="set-block" id="fontAdjustGroup">
                     <div class="set-card">
                         <div class="set-row">
-                            <div class="set-text"><div class="set-name" data-i18n="settings.font.size">글자 크기</div><div class="set-desc" data-i18n="settings.font.sizeHint">폰트마다 보이는 크기가 달라서, 너무 작거나 크게 보일 때 맞춥니다</div></div>
-                            <div class="set-ctl"><input type="range" id="fontAdjust" min="80" max="130" step="1" oninput="previewFontAdjust(this.value)" onchange="commitFontAdjust(this.value)" data-i18n-aria-label="settings.font.size" aria-label="글자 크기"><output class="set-num" id="fontAdjustNum">100%</output></div>
+                            <div class="set-text"><div class="set-name" data-i18n="settings.font.size">글자 크기</div><div class="set-desc" data-i18n="settings.font.sizeHint">화면의 글자를 키우거나 줄입니다. 폰트를 바꾸면 그 폰트의 기본 크기로 돌아갑니다</div></div>
+                            <div class="set-ctl"><input type="range" id="fontAdjust" min="80" max="130" step="1" oninput="previewFontAdjust(this.value)" onchange="commitFontAdjust(this.value)" data-i18n-aria-label="settings.font.size" aria-label="글자 크기"><output class="set-num" id="fontAdjustNum">100%</output><button type="button" class="set-btn" id="fontAdjustReset" onclick="resetFontAdjust()" data-i18n="settings.font.sizeReset">기본 크기</button></div>
                         </div>
                     </div>
                     </div>
+                    <div class="set-block"><h3 class="set-card-title" data-i18n="settings.font.list">폰트 고르기</h3><div class="set-card font-list" id="fontList" role="radiogroup"></div></div>
                     <div class="set-block">
                     <h3 class="set-card-title" data-i18n="settings.font.add">폰트 더하기</h3>
                     <div class="set-card">

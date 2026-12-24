@@ -39,6 +39,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.ok(after[0] > before[0], `${theme} 의석에 눈이 쌓임`); assert.ok(after[1] > before[1], `${theme} 창 위에 눈이 쌓임`);
         assert.ok(await p.evaluate(() => HemiSnow.hidden) > 0, `${theme} 글자 뒤의 의석은 비움`);
         assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.hemi-drift')).backgroundColor), 'rgba(0, 0, 0, 0)');
+        // 화면이 바뀔 때마다 그린다 (느린 컴퓨터에서는 고른 30장) — 30장으로 묶으면 눈이 끊겨 내려온다
+        const pace = await p.evaluate(() => new Promise(res => {
+            const cv = document.getElementById('hemiBg'), g = cv.getContext('2d'), clear = g.clearRect; let drawn = 0, ticks = 0, end = 0;
+            g.clearRect = function (...a) { drawn++; return clear.apply(this, a); };
+            const tick = t => { end = end || t + 1500; ticks++; if (t < end) requestAnimationFrame(tick); else { delete g.clearRect; res({ share: drawn / ticks, slow: HemiBackground.slow }); } }; requestAnimationFrame(tick);
+        }));
+        assert.ok(pace.slow || pace.share > 0.9, `${theme} 눈이 매 장면 움직임 ${JSON.stringify(pace)}`);
         // 메뉴를 가리지 않는다
         assert.ok(await p.evaluate(() => { const b = document.querySelector('.home-menu').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + 2).closest('.home-menu'); }), '눈이 누르는 것을 막지 않음');
         // 창 위쪽 모서리에 붙어 있고, 소식을 접고 펴거나 창 크기가 바뀌어도 따라간다
