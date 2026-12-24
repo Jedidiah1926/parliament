@@ -181,6 +181,7 @@ body.side-nav-collapsed .mn-search-results { display: none; }
 .mn-group[data-tone="purple"] { --tone: #b58cff; } /* 입법: 보라 */
 .mn-group[data-tone="orange"] { --tone: #ff9f43; } /* 국가: 주황 */
 .mn-group[data-tone="pink"] { --tone: #ff7ac8; } /* 세계(teaser65): 분홍 */
+.mn-group[data-tone="royal"] { --tone: #5b8cff; } /* 사법: 파랑 */
 .mn-group[data-tone="lime"] { --tone: #b8f03c; } /* 경제: 연두 — 네온의 의회(형광 청록)와 확실히 다르게 */
 .mn-group-head {
     background: color-mix(in srgb, var(--tone) 8%, transparent);
