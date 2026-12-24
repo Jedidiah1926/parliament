@@ -26,7 +26,7 @@ html:has(.st-body) { scrollbar-gutter: auto; } body.st-body { scrollbar-gutter: 
 
 /* 가운데 */
 .st-main { grid-area: main; overflow-y: auto; scrollbar-gutter: stable; padding: 18px 22px 60px; } .st-main > * { max-width: 820px; margin-inline: auto; }
-.st-h1 { font-size: 1.3rem; margin-block: 0 4px; } .st-h2 { font-size: 1rem; margin: 0; } .st-h3 { font-size: .9rem; margin: 6px 0 4px; } .st-lead { margin-block: 0 14px; color: var(--st-dim); font-size: .9rem; line-height: 1.6; } .st-hint { margin: 0; color: var(--st-dim); font-size: .8rem; line-height: 1.55; }
+.st-h1 { font-size: 1.3rem; margin-block: 0 4px; } .st-h1 + .st-box { margin-block-start: 12px; } .st-h2 { font-size: 1rem; margin: 0; } .st-h3 { font-size: .9rem; margin: 6px 0 4px; } .st-lead { margin-block: 0 14px; color: var(--st-dim); font-size: .9rem; line-height: 1.6; } .st-hint { margin: 0; color: var(--st-dim); font-size: .8rem; line-height: 1.55; }
 .st-box { gap: 12px; padding: 16px; margin-block-end: 14px; background: var(--st-card); border-color: var(--st-line); } .st-main > .scn-row { margin-block-end: 14px; }
 .st-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .st-f > span, .st-lab { font-size: .82rem; font-weight: 600; color: var(--st-text); } .st-f > small, .st-ck small { font-size: .77rem; line-height: 1.5; color: var(--st-dim); font-weight: 400; } .st-f .scn-in { width: 100%; }
 .st-app .scn-in { color: var(--st-text); border-color: var(--st-line); } .st-app .scn-in::placeholder { color: var(--st-dim); opacity: .75; }

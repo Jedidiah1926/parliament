@@ -9,7 +9,7 @@
         const lib = document.querySelector('.maker-library'), list = document.getElementById('makerProjects');
         if (lib) {
             const s = document.createElement('section'), t = document.createElement('h2'), n = document.createElement('p'), r = document.createElement('div'); s.className = 'scn-card'; s.dataset.studioEntry = ''; t.className = 'scn-h'; t.textContent = L('enter'); n.className = 'scn-dim'; n.textContent = L('enterNote'); r.className = 'scn-row';
-            r.append(link(`${L('kind_campaign')} ↗`, url('campaign'), 'scn-primary'), link(`${L('kind_challenge')} ↗`, url('challenge'), 'scn-primary')); s.append(t, n, r); lib.before(s);
+            r.append(link(`${L('kind_campaign')} ↗`, url('campaign'), 'scn-primary'), link(`${L('kind_challenge')} ↗`, url('challenge'), 'scn-primary')); t.style.margin = n.style.margin = 0; s.append(t, n, r); lib.before(s);
             const each = () => list.querySelectorAll('a[href*="scenario.html?"], a[href*="challenge.html?"]').forEach(a => { const id = new URL(a.href).searchParams.get('item'); if (id && !a.parentElement.querySelector('[data-studio]')) a.after(link(L('enterShort'), url(kindOf(a.href), id))); });
             new MutationObserver(each).observe(list, { childList: true }); each(); return;
         }
