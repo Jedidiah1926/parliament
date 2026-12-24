@@ -5427,6 +5427,8 @@ window.HemiLangPacks.en = {
   "sim.worldMap.5": "New country name",
   "sim.worldMap.6": "World map",
   "sim.worldMap.7": "Paint .hemimap areas as country territory. Saved separately from Nation › District map.",
+  "sim.worldMap.70": "Default color",
+  "sim.worldMap.71": "Change the color of {name}",
   "sim.worldMap.8": "Import map (.hemimap)",
   "sim.worldMap.9": "Load a map made in the Map Maker.",
   "sim.worldMap.10": "Paint territory",

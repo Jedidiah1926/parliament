@@ -37,21 +37,24 @@
         if (window.HemiCursor) HemiCursor.spin('progress'); // 파란 고리가 도는 커서
         move(pct, 0);
     }
-    // 지금 눈에 보이는 자리 (스스로 움직이는 중일 수 있다)
-    const matrix = c => { const m = getComputedStyle(box.querySelector('.hemi-load-' + c)).transform; return m && m !== 'none' ? new DOMMatrix(m) : null; };
+    let running = []; // 지금 가는 중인 막대 · 숫자의 움직임
     // 스스로 갈 때: 어림한 시간에 80%까지, 더 걸리면 남은 길을 천천히 — 한자리에 멈춰 보이지 않게 (전체 길이는 어림의 4배)
     const SLOW = 4, KNEE = .8, canLinear = !!(window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 0.5 20%, 1)'));
     const when = v => (v <= KNEE ? v / KNEE / SLOW : 1 / SLOW + (v - KNEE) / (1 - KNEE) * (1 - 1 / SLOW)) * 100; // 길의 v만큼 갔을 때의 시간(%)
     const numEase = n => 'linear(' + Array.from({ length: n + 1 }, (_, i) => `${(i / n).toFixed(4)} ${when(i / n).toFixed(2)}% ${when(Math.min(1, (i + 1) / n)).toFixed(2)}%`).join(', ') + ')'; // 막대가 그 숫자에 닿을 때 한 칸씩
+    // 막대와 숫자를 늘 함께 새로 출발시킨다 — 따로 두면 바쁠 때 출발 시각이 달라져 서로 어긋난다. 숫자의 자리는 눈에 보이는 막대에서 정한다
     function move(pct, ms, self) {
-        const fill = box.querySelector('.hemi-load-fill'), num = box.querySelector('.hemi-load-num'), f = matrix('fill'), n = matrix('num');
-        const at = f ? f.a * 100 : 0, row = n ? Math.round(-n.f / ROW) : 0, to = Math.max(at, pct), k = Math.max(row, Math.round(to)); // 뒤로 가지 않는다
-        const n1 = Math.max(1, k - row), slow = self && canLinear, d = slow ? ms * SLOW : ms;
-        fill.style.transition = ms ? `transform ${d}ms ${slow ? `linear(0, ${KNEE} ${100 / SLOW}%, 1)` : 'linear'}` : 'none';
-        num.style.transition = ms ? `transform ${d}ms ${slow ? numEase(n1) : `steps(${n1})`}` : 'none';
-        fill.style.transform = `scaleX(${to / 100})`;
-        num.style.transform = `translateY(${-k * ROW}px)`;
-        if (!ms) void fill.offsetWidth; // 이 자리에서 시작하게
+        const fill = box.querySelector('.hemi-load-fill'), num = box.querySelector('.hemi-load-num'), m = getComputedStyle(fill).transform;
+        const at = m && m !== 'none' ? new DOMMatrix(m).a * 100 : 0, to = Math.max(at, pct); // 뒤로 가지 않는다
+        const row = Math.min(100, Math.floor(at + .5)), k = Math.max(row, Math.round(to)), n = Math.max(1, k - row), slow = self && canLinear;
+        const X = v => `scaleX(${v / 100})`, Y = v => `translateY(${-v * ROW}px)`, opts = { duration: slow ? ms * SLOW : ms, fill: 'forwards' };
+        running.forEach(a => a.cancel()); running = [];
+        fill.style.transform = X(to); num.style.transform = Y(k);
+        if (!ms || !fill.animate) return;
+        const t = document.timeline.currentTime;
+        running = [fill.animate({ transform: [X(at), X(to)] }, { ...opts, easing: slow ? `linear(0, ${KNEE} ${100 / SLOW}%, 1)` : 'linear' }),
+            num.animate({ transform: [Y(row), Y(k)] }, { ...opts, easing: slow ? numEase(n) : `steps(${n})` })];
+        running.forEach(a => { a.startTime = t; });
     }
     function render() {
         if (!box || !state) return;

@@ -5417,6 +5417,8 @@ window.HemiLangPacks.kr = {
   "sim.worldMap.5": "새 국가 이름",
   "sim.worldMap.6": "세계 지도",
   "sim.worldMap.7": ".hemimap의 구역을 국가 영토로 칠합니다. 국가 › 지역구 지도와 별도로 저장됩니다.",
+  "sim.worldMap.70": "기본 색",
+  "sim.worldMap.71": "{name} 색 바꾸기",
   "sim.worldMap.8": "지도 불러오기 (.hemimap)",
   "sim.worldMap.9": "맵 메이커에서 만든 지도를 불러오세요.",
   "sim.worldMap.10": "영토 칠하기",

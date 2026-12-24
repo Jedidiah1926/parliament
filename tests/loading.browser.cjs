@@ -43,8 +43,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const vis = await q.evaluate(() => { const v = JSON.parse(sessionStorage.vis); sessionStorage.vis = '[]'; return v; });
         assert.equal(vis[0][0], 'index.html'); assert.ok(vis[0][1] <= 1, '0%부터'); assert.ok(vis.some(v => v[0] === 'main.html' && v[1] <= 25), '앞부분이 보인다');
         const back = vis.filter(v => v[0] === 'main.html').some((v, i, a) => i && v[1] < a[i - 1][1]); assert.equal(back, false, JSON.stringify(vis));
-        assert.ok(vis.filter(v => Math.abs(v[1] - v[2]) > 2).length <= 3, '숫자는 막대와 같은 자리 ' + JSON.stringify(vis.filter(v => Math.abs(v[1] - v[2]) > 2)));
-        // (컴퓨터가 매우 바쁘면 한두 장면 어긋날 수 있다)
+        assert.ok(vis.every(v => Math.abs(v[1] - v[2]) <= 2), '숫자는 막대와 같은 자리 ' + JSON.stringify(vis.filter(v => Math.abs(v[1] - v[2]) > 2)));
         // 언어 바꾸기 — 게임 화면(저장하고 다시 열기)과 시작 화면 모두 막대가 뜨고, 끝나면 사라진다
         await Promise.all([q.waitForEvent('load'), q.evaluate(() => { confirmSaveBeforeLeaving = (m, f) => f(); HemiSettingsHooks.language('en'); })]);
         await q.waitForFunction(() => getLang() === 'en' && !!activeSlotId && !document.getElementById('hemiLoad'));
