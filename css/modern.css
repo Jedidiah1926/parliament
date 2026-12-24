@@ -2675,6 +2675,9 @@ html[data-theme-family="modern"] .mn-item {
     font-size: 13.5px;
     color: var(--m-text-2) !important;
 }
+html[data-theme-family="modern"] .mn-item.mn-subitem { font-size: 13px; }
+html[data-theme-family="modern"] .mn-item.here { color: var(--m-text) !important; font-weight: 600; }
+html[data-theme-family="modern"] .mn-n { border-radius: var(--m-radius-sm); font-weight: 700; background: var(--m-danger); }
 html[data-theme-family="modern"] .mn-item:hover { background: var(--m-surface-3) !important; color: var(--m-text) !important; }
 html[data-theme-family="modern"] body.has-side-nav .mn-item.active {
     background: color-mix(in srgb, var(--tone, var(--m-accent)) 10%, var(--m-surface)) !important;

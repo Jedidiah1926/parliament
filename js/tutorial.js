@@ -128,7 +128,7 @@
     const pubCount = () => (window.HemiNews ? window.HemiNews.state.articles.filter(a => a.status === 'published').length : 0);
     const pollCount = () => (window.HemiMedia ? window.HemiMedia.state.polls.length : 0);
     const zoneCount = () => (window.HemiWorldMap ? window.HemiWorldMap.economic.zones.length : 0);
-    const ppView = v => () => { const b = document.querySelector(`#contentPartypol [data-view="${v}"]`); if (b && !b.classList.contains('on')) b.click(); };
+    const ppView = v => () => { const s = window.HemiSideViews && window.HemiSideViews.subTabPartypol; if (s && s.now() !== v) s.go(v); };
     const ppRecs = () => (window.HemiPartyPolitics ? Object.values(window.HemiPartyPolitics.state.parties) : []);
     const ppElected = () => ppRecs().reduce((n, x) => n + (x.history || []).filter(h => h.kind === 'elect').length, 0);
     const ppCands = () => Math.max(0, ...ppRecs().map(x => (x.contest ? x.contest.cands.length : 0)));

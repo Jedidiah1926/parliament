@@ -17,7 +17,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await p.evaluate(() => sessionStorage.setItem('hemiBootPresetId', 'builtin:germany')); await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad'));
         assert.equal(await p.evaluate(() => 'partyPolitics' in getAppState()), false); // 쓰지 않으면 세이브에 칸이 없다
-        const B = '#contentPartypol ', view = async v => { await p.locator(`${B}[data-view="${v}"]`).click(); };
+        const B = '#contentPartypol ', view = async v => { await p.locator(`#sideNav [data-side-view="subTabPartypol/${v}"]`).click(); };
         const ok = async () => { await p.locator('.hemi-dialog-btn:not(.cancel)').first().click(); await p.waitForTimeout(80); };
         const set = async (path, v) => { const i = p.locator(`${B}[data-set="${path}"]`).first(); if (await i.evaluate(e => e.type === 'range')) await i.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, v); else if (await i.evaluate(e => e.tagName === 'SELECT')) await i.selectOption(String(v)); else { await i.fill(String(v)); await i.dispatchEvent('change'); } };
         const shot = async n => { if (SHOT) await p.screenshot({ path: `${SHOT}-${n}.png` }); };
@@ -117,7 +117,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
             const elected = HemiPartyPolitics.rec(q).history.filter(h => h.kind === 'elect').length - n0;
             const f = q.factions.filter(f => f.seatsHouse && f.seatsHouse < q.seatsHouse / 2)[0]; let left = null;
             if (f) { const r = Math.random; Math.random = () => 0; const y = HemiPartyPolitics.own(q); y.cohesion = 0; q.factions.forEach(g => { if (g !== f) y.tension[[String(g.id), String(f.id)].sort().join('|')] = 100; }); y.tension[['', String(f.id)].sort().join('|')] = 100; const risk = HemiPartyPolitics.leaveRisk(q, String(f.id)), c0 = parties.length, fs0 = f.seatsHouse; HemiPartyPolitics.autoMonths(q, y, 1); Math.random = r; left = { risk, more: parties.length - c0, after: HemiPartyPolitics.leaveRisk(q, String(f.id)), fewer: f.seatsHouse < fs0 }; }
-            return { started, elected, left, kept: seatsAll() === s0, view: document.querySelector('#contentPartypol .pp-views .on').dataset.view }; }, cdu);
+            return { started, elected, left, kept: seatsAll() === s0, view: HemiSideViews.subTabPartypol.now() }; }, cdu);
         assert.ok(auto.started && auto.elected >= 1 && auto.kept, JSON.stringify(auto)); assert.equal(auto.view, 'overview'); console.log('자동 진행', JSON.stringify(auto)); assert.ok(auto.left.risk >= 60 && auto.left.more === 1 && auto.left.fewer && !(auto.left.after >= 60), JSON.stringify(auto));
         // 파벌이 없는 정당 · 빈 상태도 모든 화면이 열린다
         for (const id of await p.evaluate(() => [...document.querySelector('#contentPartypol [data-party]').options].map(o => o.value))) { await p.locator(B + '[data-party]').selectOption(id); for (const v of ['overview', 'factions', 'contest', 'line', 'discipline', 'split', 'history']) await view(v); }

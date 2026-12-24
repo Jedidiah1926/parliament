@@ -2,7 +2,7 @@
 // 본 게임(main.html)은 js/preview/ 아래 파일과 lang/preview.js를 하나도 읽지 않는다. 미리보기 화면은 tools/build-teaser.js가 main.html을 복사해 만든다.
 // HemiPreview.module({ … })이 하위 탭 · 세이브 칸(pv<이름>) · 화면 다시 그리기 · 칸 입력 · 날짜 진행 · 법안 결과를 맡고, 각 파일은 규칙과 화면 글만 적는다.
 //   칸: data-set="d/경로"(세이브) · "u/경로"(보는 중인 화면) — 목록은 번호 또는 #id로 짚는다 (d/orgs/#o1/name)
-//   버튼: data-a="동작" data-v="값" — def.on[동작](값, 요소) · 화면 바꾸기: data-view="…"
+//   버튼: data-a="동작" data-v="값" — def.on[동작](값, 요소) · 화면(views)은 사이드바의 하위 항목이 된다
 /* global parties, coalitions, bills, elecStore, districtGrid, districtPopulation, districtNames, districtRegionMap, regions, districtTendencyFor, renderDistrictSvgInto, seatKeyFor, getBillOverallStatus,
    IND_IDEOLOGY_ID, renderBillList, syncBillSelect, currentSubTab, currentMainTab, switchSubTab, switchMainTab, elecSwitchSub, switchDispTab, showCustomAlert, showCustomConfirm, showKbdToast,
    noteStateTouched, refreshUI, simulate, i18n */
@@ -187,14 +187,15 @@
         let drawing = false;
         M.render = function () {
             const b = box(); if (drawing || !b) return;
+            if (window.HemiSideNav) window.HemiSideNav.refresh();
             if (b.classList.contains('active') && b.getClientRects().length) {
                 drawing = true;
                 try {
                     const f = document.activeElement, open = new Set([...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k)), shut = new Set([...b.querySelectorAll('details[data-k]')].filter(d => !d.open).map(d => d.dataset.k));
-                    const fk = b.contains(f) && ['set', 'a', 'view'].filter(k => f.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join('') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '');
+                    const fk = b.contains(f) && ['set', 'a'].filter(k => f.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join('') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '');
                     if (!def.views.includes(M.ui.view)) M.ui.view = def.views[0];
-                    b.innerHTML = `<div class="nw-wrap pp-wrap pvk" data-pv="${key}"><div class="nw-intro">${E('intro')}</div>${def.head ? def.head(M) : ''}
-                        ${def.views.length > 1 ? `<div class="pp-seg pp-views" role="tablist">${def.views.map(v => `<button type="button" role="tab" data-view="${v}" class="${M.ui.view === v ? 'on' : ''}" aria-selected="${M.ui.view === v}">${E('v_' + v)}${def.count && def.count(v) ? ` <b class="pp-n">${def.count(v)}</b>` : ''}</button>`).join('')}</div>` : ''}${def.view[M.ui.view](M)}</div>`;
+                    b.innerHTML = `<div class="nw-wrap pp-wrap pvk" data-pv="${key}">${M.ui.view === def.views[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}${def.head ? def.head(M) : ''}
+                        ${def.view[M.ui.view](M)}</div>`;
                     b.querySelectorAll('details[data-k]').forEach(d => { if (open.has(d.dataset.k)) d.open = true; else if (shut.has(d.dataset.k)) d.open = false; });
                     if (fk) { const n = b.querySelector(fk); if (n) n.focus({ preventScroll: true }); }
                     if (def.drawn) def.drawn(b, M);
@@ -215,6 +216,8 @@
             if (def.changed) def.changed(path, val, old, elm);
             if (root === 'd') M.done(); else M.render();
         };
+        // 화면이 여러 장이면 사이드바에서 이 탭 아래의 하위 항목으로 고른다 — 패널 안에 탭을 만들지 않는다 (js/sidenav.js)
+        if (def.views.length > 1) (window.HemiSideViews = window.HemiSideViews || {})[btnId] = { list: () => def.views.map(v => ({ id: v, label: L('v_' + v), count: (def.count && def.count(v)) || 0 })), now: () => M.ui.view, go: v => { M.ui.view = v; M.render(); } };
         // 탭 만들기
         (function build() {
             const main = document.getElementById('mainContent' + cap(def.main)), bar = main && main.querySelector(':scope > .sub-tab-container'); if (!bar) return;
@@ -224,7 +227,6 @@
             const c = el(`<div id="${boxId}" class="sub-tab-content"></div>`); main.appendChild(c);
             if (!bar.querySelector('.active')) { b.classList.add('active'); c.classList.add('active'); }
             c.addEventListener('click', e => {
-                const v = e.target.closest('[data-view]'); if (v) { M.ui.view = v.dataset.view; M.render(); return; }
                 const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
                 const f = def.on[a.dataset.a]; if (f && f(a.dataset.v, a) !== false) M.done();
             });

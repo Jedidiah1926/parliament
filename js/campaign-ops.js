@@ -36,20 +36,24 @@
         if (why) toast('⛔ ' + why);
         render();
     }
+    // 화면(자원 · 기술 · 군사 · 무역)은 사이드바에서 이 탭 아래의 하위 항목으로 고른다 (js/sidenav.js)
+    function viewsOf(d) { const has = k => O.list(d, k).length > 0; return [['res', i18n('sim.campaignOps.5'), has('resources') || has('facilities')], ['tech', i18n('sim.campaignOps.6'), has('tech')], ['mil', i18n('sim.campaignOps.7'), has('units')], ['trade', i18n('sim.campaignOps.8'), has('trades')]].filter(v => v[2]); }
+    (window.HemiSideViews = window.HemiSideViews || {}).subTabCampops = { list: () => { const R = C(); return R && R.ops && O.uses(R.data) ? viewsOf(R.data).map(([id, label]) => ({ id, label })) : []; }, now: () => view, go: v => { view = v; render(); } };
     function render() {
+        draw();
+        if (window.HemiSideNav) window.HemiSideNav.refresh();
+    }
+    function draw() {
         const R = C();
         const on = !!(R && R.ops && O.uses(R.data));
         tab.style.display = on ? '' : 'none';
         if (!on) { box.innerHTML = `<div class="cp-empty">${esc(i18n('sim.campaignOps.4'))}</div>`; return; }
         const d = R.data, s = R.ops;
-        const has = k => O.list(d, k).length > 0;
-        const views = [['res', i18n('sim.campaignOps.5'), has('resources') || has('facilities')], ['tech', i18n('sim.campaignOps.6'), has('tech')], ['mil', i18n('sim.campaignOps.7'), has('units')], ['trade', i18n('sim.campaignOps.8'), has('trades')]].filter(v => v[2]);
+        const views = viewsOf(d);
         if (!views.some(v => v[0] === view)) view = views[0][0];
-        const seg = `<div class="cp-row cp-ops-seg" role="tablist">${views.map(([k, l]) => `<button type="button" class="cp-btn ${k === view ? 'cp-primary' : ''}" data-ops-view="${k}" role="tab" aria-selected="${k === view}">${l}</button>`).join('')}</div>`;
         const body = view === 'res' ? resHtml(d, s) : view === 'tech' ? techHtml(d, s) : view === 'mil' ? milHtml(d, s) : tradeHtml(d, s);
         const log = s.log.length ? `<details class="cp-card"><summary class="cp-h">${esc(i18n('sim.campaignOps.9'))} ${s.log.length}</summary>${s.log.slice().reverse().slice(0, 12).map(t => `<div class="cp-dim">${esc(t)}</div>`).join('')}</details>` : '';
-        box.innerHTML = `<div class="cp-wrap cp-ops">${seg}${body}${log}</div>`;
-        box.querySelectorAll('[data-ops-view]').forEach(b => { b.onclick = () => { view = b.dataset.opsView; render(); }; });
+        box.innerHTML = `<div class="cp-wrap cp-ops">${body}${log}</div>`;
         box.querySelectorAll('[data-ops]').forEach(b => { b.onclick = () => { const [kind, id, a] = b.dataset.ops.split('|'); act(kind, id, a); }; });
     }
     function resHtml(d, s) {
@@ -119,7 +123,6 @@
 
     const css = document.createElement('style');
     css.textContent = `
-        .cp-ops-seg { margin-bottom: 4px; }
         .cp-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
         .cp-table th, .cp-table td { padding: 5px 6px; border-bottom: 1px solid #2a3138; text-align: left; }
         .cp-table th { color: #8a94a3; font-weight: normal; font-size: .74rem; }

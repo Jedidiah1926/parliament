@@ -19,7 +19,7 @@
             const title = esc(i18n('sim.tabBar.10')), closeText = esc(i18n('sim.main.2'));
             ov.innerHTML = `<div class="settings-frame-box" role="dialog" aria-modal="true" aria-label="${title}">
                 <div class="settings-frame-head"><span>${title}</span><button data-ic type="button" class="settings-frame-close" title="${closeText}" aria-label="${closeText}">✕</button></div>
-                <iframe class="settings-frame" title="${title}" allow="fullscreen"></iframe>
+                <iframe class="settings-frame" aria-label="${title}" allow="fullscreen"></iframe>
             </div>`;
             ov.querySelector('.settings-frame-close').addEventListener('click', () => window.closeSettingsPanel());
             ov.addEventListener('mousedown', e => { if (e.target === ov) window.closeSettingsPanel(); });
