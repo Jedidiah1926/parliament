@@ -6574,10 +6574,9 @@
             const query = (document.getElementById('saveSlotSearchInput')?.value || '').trim().toLowerCase();
             const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
             const named = all.filter(s => !s.isAutosave).sort(byTime);
-            // 시작 화면과 같은 순서: 즐겨찾기 → 최근 저장 순, 전용 자동저장은 부모 바로 아래
+            // 즐겨찾기 → 최근 저장 순
             const tops = [...named.filter(n => fav.has(n.id)), ...named.filter(n => !fav.has(n.id))];
-            const ordered = [];
-            tops.forEach(n => ordered.push(n));
+            const ordered = tops;
             const shown = ordered.filter(s => !query || String(s.name || '').toLowerCase().includes(query));
             if(ordered.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.saveList.12'))}</div>`; return; }
             if(shown.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`; return; }
@@ -6585,17 +6584,15 @@
             const isCurrent = s => !s.isAutosave && s.id === activeSlotId;
             container.innerHTML = shown.map(s => {
                 const isFav = fav.has(s.id);
-                const isCompanion = s.isAutosave && s.parentId;
-                const cur = isCurrent(s);
-                return `
-                <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0a0c10;border:1px solid ${cur ? 'var(--tno-neon)' : (s.isAutosave ? '#2a4444' : '#222')};margin-bottom:4px;${isCompanion ? 'margin-left:18px;' : ''}">
-                    ${isCompanion ? '' : `<button class="save-fav-btn${isFav ? ' on' : ''}" onclick="toggleSaveFavorite('${s.id}')" title="${isFav ? escapeHtmlText(i18n('sim.saveList.13')) : escapeHtmlText(i18n('sim.saveList.14'))}" aria-pressed="${isFav}" style="background:transparent;border:none;cursor:pointer;font-size:1rem;padding:0 2px;color:${isFav ? 'var(--tno-gold)' : '#555'};">${isFav ? '★' : '☆'}</button>`}
-                    <div style="flex:1;min-width:0;overflow:hidden;cursor:pointer;" onclick="openSaveSlot('${s.id}')" title="${escapeHtmlText(i18n('sim.saveList.15'))}">
-                        <div class="save-slot-name" data-slot-id="${s.id}" style="color:${s.isAutosave ? 'var(--tno-neon)' : '#ccc'};font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.isAutosave ? '🔄 ' : ''}${escapeHtmlText(s.name)}${cur ? ` <span style="color:var(--tno-gold);font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</div>
-                        <div style="color:#555;font-size:0.7rem;">${s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR') : '-'}</div>
-                    </div>
-                    ${s.isAutosave ? '' : `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>`}
-                    ${s.isAutosave ? '' : `<button data-ic class="remove-btn" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button>`}
+                const cur = isCurrent(s), favTip = escapeHtmlText(i18n(isFav ? 'sim.saveList.13' : 'sim.saveList.14'));
+                return `<div class="sl-row${cur ? ' on' : ''}">
+                    <button type="button" class="sl-open" onclick="openSaveSlot('${s.id}')" title="${escapeHtmlText(i18n('sim.saveList.15'))}"><span class="sl-text">
+                        <span class="sl-name"><b class="save-slot-name" data-slot-id="${s.id}">${escapeHtmlText(s.name)}</b>${cur ? `<span class="sl-tag">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</span>
+                        <span class="sl-meta"><span>${escapeHtmlText(i18n('saveSelect.savedAgo', { t: HemiSaveList.ago(s.savedAt) || '-' }))}</span></span>
+                    </span></button>
+                    <div class="sl-tools"><button type="button" data-ic class="sl-tool sl-fav${isFav ? ' on' : ''}" onclick="toggleSaveFavorite('${s.id}')" title="${favTip}" aria-label="${favTip}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
+                    <button type="button" data-ic class="sl-tool" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>
+                    <button type="button" data-ic class="sl-tool sl-del" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button></div>
                 </div>`;
             }).join('');
         }
@@ -9462,7 +9459,7 @@
             const picked = [...home].map(nm).join(', ');
             return `<details class="faction-home" style="margin-bottom:5px;font-size:0.78rem;">
                 <summary style="cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;">${escapeHtmlText(i18n('sim.faction.4'))} ${home.size ? `<span style="color:var(--tno-neon);">${picked}</span>` : `<span style="color:#555;">${escapeHtmlText(i18n('sim.faction.5'))}</span>`}</summary>
-                <div style="max-height:140px;overflow:auto;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;">
+                <div style="max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;">
                     ${keys.map(k => `<label style="display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;"><input type="checkbox" ${home.has(k) ? 'checked' : ''} onchange="toggleFactionHome(${pid},'${f.id}',${JSON.stringify(k).replace(/"/g, '&quot;')},this.checked)">${nm(k)}</label>`).join('')}
                 </div>
             </details>`;
@@ -9896,7 +9893,7 @@
                     <span style="color:#888;font-size:0.78rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.mainContentSetup.2'))}</span>
                     <span onclick="clearMemberFilters('${ns}')" style="color:#666;font-size:0.72rem;cursor:pointer;text-decoration:underline;">${escapeHtmlText(i18n('sim.contentTable.2'))}</span>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;margin-bottom:10px;">
+                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;margin-bottom:10px;">
                     ${chamberParties.map(p => `
                         <label style="display:flex;align-items:center;gap:6px;font-size:0.83rem;color:#ccc;cursor:pointer;">
                             <input type="checkbox" ${st.partyIds.has(String(p.id))?'checked':''} onchange="toggleMemberFilterParty('${ns}','${p.id}',this.checked)">
@@ -9906,7 +9903,7 @@
                     `).join('') || `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.indep.2'))}</div>`}
                 </div>
                 <div style="color:#888;font-size:0.78rem;letter-spacing:1px;margin-bottom:6px;">${escapeHtmlText(i18n('sim.main.26'))}</div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;">
+                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;">
                     ${ideologies.filter(i=>i.id!==IND_IDEOLOGY_ID).flatMap(i => {
                         const subs = (i.subs || []).filter(sb => usedIdeologyIds.includes(sb.id));
                         if(!usedIdeologyIds.includes(i.id) && !subs.length) return [];

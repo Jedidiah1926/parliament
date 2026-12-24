@@ -11,7 +11,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
 
         // ---- 메인 메뉴 · 시작하기 창의 처음 안내 ----
         await p.goto(base + '/index.html'); await shot('home');
-        assert.deepEqual(await p.locator('.home-menu .home-menu-label').allInnerTexts(), ['시작하기', '튜토리얼', '설정']); assert.equal(await p.locator('#homeMakerHub').innerText(), '만들기');
+        assert.deepEqual(await p.locator('.home-menu .home-menu-label').evaluateAll(l => l.filter(e => e.getClientRects().length).map(e => e.innerText)), ['시작하기', '튜토리얼', '설정', '로드맵']); assert.equal(await p.locator('#homeMakerHub').innerText(), '만들기');
         const same = await p.evaluate(() => ['homeMakerHub', 'homeLangBtn'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; })); assert.deepEqual(same[0], same[1]); // 작은 버튼 둘이 줄이 맞는다
         await p.locator('.home-menu-primary').click(); assert.deepEqual(await p.locator('#saveSelectOverlay .save-select-tab').allInnerTexts(), ['새로 시작', '이어하기', '시나리오 · 챌린지']);
         await shot('first'); await p.locator('#ssFirstHint').click(); assert.equal(await p.locator('#saveSelectOverlay').isVisible(), false); assert.equal(await p.locator('#tutorialOverlay').isVisible(), true);

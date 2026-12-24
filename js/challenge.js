@@ -217,7 +217,7 @@
         .sc-pill-n { color: var(--tno-gold, #ffd700); flex: 0 0 auto; }
         .sc-tracker.won .sc-pill { border-color: #3ecf8e; } .sc-tracker.won .sc-pill-n { color: #3ecf8e; }
         .sc-tracker.lost .sc-pill { border-color: #ef6461; } .sc-tracker.lost .sc-pill-n { color: #ef6461; }
-        .sc-panel { width: 340px; max-width: 100%; max-height: 60vh; overflow: auto; background: #0d0f14; color: #ddd; border: 1px solid #333; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+        .sc-panel { width: 340px; max-width: 100%; max-height: 60vh; overflow: auto; scrollbar-gutter: stable; background: #0d0f14; color: #ddd; border: 1px solid #333; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
         .sc-h { color: var(--tno-gold, #ffd700); font-size: .76rem; letter-spacing: 1px; margin-top: 4px; }
         .sc-dim { color: #8a94a3; font-size: .74rem; }
         .sc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -231,7 +231,7 @@
         .sc-btn.sc-x:hover { border-color: #ef6461; color: #ef6461; }
         .sc-result { padding: 6px 8px; border: 1px solid; } .sc-result.won { color: #3ecf8e; } .sc-result.lost { color: #ef6461; }
         .sc-overlay { position: fixed; inset: 0; z-index: 100002; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.7); }
-        .sc-modal { width: 520px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; background: #0d0f14; color: #ddd; border: 1px solid var(--tno-gold, #ffd700); padding: 20px 22px; box-shadow: 0 0 30px rgba(255,215,0,.15); }
+        .sc-modal { width: 520px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; scrollbar-gutter: stable; background: #0d0f14; color: #ddd; border: 1px solid var(--tno-gold, #ffd700); padding: 20px 22px; box-shadow: 0 0 30px rgba(255,215,0,.15); }
         .sc-kicker { color: #8a94a3; font-size: .74rem; letter-spacing: 1px; }
         .sc-title { margin: 4px 0 10px; font-size: 1.4rem; font-weight: normal; color: var(--tno-gold, #ffd700); } .sc-title.won { color: #3ecf8e; } .sc-title.lost { color: #ef6461; }
         .sc-body { line-height: 1.75; font-size: .9rem; } .sc-body p { margin: 0 0 10px; }

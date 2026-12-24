@@ -36,7 +36,7 @@
 .hemi-mp-title { color: var(--c); font-size: 1.1rem; letter-spacing: 1px; }
 .hemi-mp-sub { font-size: .8rem; color: #888; margin-top: 4px; line-height: 1.5; }
 .hemi-mp-x { margin-left: auto; background: none; border: 1px solid #333; color: #aaa; width: 30px; height: 30px; cursor: pointer; font: inherit; flex: none; }
-.hemi-mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 6px 18px 18px; overflow-y: auto; }
+.hemi-mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 6px 18px 18px; overflow-y: auto; scrollbar-gutter: stable; }
 .hemi-mp-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 8px; background: #05070a; border: 1px solid #262b33; color: inherit; cursor: pointer; font: inherit; }
 .hemi-mp-card:hover, .hemi-mp-card:focus-visible { border-color: var(--c); outline: none; }
 .hemi-mp-thumb { width: 100%; aspect-ratio: 1 / 1; display: block; }

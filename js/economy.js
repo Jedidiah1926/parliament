@@ -2719,7 +2719,7 @@
         /* 네온: 시각 화면 바탕을 그래프와 같은 짙은 회색 하나로 (테두리만 남기고) · 모서리는 각지게 */
         html[data-theme-mode="tno"] .econ-dispbox { background: var(--econ-surface) !important; }
         html[data-theme-mode="tno"] .econ-dispbox *:not(svg):not(svg *) { border-radius: 0 !important; }
-        #econDisp { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+        #econDisp { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding-right: 4px; }
         .econ-toolbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 4px 0 8px; border-bottom: 1px solid var(--econ-grid); }
         .econ-toolbar .econ-btn { color: var(--econ-ink2); border-color: var(--econ-axis); }
         .econ-toolbar .econ-seg button.on { background: var(--s1); color: #fff; }

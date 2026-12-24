@@ -109,7 +109,7 @@
 .cal-overlay { z-index: 100000; }
 .hemi-dialog.cal-win { width: 680px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); box-sizing: border-box; }
 .cal-kind { align-self: flex-start; margin-bottom: 12px; }
-.cal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: .9rem; }
+.cal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; font-size: .9rem; }
 .cal-note { margin: 0; line-height: 1.6; word-break: keep-all; }
 .cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
 .cal-row input[type="number"], .cal-month input[type="number"] { width: 64px; margin: 0; box-sizing: border-box; text-align: center; }

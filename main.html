@@ -15,6 +15,7 @@
     <script src="js/official.js"></script>
     <script src="js/uimode.js"></script>
     <script src="js/new-save.js"></script>
+    <script src="js/save-list.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 뒤의 스크립트가 처음 그릴 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
@@ -34,6 +35,7 @@
     <link rel="stylesheet" href="css/tutorial.css">
     <link rel="stylesheet" href="css/popvote.css">
     <link rel="stylesheet" href="css/help.css">
+    <link rel="stylesheet" href="css/save-list.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
@@ -295,7 +297,7 @@
 
     <!-- 합당 대화상자 (흡수합당 / 신설합당) -->
     <div id="partyMergeOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closePartyMergeDialog();">
-        <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:460px;max-width:92vw;max-height:88vh;overflow-y:auto;font-family:'NeoDunggeunmo','VT323',monospace;">
+        <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:460px;max-width:92vw;max-height:88vh;overflow-y:auto;scrollbar-gutter:stable;font-family:'NeoDunggeunmo','VT323',monospace;">
             <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:14px;letter-spacing:1px;" data-i18n="sim.main.17">▌ 합당</div>
             <div class="sub-tab-container-3" style="margin-bottom:10px;">
                 <button class="sub-tab-btn-3 active" id="mergeModeAbsorbBtn" onclick="setPartyMergeMode('absorb')" data-i18n="sim.main.18">흡수합당</button>

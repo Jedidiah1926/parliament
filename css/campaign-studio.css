@@ -111,7 +111,7 @@ html[data-theme-family="modern"] .campaign-studio {
 .cpe-inspector-empty { text-align: center; padding: 60px 12px; color: var(--studio-muted); font-size: .8rem; line-height: 1.8; }
 .cpe-inspector-empty > span { font-size: 48px; color: var(--studio-accent); }
 .cpe-inspector-empty h3 { font: inherit; color: var(--studio-text); }
-.cpe-issues { background: var(--studio-panel); border-bottom: 1px solid var(--studio-border); padding: 14px; max-height: 260px; overflow: auto; }
+.cpe-issues { background: var(--studio-panel); border-bottom: 1px solid var(--studio-border); padding: 14px; max-height: 260px; overflow: auto; scrollbar-gutter: stable; }
 .cpe-issues p { margin: 8px 0; }
 /* 검사 결과 — 오류 / 경고 / 확인 필요. 누르면 그 항목으로 이동 (v1.7.1) */
 .cpe-issue { display: grid; grid-template-columns: auto 1fr; gap: 3px 9px; align-items: baseline; width: 100%; margin: 6px 0; padding: 8px 10px; text-align: left; font: inherit; font-size: .8rem; line-height: 1.5; cursor: pointer; background: var(--studio-control-bg); color: var(--studio-text); border: 1px solid var(--studio-border); border-left-width: 3px; border-radius: var(--studio-radius-sm); }
@@ -127,7 +127,7 @@ html[data-theme-family="modern"] .campaign-studio {
 .cpg-regions > summary { cursor: pointer; color: var(--studio-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cpg-regions > summary b { color: var(--studio-text); }
 .cpg-regions[open] > summary { margin-bottom: 7px; white-space: normal; }
-.cpg-region-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; max-height: 190px; overflow: auto; margin-top: 7px; }
+.cpg-region-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; max-height: 190px; overflow: auto; scrollbar-gutter: stable; margin-top: 7px; }
 .cpg-region-list > label { min-width: 0; } .cpg-region-list > label[hidden] { display: none; }
 .cpg-region-list > label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cpg-region-list code { font: .65rem ui-monospace, monospace; color: var(--studio-muted); }
@@ -150,7 +150,7 @@ html[data-theme-family="modern"] .campaign-studio {
 .cpg-field { display: flex; flex-direction: column; gap: 5px; font-size: .75rem; color: var(--studio-muted); flex: 1; min-width: 80px; }
 .cpg-field input, .cpg-field textarea { width: 100%; }
 .cpg-custom { display: grid; gap: 7px; font-size: .75rem; min-width: 0; flex: 1; }
-.cpg-custom code { white-space: pre-wrap; word-break: break-word; max-height: 130px; overflow: auto; font: .7rem ui-monospace, monospace; }
+.cpg-custom code { white-space: pre-wrap; word-break: break-word; max-height: 130px; overflow: auto; scrollbar-gutter: stable; font: .7rem ui-monospace, monospace; }
 .cpg-script { border: 1px solid var(--studio-border); border-radius: var(--studio-radius); padding: 14px; min-width: 0; }
 .cpg-script > summary { cursor: pointer; font-size: .9rem; color: var(--studio-accent); margin-bottom: 12px; }
 .cpg-script > .cpg-field, .cpg-script > .scn-grid2,

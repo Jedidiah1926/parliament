@@ -11,6 +11,7 @@
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/new-save.js"></script>
+    <script src="js/save-list.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/settings-window.js"></script>
     <script src="js/theme-show.js"></script>
@@ -28,6 +29,7 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/loadbar.css">
     <link rel="stylesheet" href="css/settings.css">
+    <link rel="stylesheet" href="css/save-list.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
@@ -129,7 +131,7 @@
                 <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 시나리오</span></span>
                 <span class="home-menu-chev" aria-hidden="true">›</span>
             </a>
-            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정), 옆의 작은 버튼은 부가 기능(만들기 · 언어) -->
+            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정 · 종료), 옆의 작은 버튼은 부가 기능(만들기 · 언어 · 로드맵) -->
             <div class="home-menu-row">
                 <button type="button" class="home-menu-item" id="homeTutorialBtn" onclick="openTutorialModal()">
                     <span class="home-menu-icon" aria-hidden="true"><svg data-px="cap" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
@@ -155,6 +157,24 @@
                 <div class="home-lang-menu" id="homeLangMenu" style="display:none;" role="menu"></div>
                 <input type="file" id="langPackFileInput" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="importLangPack(this)">
             </div>
+            <!-- 종료는 앱에만 (웹은 창을 닫을 수 없다) — 웹에서는 로드맵이 이 줄을 다 쓴다 -->
+            <div class="home-menu-row" id="homeLastRow">
+                <button type="button" class="home-menu-item" id="homeQuitBtn" onclick="window.hemicycleDesktop.quitApp()" hidden>
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="power" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500v8"/><path d="M7.200 6.300a7.500 7.500 0 1 0 9.600 0"/></svg></span>
+                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.quit">종료</span><span class="home-menu-desc" data-i18n="home.menu.quitDesc">게임 끝내기</span></span>
+                    <span class="home-menu-chev" aria-hidden="true">›</span>
+                </button>
+                <button type="button" class="home-lang-btn home-side-btn" id="homeRoadmapSide" onclick="openRoadmap()" data-i18n-title="home.menu.roadmapDesc" title="앞으로의 계획과 바뀐 점" hidden>
+                    <svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg>
+                    <span class="home-lang-code" data-i18n="home.menu.roadmap">로드맵</span>
+                </button>
+                <button type="button" class="home-menu-item" id="homeRoadmapBtn" onclick="openRoadmap()">
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg></span>
+                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.roadmap">로드맵</span><span class="home-menu-desc" data-i18n="home.menu.roadmapDesc">앞으로의 계획과 바뀐 점</span></span>
+                    <span class="home-menu-chev" aria-hidden="true">›</span>
+                </button>
+            </div>
+            <script>if (window.hemicycleDesktop && window.hemicycleDesktop.quitApp) { homeQuitBtn.hidden = homeRoadmapSide.hidden = false; homeRoadmapBtn.hidden = true; }</script>
         </nav>
 
         <div class="home-meta">
@@ -281,25 +301,12 @@
                 </div>
             </div>
             <div class="save-select-panel" data-ss-panel="continue">
-                <div class="save-select-search save-select-panel-top">
-                    <input type="search" id="saveSearchInput" data-i18n-placeholder="saveSelect.search" placeholder="세이브 검색" maxlength="40" oninput="renderSaveSelectList()">
-                </div>
-                <div class="save-select-columns">
-                    <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.favorites">★ 즐겨찾기</div>
-                        <div class="save-select-list" id="saveFavList"></div>
-                    </section>
-                    <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.saves">일반 세이브</div>
-                        <div class="save-select-list" id="saveSelectList"></div>
-                    </section>
-                </div>
-                <div class="save-select-panel-foot">
+                <div class="sl-bar">
+                    <div class="save-select-search"><input type="search" id="saveSearchInput" data-i18n-placeholder="saveSelect.search" data-i18n-aria-label="saveSelect.search" placeholder="세이브 검색" aria-label="세이브 검색" maxlength="40" oninput="renderSaveSelectList()"></div>
                     <input type="file" id="saveFileInput" accept=".hemi,.json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="importSaveFile(this)">
-                    <button class="save-select-item save-select-import-btn" onclick="document.getElementById('saveFileInput').click()">
-                        <span class="save-select-item-name" data-i18n="saveSelect.importFile">📁 저장 파일(.hemi) 불러오기</span>
-                    </button>
+                    <button type="button" class="sl-import" onclick="document.getElementById('saveFileInput').click()" data-i18n="saveSelect.importFile">파일(.hemi) 불러오기</button>
                 </div>
+                <div class="sl-list" id="saveSelectList"></div>
             </div>
         </div>
     </div>
@@ -441,47 +448,8 @@
             renderSaveSelectList();
         }
 
-        function renderSaveSelectList() {
-            const favBox = document.getElementById('saveFavList');
-            const container = document.getElementById('saveSelectList');
-            const all = loadSaveSlotsForMenu().concat(previewTarget ? targetSlots() : loadTeaserSlotsForMenu());
-            const fav = loadFavorites();
-            const query = (document.getElementById('saveSearchInput')?.value || '').trim().toLowerCase();
-            const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
-            const matches = s => !query || String(s.name || '').toLowerCase().includes(query);
-            const named = all.slice().sort(byTime);
-            // 왼쪽 단: 즐겨찾기한 세이브, 오른쪽 단: 나머지 (둘 다 최근 저장 순)
-            const favs = named.filter(n => fav.has(n.id)), rest = named.filter(n => !fav.has(n.id));
-            const card = s => {
-                const isFav = fav.has(s.id);
-                const ingame = saveIngameDate(s.state);
-                const tz = s.teaserId ? `, '${s.teaserId}'` : '';
-                const where = s.teaserId ? ` · ${escapeSaveName((teaserOf(s.teaserId) || {}).title || 'Teaser')}` : '';
-                // 카드 한 장 = 세이브 하나: 이름 · 게임 속 날짜 / 설명란에 마지막으로 저장한 실제 시각
-                return `
-                <div class="save-select-row">
-                    <button class="save-fav-btn${isFav ? ' on' : ''}" onclick="toggleFavorite('${s.id}')" title="${escapeSaveName(isFav ? i18n('saveSelect.fav.remove') : i18n('saveSelect.fav.add'))}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
-                    <div class="save-select-item preset-card save-card">
-                        <button class="save-card-main" onclick="continueSave('${s.id}'${tz})">
-                            <span class="preset-card-top">
-                                <span class="save-select-item-name" translate="no">${escapeSaveName(s.name)}</span>
-                                ${ingame ? `<span class="preset-card-date">${escapeSaveName(ingame)}</span>` : ''}
-                            </span>
-                            <span class="preset-card-desc">${saveRealTime(s.savedAt)}${where}</span>
-                        </button>
-                    </div>
-                    <button class="save-del-btn" onclick="deleteSaveFromMenu(event, '${s.id}'${tz})" title="${escapeSaveName(i18n('saveSelect.deleteTip'))}" aria-label="${escapeSaveName(i18n('common.delete'))}">${TRASH_ICON}</button>
-                </div>`;
-            };
-            const fill = (box, list, emptyAll, emptyQuery) => {
-                if(!box) return;
-                const shown = list.filter(matches);
-                box.innerHTML = shown.length ? shown.map(card).join('')
-                    : `<div class="save-select-empty">${list.length ? emptyQuery : emptyAll}</div>`;
-            };
-            fill(favBox, favs, i18n('saveSelect.empty.favorites'), i18n('common.noResults'));
-            fill(container, rest, i18n(all.length ? (favs.length ? 'saveSelect.empty.rest' : 'saveSelect.empty.saves') : 'saveSelect.empty.first'), i18n('common.noResults'));
-        }
+        // 목록 그리기 · 이름 바꾸기는 js/save-list.js
+        function renderSaveSelectList() { HemiSaveList.render(); }
 
         // 세이브 안의 게임 속 날짜 (연호 · 연 · 월 · 일) — 날짜를 정하지 않은 세이브는 빈칸
         function saveIngameDate(state) {

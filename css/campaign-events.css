@@ -1,5 +1,5 @@
 .sm-overlay { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); }
-.sm-event { width: 460px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; background: #0d0f14; color: #ddd; border: 1px solid var(--tno-gold, #ffd700); box-shadow: 0 0 24px rgba(0,0,0,.6); padding: 16px 18px; }
+.sm-event { width: 460px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; scrollbar-gutter: stable; background: #0d0f14; color: #ddd; border: 1px solid var(--tno-gold, #ffd700); box-shadow: 0 0 24px rgba(0,0,0,.6); padding: 16px 18px; }
 .sm-ev-mod { color: #777; font-size: .7rem; letter-spacing: 1px; }
 .sm-ev-title { color: var(--tno-gold, #ffd700); font-size: 1.15rem; margin: 4px 0 10px; }
 .sm-ev-desc { line-height: 1.7; font-size: .88rem; margin-bottom: 14px; white-space: normal; }

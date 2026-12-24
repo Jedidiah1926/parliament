@@ -314,7 +314,7 @@
         .pvk-scroll { overflow-x: auto; } .pvk .pp-table th { white-space: nowrap; } .pvk .pp-table td { font-variant-numeric: tabular-nums; vertical-align: middle; } .pvk-disp .pp-table td { color: var(--pv-text); }
         .pvk details > summary { cursor: pointer; color: var(--pv-text); font-size: .84rem; } .pvk details[open] > summary { margin-bottom: 8px; } .pvk details.pvk-card { display: block; } .pvk details.pvk-card > * + * { margin-top: 8px; }
         .pvk .nw-row > .pvk-f { flex: 1 1 120px; } .pvk-map { width: 100%; height: min(58vh, 620px); } .pvk-legend i { height: 10px !important; } .pvk .pvk-legend .nw-leg { cursor: default; border: 0; padding: 3px 6px 3px 0; background: none; }
-        .pvk-list { display: flex; flex-direction: column; gap: 8px; } .pvk-disp { gap: 12px; overflow: auto; } .pvk-disp h3 { margin: 0; font-size: 1.05rem; color: var(--pv-text); font-weight: 600; } .pvk-quote { border-left: 3px solid var(--pv-line); padding: 4px 0 4px 10px; color: var(--pv-dim); font-size: .8rem; }
+        .pvk-list { display: flex; flex-direction: column; gap: 8px; } .pvk-disp { gap: 12px; overflow: auto; scrollbar-gutter: stable; } .pvk-disp h3 { margin: 0; font-size: 1.05rem; color: var(--pv-text); font-weight: 600; } .pvk-quote { border-left: 3px solid var(--pv-line); padding: 4px 0 4px 10px; color: var(--pv-dim); font-size: .8rem; }
         html[data-theme-family="modern"] .pvk-stats > div { border-radius: var(--m-radius-sm, 8px); } .pvk .nw-btn:disabled { opacity: .45; cursor: not-allowed; }
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;

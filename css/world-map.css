@@ -59,7 +59,7 @@ html[data-theme-family="modern"] .wm-lock {border-color:var(--m-border);color:va
 .we-check {display:inline-flex;align-items:center;gap:5px;font-size:.8rem;cursor:pointer;white-space:nowrap;}
 .we-danger {color:#ff8a8a;border-color:#6b2c2c;}
 .we-danger:hover {border-color:#ff5555;background:rgba(255,85,85,.12);}
-.we-found {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;max-height:220px;overflow:auto;}
+.we-found {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;max-height:220px;overflow:auto;scrollbar-gutter:stable;}
 #weLegend {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;}
 #weLegend small {color:#8a94a3;}
 html[data-theme-family="modern"] .we-edit {border-color:var(--m-border);border-radius:var(--m-radius-sm, 8px);background:var(--m-surface);}

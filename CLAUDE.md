@@ -1,5 +1,11 @@
 # Hemicycle 작업 규칙
 
+## 스크롤
+- `overflow-y: auto`(또는 `overflow: auto`)를 쓰는 곳에는 `scrollbar-gutter: stable`을 함께 적는다 — 스크롤이 생기고 사라질 때 내용이 옆으로 움직이지 않게. 가로 · 세로로 끌어 보는 큰 그림판은 예외이고 `tests/scroll-gutter.test.cjs`의 목록에 적는다.
+
+## 로드맵
+- 내용은 웹 저장소(hemicycleweb)의 `js/roadmap-data.js`를 고친 뒤 같은 파일을 게임의 `js/roadmap-data.js`로 그대로 복사한다.
+
 ## 화면 구성
 - 화면을 고르는 곳은 사이드바 하나다. 패널 안에 탭 줄을 만들지 않는다. 한 탭에 화면이 여러 장 필요하면 `window.HemiSideViews`에 등록해 사이드바의 하위 폴더(폴더 안의 폴더)로 넣는다 (`js/sidenav.js`). 자주 쓰지 않는 심화 기능의 탭을 새로 만들면 메뉴에 그대로 늘어놓지 말고 `js/sidenav.js`의 `TAB_DIRS`에 있는 주제별 폴더에 넣는다. 같은 화면 안에서 값을 고르는 단추(찬성 · 반대 등)는 해당하지 않는다.
 
