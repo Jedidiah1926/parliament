@@ -1,5 +1,5 @@
 // 맵 메이커 화면 (map.html · css/map-maker.css · js/map-projects.js)
-//  열기(끌어다 놓기) · 끌어서 이동 · Shift+끌어서 고르기 · 찾기 · 합치기/나누기/지우기와 되돌리기 · 이름 쓰기 끄기 · 창 밖을 눌러 닫기
+//  열기(끌어다 놓기) · 끌어서 이동 · 끌어서 고르기 · 휠클릭 / 손 도구로 이동 · 찾기 · 합치기/나누기/지우기와 되돌리기 · 이름 쓰기 끄기 · 창 밖을 눌러 닫기
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path id="가" d="M0 0H100V200H0Z" fill="#48c"/><path id="나" d="M100 0H200V200H100Z" fill="#c84"/>'
@@ -28,19 +28,26 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path
             await p.click('#btnSelectAll'); assert.deepEqual(await p.evaluate(() => shapes.filter(s => s.selected).map(s => s.rawName)), ['나']);
             await p.fill('#listSearch', '없는 이름'); assert.equal(await p.locator('#listNone').isVisible(), true); await p.fill('#listSearch', '');
 
-            // 지도: 클릭 = 고르기, 끌기 = 이동(고르지 않음), Shift+끌기 = 상자 안 고르기
+            // 지도: 클릭 = 고르기, 휠클릭 끌기 = 이동(고르지 않음), 끌기 = 상자 안 고르기 · 손 도구나 Space면 끌기 = 이동
             await p.click('#btnDeselectAll'); await p.waitForFunction(() => document.getElementById('selBar').hidden);
             const at = i => p.evaluate(i => { const r = shapes[i].el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 4 }; }, i);
             let a = await at(0); await p.mouse.click(a.x, a.y); assert.equal(await p.evaluate(() => shapes[0].selected), true);
             await p.waitForFunction(() => !document.getElementById('selBar').hidden);
             const x0 = await p.evaluate(() => view.cur.x);
-            await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 60, a.y + 20, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(30);
-            assert.ok(await p.evaluate(() => view.cur.x) < x0 - 1, '끌면 지도가 움직인다'); assert.equal(await p.evaluate(() => shapes[0].selected), true, '끈 것은 클릭이 아니다');
+            const pull = async button => { await p.mouse.move(a.x, a.y); await p.mouse.down({ button }); await p.mouse.move(a.x + 60, a.y + 20, { steps: 5 }); await p.mouse.up({ button }); await p.waitForTimeout(30); }, vx = () => p.evaluate(() => view.cur.x);
+            await pull('middle'); assert.ok(await vx() < x0 - 1, '휠클릭으로 끌면 지도가 움직인다'); assert.equal(await p.evaluate(() => shapes[0].selected), true, '끈 것은 클릭이 아니다');
+            await p.click('#btnResetView'); await pull('left'); assert.equal(await vx(), x0, '커서 도구로 끌면 지도는 그대로');
+            await p.click('#btnToolPan'); assert.equal(await p.locator('#btnToolPan').getAttribute('aria-pressed'), 'true'); await pull('left'); assert.ok(await vx() < x0 - 1, '손 도구로 끌면 지도가 움직인다'); await p.click('#btnResetView');
+            await p.locator('#btnResetView').blur(); await p.keyboard.press('v'); assert.equal(await p.locator('#btnToolSelect').getAttribute('aria-pressed'), 'true');
+            await p.keyboard.down('Space'); await pull('left'); await p.keyboard.up('Space'); assert.ok(await vx() < x0 - 1, 'Space를 누른 채 끌면 지도가 움직인다'); assert.equal(await p.locator('#btnToolSelect').getAttribute('aria-pressed'), 'true');
             await p.click('#btnResetView'); await p.keyboard.press('Escape');
             assert.equal(await p.evaluate(() => shapes.some(s => s.selected)), false, 'Esc = 선택 해제');
             const r = await p.evaluate(() => { const r = view.svg.getBoundingClientRect(), a = shapes[0].el.getBoundingClientRect(), b = shapes[1].el.getBoundingClientRect(); return { l: a.left + 5, t: a.top + 5, r: b.right - 5, b: b.bottom - 5 }; });
-            await p.keyboard.down('Shift'); await p.mouse.move(r.l, r.t); await p.mouse.down(); await p.mouse.move(r.r, r.b, { steps: 5 }); await p.mouse.up(); await p.keyboard.up('Shift'); await p.waitForTimeout(30);
+            await p.mouse.move(r.l, r.t); await p.mouse.down(); await p.mouse.move(r.r, r.b, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(30);
             const boxed = await p.evaluate(() => shapes.filter(s => s.selected).map(s => s.rawName)); assert.ok(boxed.includes('가') && boxed.includes('나') && !boxed.includes('섬'), String(boxed));
+
+            // 두 손가락: 확대
+            if (theme === 'light') { await p.evaluate(() => { const el = document.getElementById('preview'), r = el.getBoundingClientRect(), ev = (t, id, x, y) => (t === 'pointerdown' ? el : window).dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true })); ev('pointerdown', 11, 200, 200); ev('pointerdown', 12, 300, 200); ev('pointermove', 12, 400, 200); ev('pointerup', 11, 200, 200); ev('pointerup', 12, 400, 200); }); assert.ok(parseInt(await p.locator('#zoomNum').innerText(), 10) > 150); await p.click('#btnResetView'); }
 
             // 확대
             const z = await p.locator('#zoomNum').innerText(); await p.click('#btnZoomIn'); assert.notEqual(await p.locator('#zoomNum').innerText(), z); await p.click('#btnResetView'); assert.equal(await p.locator('#zoomNum').innerText(), '100%');

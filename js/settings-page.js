@@ -179,7 +179,7 @@ function renderFonts() {
     const list = [base, ...builtins.filter(f => f !== base), ...HemiFont.list()]; // 기본 폰트가 맨 앞
     if (!list.some(f => f.id === now.id)) list.push(now); // PC 폰트는 고른 것만 목록에
     fontPreviewStyle.textContent = list.map(f => HemiFont.css(f)).join('\n');
-    const row = (id, title, note, css, on, del) => `<div class="font-row${on ? ' active' : ''}"><button type="button" class="font-pick" role="radio" aria-checked="${on}" data-font="${setEsc(id)}"><span class="font-dot"></span><span class="font-name" style="font-family:${setEsc(css)} !important">${setEsc(title)}</span><span class="font-note">${setEsc(note)}</span></button>${del ? `<button type="button" class="font-del" data-del="${setEsc(id)}" title="${setEsc(i18n('common.delete'))}" aria-label="${setEsc(i18n('common.delete'))}">🗑</button>` : ''}</div>`;
+    const row = (id, title, note, css, on, del) => `<div class="font-row${on ? ' active' : ''}"><button type="button" class="font-pick" role="radio" aria-checked="${on}" data-font="${setEsc(id)}"><span class="font-dot"></span><span class="font-name" style="font-family:${setEsc(css)} !important">${setEsc(title)}</span><span class="font-note">${setEsc(note)}</span></button>${del ? `<button data-ic type="button" class="font-del" data-del="${setEsc(id)}" title="${setEsc(i18n('common.delete'))}" aria-label="${setEsc(i18n('common.delete'))}">🗑</button>` : ''}</div>`;
     $id('fontList').innerHTML = list.map(f => row(f.id, fontTitle(f), f === base ? i18n('settings.font.default') : fontSource(f) + (f.author ? ' · ' + f.author : ''), HemiFont.previewFamily(f), f.id === now.id, f.source === 'local')).join('');
     $id('fontPreview').style.setProperty('--fp', HemiFont.previewFamily(now) + ', ' + HemiFont.previewFamily(base));
     $id('fontPreview').style.setProperty('--fs', (cur ? cur.adjust : 100) / 100);
@@ -364,7 +364,7 @@ function renderDevMode(msgKey) {
     $id('devOnBox').hidden = !on;
     $id('devCodeMsg').textContent = i18n(msgKey || (full ? 'settings.etc.devIsOn' : 'settings.etc.devHint'));
     $id('devCodeMsg').classList.toggle('is-error', msgKey === 'settings.etc.devWrong');
-    $id('devTeaserList').innerHTML = on ? HemiDev.teasers.map(t => `<a class="dev-teaser-link" href="${t.file}" target="_top"><b>${t.title}</b><span>${t.note}</span></a>`).join('') : '';
+    $id('devTeaserList').innerHTML = on ? HemiDev.teasers.map(t => `<a class="dev-teaser-link" href="${HemiDev.entry(t)}" target="_top"><b>${t.title}</b><span>${t.note}</span></a>`).join('') : '';
     const note = $id('devLockedNote'), locked = new URLSearchParams(location.search).get('locked');
     note.hidden = !locked || HemiDev.canOpen(locked);
     if (locked) note.textContent = i18n('settings.etc.devLocked', { id: String(locked).replace(/[^\w]/g, '') });

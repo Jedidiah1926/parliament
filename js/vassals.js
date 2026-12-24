@@ -441,7 +441,7 @@
                     <input type="number" class="vassal-in vassal-num" data-pf="support" value="${p.support}" min="0" max="100" step="0.1">
                     <input type="number" class="vassal-in vassal-num" data-pf="seats" value="${p.seats}" min="0" max="999">
                     <span class="vassal-dim vassal-share">${P.shares[p.id] != null ? P.shares[p.id] + '%' : '—'}</span>
-                    <button type="button" class="vassal-x" title="${esc(i18n('sim.vassals.27'))}">×</button>
+                    <button data-ic type="button" class="vassal-x" title="${esc(i18n('sim.vassals.27'))}">✕</button>
                 </div>`).join('') || `<div class="vassal-dim vassal-small">${esc(i18n('sim.vassals.28'))}</div>`}
             </div>
             <div class="vassal-row">
@@ -480,7 +480,7 @@
                     <button type="button" class="vassal-btn" data-act="del">${esc(i18n('common.delete'))}</button>
                 </div>
                 <label class="vassal-toggle vassal-homevote" title="${esc(i18n('sim.vassals.47'))}"><input type="checkbox" data-homevote ${v.homeVote ? 'checked' : ''}> ${esc(i18n('sim.vassals.50'))} <span class="vassal-dim">${esc(i18n('sim.vassals.51'))}</span></label>
-                ${keys.length ? `<div class="vassal-chips">${keys.slice(0, LIMIT).map(k => `<span class="vassal-chip" data-key="${esc(k)}">${esc(nameOf(k))}<button type="button" title="${esc(i18n('sim.vassals.52'))}">×</button></span>`).join('')}${keys.length > LIMIT ? `<span class="vassal-dim vassal-small">${esc(i18n('sim.common.morePlaces', { count: keys.length - LIMIT }))}</span>` : ''}</div>` : `<div class="vassal-dim vassal-small">${esc(i18n('sim.vassals.55'))}</div>`}
+                ${keys.length ? `<div class="vassal-chips">${keys.slice(0, LIMIT).map(k => `<span class="vassal-chip" data-key="${esc(k)}">${esc(nameOf(k))}<button data-ic type="button" title="${esc(i18n('sim.vassals.52'))}">✕</button></span>`).join('')}${keys.length > LIMIT ? `<span class="vassal-dim vassal-small">${esc(i18n('sim.common.morePlaces', { count: keys.length - LIMIT }))}</span>` : ''}</div>` : `<div class="vassal-dim vassal-small">${esc(i18n('sim.vassals.55'))}</div>`}
                 ${open ? parliamentHtml(v) : ''}
             </div>`;
         }).join('');
@@ -496,7 +496,7 @@
                 <div class="vassal-dim vassal-small">${esc(i18n('sim.vassals.61'))}</div>
                 <details class="vassal-kinds" ${kindsOpen ? 'open' : ''}>
                     <summary>${esc(i18n('sim.vassals.42'))} ${kinds.length}${esc(i18n('sim.vassals.62'))} <span class="vassal-dim">${esc(i18n('sim.vassals.63'))}</span></summary>
-                    <div class="vassal-chips">${kinds.map((k, i) => `<span class="vassal-chip vassal-kind-chip" data-i="${i}"><input type="text" value="${esc(k)}" maxlength="30" title="${esc(i18n('sim.vassals.64'))}" style="width:${kindChipWidth(k)}"><span class="vassal-dim">${vassals.concat(liberated).filter(v => v.kind === k).length || ''}</span><button type="button" title="${esc(i18n('sim.vassals.65'))}">×</button></span>`).join('')}</div>
+                    <div class="vassal-chips">${kinds.map((k, i) => `<span class="vassal-chip vassal-kind-chip" data-i="${i}"><input type="text" value="${esc(k)}" maxlength="30" title="${esc(i18n('sim.vassals.64'))}" style="width:${kindChipWidth(k)}"><span class="vassal-dim">${vassals.concat(liberated).filter(v => v.kind === k).length || ''}</span><button data-ic type="button" title="${esc(i18n('sim.vassals.65'))}">✕</button></span>`).join('')}</div>
                     <div class="vassal-row">
                         <input type="text" class="vassal-add-name vassal-add-kind" maxlength="30" placeholder="${esc(i18n('sim.vassals.66'))}">
                         <button type="button" class="vassal-btn" data-act="addkind">${esc(i18n('sim.vassals.68'))}</button>
@@ -812,7 +812,7 @@
                 ${alliances.map(a => `
                 <div class="la-card" data-id="${esc(a.id)}">
                     <div class="la-row"><input type="text" data-f="name" value="${esc(a.name)}" maxlength="40" placeholder="${esc(i18n('sim.vassals.84'))}">
-                        <button type="button" class="la-del" data-act="del" title="${esc(i18n('sim.vassals.85'))}">✕</button></div>
+                        <button data-ic type="button" class="la-del" data-act="del" title="${esc(i18n('sim.vassals.85'))}">✕</button></div>
                     <div class="la-parties">${list.map(p => `<label class="la-party${used(a, p.id) ? ' la-off' : ''}"><input type="checkbox" data-p="${esc(p.id)}" ${a.partyIds.includes(String(p.id)) ? 'checked' : ''} ${used(a, p.id) ? 'disabled' : ''}><span class="la-dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</label>`).join('')}</div>
                     <div class="la-row la-method">
                         <span class="pv-dim pv-small">${esc(i18n('sim.union.25'))}</span>

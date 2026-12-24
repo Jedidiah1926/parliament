@@ -94,7 +94,7 @@
         check: (path, v, label) => `<label class="nw-check"><input type="checkbox" data-set="${esc(path)}" ${v ? 'checked' : ''}> ${esc(label)}</label>`,
         slide: (path, label, v, hint, a = 0, b = 100, unit = '') => `<div class="pp-slide"><span class="nw-lab">${esc(label)}</span><input type="range" min="${a}" max="${b}" value="${v}" data-set="${esc(path)}" aria-label="${esc(label)}"><output data-unit="${esc(unit)}">${v}${esc(unit)}</output>${hint ? `<small class="nw-dim">${esc(hint)}</small>` : ''}</div>`,
         btn: (a, label, cls, v, off) => `<button type="button" class="nw-btn ${cls || ''}" data-a="${a}" ${v != null ? `data-v="${esc(v)}"` : ''} ${off ? 'disabled' : ''}>${esc(label)}</button>`,
-        x: (a, v) => `<button type="button" class="nw-x" data-a="${a}" data-v="${esc(v)}" aria-label="${CE('remove')}">✕</button>`,
+        x: (a, v) => `<button data-ic type="button" class="nw-x" data-a="${a}" data-v="${esc(v)}" aria-label="${CE('remove')}">✕</button>`,
         sec: (label, body, hint) => `<section class="pvk-sec"><div class="nw-sec">${esc(label)}</div>${hint ? `<div class="nw-dim">${esc(hint)}</div>` : ''}${body}</section>`,
         post: html => `<div class="pvk-post">${html}</div>`, grid: html => `<div class="pvk-grid">${html}</div>`, row: html => `<div class="nw-row">${html}</div>`, card: (html, cls) => `<div class="pp-card pvk-card ${cls || ''}">${html}</div>`,
         dot: c => `<i class="pp-dot" style="background:${esc(c || '#888')}"></i>`,
@@ -243,7 +243,7 @@
         if (D) {
             const tabs = document.querySelector('.disp-tab-bar') || document.getElementById('dispTabHouse').parentElement, ref = document.getElementById('dispPanelNews') || document.getElementById('dispPanelHouse');
             const add = document.getElementById('dispTabNews');
-            tabs.insertBefore(el(`<button class="disp-tab-btn" id="dispTab${cap(D)}" data-tab="${D}" onclick="switchDispTab('${D}')" style="display:none;"><span class="disp-tab-label">${E('disp')}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('${D}')">×</span></button>`), add && add.parentElement === tabs ? add.nextSibling : null);
+            tabs.insertBefore(el(`<button class="disp-tab-btn" id="dispTab${cap(D)}" data-tab="${D}" onclick="switchDispTab('${D}')" style="display:none;"><span class="disp-tab-label">${E('disp')}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('${D}')">✕</span></button>`), add && add.parentElement === tabs ? add.nextSibling : null);
             ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanel${cap(D)}"><div class="chamber-box nw-disp pvk pvk-disp" id="pvDisp${cap(key)}"></div></div>`), ref.nextSibling);
             const db = document.getElementById('pvDisp' + cap(key));
             db.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const f = def.on[a.dataset.a]; if (f && f(a.dataset.v, a) !== false) M.done(); });
@@ -318,6 +318,17 @@
     `;
     window.HemiPreview = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
         realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
+    // 본편의 잠긴 탭을 눌러 왔으면 세이브가 열린 뒤 그 탭을 바로 연다 (js/devmode.js openCopy)
+    window.addEventListener('load', () => {
+        let id = ''; try { id = sessionStorage.getItem('hemiPreviewOpenTab') || ''; sessionStorage.removeItem('hemiPreviewOpenTab'); } catch (e) { return; }
+        if (!id) return; let n = 0;
+        const t = setInterval(() => {
+            if (++n > 150) { clearInterval(t); return; }
+            if (!(activeSlotId || unsavedPlay) || document.getElementById('hemiLoad')) return; clearInterval(t);
+            const b = document.getElementById(id), c = b && b.closest('.main-tab-content'), m = c && document.getElementById(c.id.replace('mainContent', 'mainTab')); if (!m) return; // eslint-disable-line no-undef
+            m.click(); b.click();
+        }, 200);
+    });
 })();
 // 지역구 성향 표는 main.js의 let이라 전역 이름으로만 닿는다
 window.HemiPreviewTend = k => { try { return districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef

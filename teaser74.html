@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="css/modern.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+    <link rel="stylesheet" href="css/icons.css">
     <script src="js/modern-style-index.js"></script>
   <link rel="stylesheet" href="css/campaign-articles.css">
   <link rel="stylesheet" href="css/tree-viewport.css">
@@ -57,7 +58,7 @@
         <div class="save-panel date-panel" id="datePanel" role="dialog" aria-modal="true" aria-labelledby="datePanelTitle">
             <div class="save-panel-head">
                 <span class="save-panel-title" id="datePanelTitle" data-i18n="sim.main.1">날짜 · 회기 설정</span>
-                <button type="button" class="save-panel-close" onclick="closeDatePanel()" title="닫기" aria-label="닫기" data-i18n-title="sim.main.2" data-i18n-aria-label="sim.main.2">×</button>
+                <button data-ic type="button" class="save-panel-close" onclick="closeDatePanel()" title="닫기" aria-label="닫기" data-i18n-title="sim.main.2" data-i18n-aria-label="sim.main.2">✕</button>
             </div>
             <div class="save-panel-body" id="contentDate">
                     <div>
@@ -141,7 +142,7 @@
         <div class="save-panel" role="dialog" aria-modal="true" aria-labelledby="savePanelTitle">
             <div class="save-panel-head">
                 <span class="save-panel-title" id="savePanelTitle" data-i18n="sim.main.3">저장</span>
-                <button type="button" class="save-panel-close" onclick="closeSavePanel()" title="닫기" aria-label="닫기" data-i18n-title="sim.main.2" data-i18n-aria-label="sim.main.2">×</button>
+                <button data-ic type="button" class="save-panel-close" onclick="closeSavePanel()" title="닫기" aria-label="닫기" data-i18n-title="sim.main.2" data-i18n-aria-label="sim.main.2">✕</button>
             </div>
             <div class="save-panel-body" id="contentSave">
                     <!-- 현재 세이브 (이름 · 마지막 저장 · 지금 저장 · 이름 변경) — renderSaveTabUI가 채움 -->
@@ -328,7 +329,7 @@
     <div class="seat-info-card" id="seatInfoCard" style="display:none;">
         <div class="seat-info-card-header">
             <span id="seatInfoCardTitle" data-i18n="sim.main.30">좌석 정보</span>
-            <button onclick="closeSeatInfoCard()" title="닫기" data-i18n-title="sim.main.2">✕</button>
+            <button data-ic onclick="closeSeatInfoCard()" title="닫기" data-i18n-title="sim.main.2">✕</button>
         </div>
         <div class="seat-info-card-body" id="seatInfoCardBody"></div>
     </div>
@@ -583,7 +584,7 @@
             <div id="contentBill" class="sub-tab-content active">
                 <div id="amendmentBanner" class="amendment-banner">
                     <span id="amendmentBannerText"></span>
-                    <button onclick="cancelAmendment()" title="취소" data-i18n-title="common.cancel">✕</button>
+                    <button data-ic onclick="cancelAmendment()" title="취소" data-i18n-title="common.cancel">✕</button>
                 </div>
                 <div class="vote-panel" style="margin-bottom:10px;">
                     <div class="vote-panel-title"><span class="tno-prompt">&gt; </span><span data-i18n="sim.contentBill.1">새 법안 작성 (NEW BILL)</span></div>
@@ -647,7 +648,7 @@
                 <!-- 검색 + 태그 필터 -->
                 <div class="bill-search-bar">
                     <input type="text" id="billSearchInput" placeholder="법안 검색..." oninput="renderBillList(); renderArchiveList();" data-i18n-placeholder="sim.contentTable.1">
-                    <button onclick="document.getElementById('billSearchInput').value=''; activeBillTagFilter=null; renderBillList(); renderArchiveList();" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
+                    <button data-ic onclick="document.getElementById('billSearchInput').value=''; activeBillTagFilter=null; renderBillList(); renderArchiveList();" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
                 </div>
                 <div class="bill-tag-filter" id="billTagFilter"></div>
 
@@ -781,7 +782,7 @@
                 <div id="contentArchive" class="sub-tab-content">
                     <div class="bill-search-bar" style="margin-bottom:8px;">
                         <input type="text" id="archiveSearchInput" placeholder="기록 검색..." oninput="renderArchiveList('law');" data-i18n-placeholder="sim.contentArchive.1">
-                        <button onclick="document.getElementById('archiveSearchInput').value=''; renderArchiveList('law');" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
+                        <button data-ic onclick="document.getElementById('archiveSearchInput').value=''; renderArchiveList('law');" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
                     </div>
                     <div class="bill-tag-filter archive-body-filter" id="archiveBodyFilter"></div>
                     <div class="bill-tag-filter" id="archiveStatusFilter"></div>
@@ -864,7 +865,7 @@
                                     style="flex:1;padding:8px;font-family:inherit;font-size:0.9rem;background:transparent;color:#663333;border:2px solid #663333;cursor:pointer;letter-spacing:1px;" data-i18n="sim.contentTerritory.4">제거</button>
                                 <button id="districtModeName" onclick="districtSetMode('name')"
                                     style="flex:1;padding:8px;font-family:inherit;font-size:0.9rem;background:transparent;color:#666633;border:2px solid #666633;cursor:pointer;letter-spacing:1px;" data-i18n="sim.contentDate.11">이름</button>
-                                <button id="districtModeNone" onclick="districtSetMode('none')"
+                                <button data-ic id="districtModeNone" onclick="districtSetMode('none')"
                                     style="flex:0 0 44px;padding:8px;font-family:inherit;font-size:0.9rem;background:transparent;color:#555;border:2px solid #444;cursor:pointer;" title="선택 해제 (이동/확대만)" data-i18n-title="sim.contentTerritory.5">✕</button>
                             </div>
                             <div style="padding:6px 8px;background:#0a0c10;border:1px solid #222;font-size:0.78rem;color:#444;margin-bottom:10px;" data-i18n="sim.contentTerritory.6">
@@ -1225,7 +1226,7 @@
                     <!-- 총선 · 대선(총리 선거) · 지방선거 · 국민투표 기록을 한곳에 — 검색 · 종류 필터 -->
                     <div class="bill-search-bar" style="margin-bottom:8px;">
                         <input type="text" id="elecRecordSearchInput" placeholder="기록 검색..." oninput="elecRenderRecords();" data-i18n-placeholder="sim.contentArchive.1">
-                        <button onclick="document.getElementById('elecRecordSearchInput').value=''; elecRenderRecords();" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
+                        <button data-ic onclick="document.getElementById('elecRecordSearchInput').value=''; elecRenderRecords();" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
                     </div>
                     <div class="bill-tag-filter" id="elecRecordKindFilter"></div>
                     <div id="elecRecordList" style="margin-top:8px;"></div>
@@ -1667,7 +1668,7 @@
                 <div id="contentCouncilArchive" class="sub-tab-content">
                     <div class="bill-search-bar" style="margin-bottom:8px;">
                         <input type="text" id="councilArchiveSearchInput" placeholder="기록 검색..." oninput="renderArchiveList('council');" data-i18n-placeholder="sim.contentArchive.1">
-                        <button onclick="document.getElementById('councilArchiveSearchInput').value=''; renderArchiveList('council');" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
+                        <button data-ic onclick="document.getElementById('councilArchiveSearchInput').value=''; renderArchiveList('council');" style="background:transparent;border:1px solid #333;color:#555;padding:4px 8px;font-family:'NeoDunggeunmo','VT323',monospace;cursor:pointer;" title="초기화" data-i18n-title="sim.contentTable.2">✕</button>
                     </div>
                     <div class="bill-tag-filter" id="councilArchiveStatusFilter"></div>
                     <div class="bill-tag-filter" id="councilArchiveTagFilter"></div>
@@ -1717,14 +1718,14 @@
             <button class="disp-tab-btn"         id="dispTabSenate"   data-tab="senate" onclick="switchDispTab('senate')" data-i18n="sim.contentSettings.6">상원</button>
             <button class="disp-tab-btn"         id="dispTabThird"    data-tab="third" onclick="switchDispTab('third')" style="display:none;" data-i18n="sim.contentSettings.7">삼원</button>
             <button class="disp-tab-btn"         id="dispTabCabinet"  data-tab="cabinet" onclick="switchDispTab('cabinet')" data-i18n="sim.contentSystem.9">내각</button>
-            <button class="disp-tab-btn"         id="dispTabDistrict" data-tab="district" onclick="switchDispTab('district')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.contentTerritory.1">지역구</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('district')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabTendency" data-tab="tendency" onclick="switchDispTab('tendency')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabTendency.1">성향</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('tendency')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabRegion" data-tab="region" onclick="switchDispTab('region')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.mainContentNation.3">권역</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('region')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabElecResultHouse" data-tab="elecResultHouse" onclick="switchDispTab('elecResultHouse')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultHouse.1">하원 선거결과</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultHouse')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabElecResultSenate" data-tab="elecResultSenate" onclick="switchDispTab('elecResultSenate')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultSenate.1">상원 선거결과</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultSenate')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabElecResultThird" data-tab="elecResultThird" onclick="switchDispTab('elecResultThird')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultThird.1">삼원 선거결과</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultThird')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabFraud" data-tab="fraud" onclick="switchDispTab('fraud')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabFraud.1">부정선거</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('fraud')">×</span></button>
-            <button class="disp-tab-btn"         id="dispTabPopVote" data-tab="popVote" onclick="switchDispTab('popVote')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabPopVote.1">지방선거 결과</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('popVote')">×</span></button>
+            <button class="disp-tab-btn"         id="dispTabDistrict" data-tab="district" onclick="switchDispTab('district')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.contentTerritory.1">지역구</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('district')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabTendency" data-tab="tendency" onclick="switchDispTab('tendency')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabTendency.1">성향</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('tendency')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabRegion" data-tab="region" onclick="switchDispTab('region')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.mainContentNation.3">권역</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('region')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabElecResultHouse" data-tab="elecResultHouse" onclick="switchDispTab('elecResultHouse')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultHouse.1">하원 선거결과</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultHouse')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabElecResultSenate" data-tab="elecResultSenate" onclick="switchDispTab('elecResultSenate')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultSenate.1">상원 선거결과</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultSenate')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabElecResultThird" data-tab="elecResultThird" onclick="switchDispTab('elecResultThird')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabElecResultThird.1">삼원 선거결과</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('elecResultThird')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabFraud" data-tab="fraud" onclick="switchDispTab('fraud')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabFraud.1">부정선거</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('fraud')">✕</span></button>
+            <button class="disp-tab-btn"         id="dispTabPopVote" data-tab="popVote" onclick="switchDispTab('popVote')" style="display:none;"><span class="disp-tab-label" data-i18n="sim.dispTabPopVote.1">지방선거 결과</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('popVote')">✕</span></button>
             <!-- 날짜 · 회기 줄: 1줄 = 날짜 + 진행(▶ +1일 · ▶▶ +7일 · ▶▶▶ +1개월) + 설정, 2줄 = 회기 + 다음 회기 종류 토글 + 다음 회기
                  진행 버튼은 연 · 월 · 일 날짜, 다음 회기 버튼들은 개별형 회기일 때만 보임 -->
             <div class="disp-info-bar" id="dispInfoBar">
@@ -1735,7 +1736,7 @@
                     <button type="button" class="dib-btn dib-play" onclick="advanceNationDate(1,'month')" title="한 달 진행 (+1개월)" aria-label="한 달 진행" data-i18n-title="sim.dispDateControls.5" data-i18n-aria-label="sim.dispDateControls.6">▶▶▶</button>
                 </span>
                 <button type="button" class="dib-btn dib-settings" id="dispDateSettingsBtn" onclick="event.stopPropagation();openNationDateSettings()" title="날짜 · 회기 설정" aria-label="날짜 · 회기 설정" data-i18n-title="sim.main.1" data-i18n-aria-label="sim.main.1">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+                    <svg data-px="gear" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
                 </button>
                 <span id="worldTimeBar" class="cp-time-bar" role="group" aria-label="게임 시간 조작" data-world-time hidden data-i18n-aria-label="sim.dispInfoBar.1"></span>
                 <span id="campaignTimeBar" class="cp-time-bar" role="group" aria-label="시나리오 시간 조작" data-campaign-time hidden data-i18n-aria-label="sim.dispInfoBar.2"></span>
@@ -1840,10 +1841,10 @@
                     <h3 style="margin:0;border:none;padding:0;"><span class="tno-prompt">&gt; </span><span data-i18n="sim.dispPanelDistrict.1">지역구 맵</span></h3>
                     <div style="display:flex;gap:4px;">
                         <span id="districtZoomControls" style="display:none;gap:4px;">
-                            <button onclick="districtZoom(1.2)"      style="background:#111;border:1px solid #333;color:#aaa;padding:3px 10px;cursor:pointer;font-family:inherit;">+</button>
-                            <button onclick="districtZoom(1/1.2)"    style="background:#111;border:1px solid #333;color:#aaa;padding:3px 10px;cursor:pointer;font-family:inherit;">−</button>
+                            <button data-ic onclick="districtZoom(1.2)"      style="background:#111;border:1px solid #333;color:#aaa;padding:3px 10px;cursor:pointer;font-family:inherit;">➕</button>
+                            <button data-ic onclick="districtZoom(1/1.2)"    style="background:#111;border:1px solid #333;color:#aaa;padding:3px 10px;cursor:pointer;font-family:inherit;">➖</button>
                             <button onclick="districtFitView()"      style="background:#111;border:1px solid #333;color:#aaa;padding:3px 10px;cursor:pointer;font-family:inherit;">⊡</button>
-                            <button onclick="districtResetView()"    style="background:#111;border:1px solid #333;color:#555;padding:3px 10px;cursor:pointer;font-family:inherit;">↺</button>
+                            <button data-ic onclick="districtResetView()"    style="background:#111;border:1px solid #333;color:#555;padding:3px 10px;cursor:pointer;font-family:inherit;">↺</button>
                         </span>
                         <span id="districtSvgViewControls" style="display:none;gap:4px;">
                             <button onclick="districtSvgResetView()" style="background:#111;border:1px solid #333;color:#555;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:0.8rem;" data-i18n="sim.dispPanelDistrict.2">↺ 위치 초기화</button>

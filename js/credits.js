@@ -52,7 +52,7 @@
         box = document.createElement('div');
         box.className = 'credits-overlay';
         box.innerHTML = `<div class="credits-modal" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
-            <div class="credits-head"><h2 id="creditsTitle">${T('credits.title')}</h2><button type="button" class="credits-x" data-close aria-label="${T('credits.close')}">✕</button></div>
+            <div class="credits-head"><h2 id="creditsTitle">${T('credits.title')}</h2><button data-ic type="button" class="credits-x" data-close aria-label="${T('credits.close')}">✕</button></div>
             <div class="credits-body">
                 <h3>${T('credits.made')}</h3>${people([{ name: 'Pilcrow1926' }])}
                 <h3>${T('credits.presets')}</h3>${people(makers)}

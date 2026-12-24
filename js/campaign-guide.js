@@ -124,7 +124,7 @@
                     else fields += input('number', v.value ?? v.add, i18n('maker.campaignGuide.61'), 'number');
                 }
             } else fields = `<div class="cpg-custom"><b>${esc(i18n('maker.campaignGuide.62'))}</b><code>${esc(JSON.stringify(rule))}</code><small>${esc(i18n('maker.campaignGuide.63'))}</small></div>`;
-            return `<div class="cpg-rule" data-gr="${i}">${fields}<button type="button" class="scn-x" data-gr-remove aria-label="${esc(i18n('maker.campaignGuide.64'))}">×</button></div>`;
+            return `<div class="cpg-rule" data-gr="${i}">${fields}<button data-ic type="button" class="scn-x" data-gr-remove aria-label="${esc(i18n('maker.campaignGuide.64'))}">✕</button></div>`;
         }).join('');
         return `<section class="cpg-rules" data-guide="${esc(path)}" data-gkind="${kind}"><div class="scn-row"><b>${esc(label)}</b><span class="scn-grow"></span>${kind === 'cond' ? select('join',[['all',esc(i18n('maker.campaignGuide.65'))],['any',esc(i18n('maker.campaignGuide.66'))]],join) : ''}</div>${html && PV() && items.some(x => x && pvDef(Object.keys(x)[0], kind)) ? html + `<p class="scn-dim">${esc(i18n('pv.rule.note', { ver: HemiDev.usedVer(items) }))}</p>` : html || `<p class="scn-dim">${kind === 'cond' ? esc(i18n('maker.campaignGuide.67')) : esc(i18n('maker.campaignGuide.68'))}</p>`}<button type="button" class="scn-btn" data-gr-add>+ ${kind === 'cond' ? esc(i18n('maker.campaignGuide.69')) : esc(i18n('maker.campaignGuide.70'))} ${esc(i18n('sim.contentTerritory.3'))}</button></section>`;
     }

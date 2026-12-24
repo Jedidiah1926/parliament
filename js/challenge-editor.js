@@ -140,7 +140,7 @@
         }
         return `<div class="scn-cond" data-list="${key}" data-i="${i}">
             <div class="scn-row"><select class="scn-in" data-kind>${KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}${PV_KINDS.length ? `<optgroup label="${esc(i18n('pv.rule.group'))}">${PV_KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>` : pk ? `<option value="${esc(k)}" selected>${esc(pk)}</option>` : ''}</select>
-                <span class="scn-grow"></span><button type="button" class="scn-x" data-up title="${esc(i18n('sim.legis.7'))}">↑</button><button type="button" class="scn-x" data-del title="${esc(i18n('sim.coup.71'))}">×</button></div>
+                <span class="scn-grow"></span><button data-ic type="button" class="scn-x" data-up title="${esc(i18n('sim.legis.7'))}">↑</button><button data-ic type="button" class="scn-x" data-del title="${esc(i18n('sim.coup.71'))}">✕</button></div>
             <div class="scn-row scn-fields">${fields}</div>
             <div class="scn-row"><input class="scn-in scn-grow" data-text value="${esc(g.text || '')}" placeholder="${esc(autoText(k, p))}">
                 ${key === 'goals' ? `<label class="scn-check"><input type="checkbox" data-opt ${g.required === false ? 'checked' : ''}> ${esc(i18n('sim.main.24'))}</label><label class="scn-check"><input type="checkbox" data-hold ${g.hold ? 'checked' : ''}> ${esc(i18n('maker.challengeEditor.44'))}</label>` : ''}</div>

@@ -103,7 +103,19 @@
         // 열 수 있는 티저 (개발자 모드면 전부)
         pageFor: ver => { const t = TEASERS.find(x => x.ver === ver); return t ? t.file : ''; },
         // 이야기(시나리오 · 챌린지)를 열 화면 — 미리보기 조건 · 효과를 썼으면 그 기능이 있는 미리보기, 아니면 본편
-        playPage: data => { const v = usedVer(data); return (v && isOn() && TEASERS.find(x => x.ver === v) || { file: 'main.html' }).file; }, usedVer,
+        playPage: data => { const v = usedVer(data), want = window.HemiDev.target; return (isOn() && (TEASERS.find(x => x.ver === v && !(want && want.ver > v)) || want) || { file: 'main.html' }).file; }, usedVer,
+        target: null, // 시작 화면이 미리보기의 세이브를 고르는 중이면 그 티저 (index.html?teaser=74)
+        // 미리보기의 세이브를 고르는 곳 — 저장 공간이 따로라 처음에는 세이브가 없다. 있으면 바로 그 화면으로
+        pickUrl: id => `index.html?teaser=${id}#saves`,
+        entry: t => { try { const a = JSON.parse(localStorage.getItem(`hemicycleTeaserV2-${t.id}:hemiParliamentSaveSlots`) || '[]'); if (Array.isArray(a) && a.some(s => s && s.id && !s.isAutosave)) return t.file; } catch (e) { /* 읽지 못하면 고르는 곳으로 */ } return window.HemiDev.pickUrl(t.id); },
+        // 세이브(글자)를 복사본으로 넘겨 그 티저 화면에서 연다 — 원본은 그대로. open: 열리면 보여 줄 탭의 id
+        async openCopy(file, name, text, open) {
+            ['hemiBootPresetId', 'hemiBootNewSaveName', 'hemiBootLoadSlotId', 'hemiBootImportedStateJSON', 'hemiBootImportedName', 'hemiBootImportPending'].forEach(k => sessionStorage.removeItem(k));
+            try { sessionStorage.setItem('hemiBootImportedStateJSON', text); sessionStorage.setItem('hemiBootImportedName', name); }
+            catch (e) { sessionStorage.removeItem('hemiBootImportedStateJSON'); await window.HemiFile.stash('bootImport', { name, text }); sessionStorage.setItem('hemiBootImportPending', '1'); }
+            try { if (open) sessionStorage.setItem('hemiPreviewOpenTab', open); else sessionStorage.removeItem('hemiPreviewOpenTab'); } catch (e) { /* 탭만 안 열린다 */ }
+            location.href = file;
+        },
         get teasers() { return DEMO ? [] : TEASERS.filter(t => canOpen(t.id)); } };
 
     // 티저 페이지 잠금 — 개발자 모드가 아니면 설정 › 기타 설정으로

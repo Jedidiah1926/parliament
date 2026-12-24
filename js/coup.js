@@ -413,7 +413,7 @@
                         <input type="color" data-bf="color" value="${esc(b.color || OFFICER_COLOR)}" title="${esc(i18n('sim.main.25'))}">
                         <input type="text" data-bf="name" value="${esc(b.name)}" placeholder="${esc(i18n('sim.coup.70'))}">
                         <span class="coup-dim coup-small">${esc(i18n('sim.common.people', { count: T.military.filter(m => m.branchId === b.id).length }))}</span>
-                        <button type="button" class="coup-x" data-bact="del" title="${esc(i18n('sim.coup.71'))}">✕</button>
+                        <button data-ic type="button" class="coup-x" data-bact="del" title="${esc(i18n('sim.coup.71'))}">✕</button>
                     </div>`).join('')}
                 <div class="coup-row">
                     <button class="add-btn" data-bact="add" style="flex:1;">${esc(i18n('sim.coup.72'))}</button>
@@ -429,7 +429,7 @@
                     <div class="coup-officer-main">
                         <div class="coup-row">
                             <input type="text" data-f="role" value="${esc(m.role)}" placeholder="${esc(i18n('sim.coup.75'))}" class="coup-role" ${m.cabinetId ? 'disabled' : ''}>
-                            <button type="button" class="coup-x" data-act="del" title="${esc(i18n('sim.coup.71'))}">✕</button>
+                            <button data-ic type="button" class="coup-x" data-act="del" title="${esc(i18n('sim.coup.71'))}">✕</button>
                         </div>
                         <input type="text" data-f="name" value="${esc(m.name)}" placeholder="${esc(i18n('sim.contentDate.11'))}" ${m.cabinetId ? 'disabled' : ''}>
                         <div class="coup-row coup-field"><span>${esc(i18n('sim.coup.76'))}</span><select data-f="branchId">${branchOpts(m.branchId)}</select></div>

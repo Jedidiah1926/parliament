@@ -482,7 +482,7 @@
                 <div class="royal-row">
                     <input type="color" value="${esc(d.color)}" data-df="color" title="${esc(i18n('sim.royal.116'))}">
                     <input type="text" value="${esc(d.name)}" data-df="name" placeholder="${esc(i18n('sim.royal.117'))}" class="royal-grow">
-                    <button type="button" class="royal-x" data-dact="del" title="${esc(i18n('sim.royal.118'))}">✕</button>
+                    <button data-ic type="button" class="royal-x" data-dact="del" title="${esc(i18n('sim.royal.118'))}">✕</button>
                 </div>
                 <div class="royal-row"><span class="royal-dim">${esc(i18n('sim.royal.119'))}</span><select data-df="rule" class="royal-grow">${Object.entries(RULES).map(([k, t]) => `<option value="${k}" ${d.rule === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
                 <div id="royalCl_${esc(d.id)}" class="royal-claimants">
@@ -496,10 +496,10 @@
                                 <span class="royal-rank">${isKing ? '👑' : r ? esc(i18n('sim.royal.122', { r })) : '—'}</span>
                                 <input type="text" value="${esc(c.name)}" data-cf="name" placeholder="${esc(i18n('sim.contentDate.11'))}" class="royal-grow">
                                 <select data-cf="gender" title="${esc(i18n('sim.royal.123'))}"><option value="m" ${c.gender !== 'f' ? 'selected' : ''}>${esc(i18n('sim.royal.124'))}</option><option value="f" ${c.gender === 'f' ? 'selected' : ''}>${esc(i18n('sim.royal.126'))}</option></select>
-                                <button type="button" class="royal-x" data-cact="del" title="${esc(i18n('sim.royal.125'))}">✕</button>
+                                <button data-ic type="button" class="royal-x" data-cact="del" title="${esc(i18n('sim.royal.125'))}">✕</button>
                             </div>
                             <input type="text" value="${esc(c.title)}" data-cf="title" placeholder="${esc(i18n('sim.royal.127'))}">
-                            <div class="royal-chips">${(c.partyIds || []).map(pid => { const p = partyById(pid); return p ? `<span class="royal-chip" style="--pc:${esc(p.color)}">${esc(p.abbr || p.name)}<button type="button" data-unback="${esc(pid)}" title="${esc(i18n('sim.royal.128'))}">×</button></span>` : ''; }).join('')}
+                            <div class="royal-chips">${(c.partyIds || []).map(pid => { const p = partyById(pid); return p ? `<span class="royal-chip" style="--pc:${esc(p.color)}">${esc(p.abbr || p.name)}<button data-ic type="button" data-unback="${esc(pid)}" title="${esc(i18n('sim.royal.128'))}">✕</button></span>` : ''; }).join('')}
                                 <select data-cf="back" class="royal-back"><option value="">${esc(i18n('sim.royal.129'))}</option>${parties.filter(p => !isInd(p) && !(c.partyIds || []).map(String).includes(String(p.id))).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
                             </div>
                         </div>

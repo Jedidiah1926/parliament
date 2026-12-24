@@ -441,11 +441,11 @@
             <div class="nw-types">${plist.map(p => `<button type="button" class="nw-chip ${a.links.parties.map(String).includes(String(p.id)) ? 'on' : ''}" data-link-party="${esc(p.id)}" style="--c:${esc(p.color || '#888')}">${esc(p.name)}</button>`).join('') || `<span class="nw-dim">${esc(i18n('sim.siege.129'))}</span>`}</div>
             <label class="nw-check"><input type="checkbox" data-link-gov ${a.links.gov ? 'checked' : ''}> ${esc(i18n('sim.news.49'))}${esc(tg.filter(t => t.key !== 'cabinet').map(t => t.label + (t.name ? ' ' + t.name : '')).join(' · ') || esc(i18n('sim.contentSystem.9')))})</label>
             <label class="nw-lab">${esc(i18n('sim.news.50'))}</label>
-            <div class="nw-row">${a.links.people.map(id => { const pp = people.find(x => x.id === id); return `<span class="nw-tag">${esc(pp ? pp.name : id)} <button type="button" data-unlink-person="${esc(id)}">×</button></span>`; }).join('')}
+            <div class="nw-row">${a.links.people.map(id => { const pp = people.find(x => x.id === id); return `<span class="nw-tag">${esc(pp ? pp.name : id)} <button data-ic type="button" data-unlink-person="${esc(id)}">✕</button></span>`; }).join('')}
                 <input class="nw-in" data-add-person list="nwPeople" placeholder="${esc(i18n('sim.news.51'))}" style="width:140px"></div>
             <datalist id="nwPeople">${people.slice(0, 2000).map(pp => `<option value="${esc(pp.name)}">`).join('')}</datalist>
             <label class="nw-lab">${esc(i18n('sim.result.7'))}</label>
-            <div class="nw-row">${a.links.bills.map(id => { const b = billList.find(x => String(x.id) === String(id)); return `<span class="nw-tag">${esc(b ? b.title : id)} <button type="button" data-unlink-bill="${esc(id)}">×</button></span>`; }).join('')}
+            <div class="nw-row">${a.links.bills.map(id => { const b = billList.find(x => String(x.id) === String(id)); return `<span class="nw-tag">${esc(b ? b.title : id)} <button data-ic type="button" data-unlink-bill="${esc(id)}">✕</button></span>`; }).join('')}
                 <select class="nw-in" data-add-bill><option value="">${esc(i18n('sim.news.52'))}</option>${billList.filter(b => !a.links.bills.map(String).includes(String(b.id))).map(b => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}</select></div>
 
             <div class="nw-sec">${esc(i18n('sim.news.53'))}</div>
@@ -456,7 +456,7 @@
                     <optgroup label="${esc(i18n('sim.news.grpApproval'))}">${tg.map(t => `<option value="approval:${t.key}" ${ef.target === 'approval' && ef.which === t.key ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</optgroup>
                 </select>
                 <input class="nw-in nw-num" type="number" step="0.1" min="-30" max="30" data-eff-delta value="${esc(ef.delta)}"> <span class="nw-dim">%p</span>
-                <button type="button" class="nw-x" data-eff-del title="${esc(i18n('sim.coup.71'))}">×</button></div>`).join('')}
+                <button data-ic type="button" class="nw-x" data-eff-del title="${esc(i18n('sim.coup.71'))}">✕</button></div>`).join('')}
             <div class="nw-row"><button type="button" class="nw-btn" data-eff-add>${esc(i18n('sim.news.55'))}</button>
                 ${a.links.parties.length ? `<button type="button" class="nw-btn" data-eff-fromlinks>${esc(i18n('sim.news.56'))}</button>` : ''}</div>
             <div data-media-note></div>
@@ -588,7 +588,7 @@
             ...a.links.bills.map(id => billList.find(x => String(x.id) === String(id))).filter(Boolean).map(b => `<span class="nw-tag">📜 ${esc(b.title)}</span>`),
         ];
         const ov = el(`<div class="nw-overlay"><article class="nw-read" role="dialog" aria-modal="true">
-            <button type="button" class="nw-read-x" aria-label="${esc(i18n('sim.main.2'))}">×</button>
+            <button data-ic type="button" class="nw-read-x" aria-label="${esc(i18n('sim.main.2'))}">✕</button>
             <div class="nw-card-top"><span class="nw-type" style="--c:${TYPE_COLOR[a.type] || '#888'}">${esc(TYPE_LABEL[a.type] || esc(i18n('sim.news.10')))}</span><span class="nw-dim">${esc([a.outlet, labelOf(keyOf(a.date))].filter(Boolean).join(' · '))}</span></div>
             <h2 class="nw-read-title">${esc(a.title || esc(i18n('sim.news.8')))}</h2>
             ${a.subtitle ? `<div class="nw-read-sub">${esc(a.subtitle)}</div>` : ''}
@@ -668,7 +668,7 @@
         const after = document.getElementById('dispTabEconomy') || document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         const ref = document.getElementById('dispPanelEconomy') || document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!after || !ref) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabNews" data-tab="news" onclick="switchDispTab('news')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.news.91'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('news')">×</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabNews" data-tab="news" onclick="switchDispTab('news')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.news.91'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('news')">✕</span></button>`), after.nextSibling);
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelNews"><div class="chamber-box nw-disp"><div class="nw-disp-bar" id="nwDispBar"></div><div id="nwDisp"></div></div></div>`), ref.nextSibling);
     })();
     const dispActive = () => !!document.getElementById('dispPanelNews')?.classList.contains('active');

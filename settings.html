@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="css/modern.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+    <link rel="stylesheet" href="css/icons.css">
     <link rel="stylesheet" href="css/settings.css">
     <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
     <script src="js/pickers.js"></script>
@@ -50,13 +51,13 @@
         <nav class="side-nav" id="settingsNav" data-i18n-aria-label="settings.nav" aria-label="설정 분류">
             <div class="mn-panel">
                 <div class="mn-search">
-                    <svg class="mn-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+                    <svg data-px="search" class="mn-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
                     <input type="search" id="settingsSearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="settings.search" placeholder="설정 찾기" data-i18n-aria-label="settings.search" aria-label="설정 찾기">
                     <div class="mn-search-results" id="settingsSearchResults" hidden></div>
                 </div>
                 <div class="mn-groups">
                     <section class="mn-group" data-tone="info">
-                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🖥</span><span class="mn-label" data-i18n="settings.group.look">화면</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🖥</span><span class="mn-label" data-i18n="settings.group.look">화면</span><svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="mn-items">
                             <button type="button" class="mn-item" data-section="theme"><span class="mn-text" data-i18n="settings.theme">테마</span></button>
                             <button type="button" class="mn-item" data-section="font"><span class="mn-text" data-i18n="settings.font">폰트</span></button>
@@ -64,14 +65,14 @@
                         </div>
                     </section>
                     <section class="mn-group" data-tone="purple">
-                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🎬</span><span class="mn-label" data-i18n="settings.group.play">게임</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">🎬</span><span class="mn-label" data-i18n="settings.group.play">게임</span><svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="mn-items">
                             <button type="button" class="mn-item" data-section="play"><span class="mn-text" data-i18n="settings.play">진행 · 연출</span></button>
                             <button type="button" class="mn-item" data-section="save"><span class="mn-text" data-i18n="settings.save">저장</span></button>
                         </div>
                     </section>
                     <section class="mn-group" data-tone="gold">
-                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">⚙</span><span class="mn-label" data-i18n="settings.group.system">시스템</span><svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button type="button" class="mn-group-head"><span class="mn-icon" aria-hidden="true">⚙</span><span class="mn-label" data-i18n="settings.group.system">시스템</span><svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         <div class="mn-items">
                             <button type="button" class="mn-item" data-section="lang"><span class="mn-text" data-i18n="settings.lang">언어</span></button>
                             <button type="button" class="mn-item" data-section="update" id="navUpdate" hidden><span class="mn-text" data-i18n="settings.update">업데이트</span></button>
@@ -156,7 +157,7 @@
                         </div>
                         <div class="set-row" id="zoomRow" hidden>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.zoom">화면 배율</div><div class="set-desc" data-i18n="settings.display.zoomHint">글자와 버튼을 모두 키우거나 줄입니다 (Ctrl + · Ctrl − · Ctrl 0)</div></div>
-                            <div class="set-ctl"><div class="set-step"><button type="button" onclick="stepZoom(-1)" data-i18n-aria-label="settings.display.zoomOut" aria-label="작게">−</button><output id="zoomValue">100%</output><button type="button" onclick="stepZoom(1)" data-i18n-aria-label="settings.display.zoomIn" aria-label="크게">+</button></div></div>
+                            <div class="set-ctl"><div class="set-step"><button data-ic type="button" onclick="stepZoom(-1)" data-i18n-aria-label="settings.display.zoomOut" aria-label="작게">➖</button><output id="zoomValue">100%</output><button data-ic type="button" onclick="stepZoom(1)" data-i18n-aria-label="settings.display.zoomIn" aria-label="크게">➕</button></div></div>
                         </div>
                     </div>
                     </div>

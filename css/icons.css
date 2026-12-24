@@ -1,0 +1,7 @@
+/* 아이콘 하나만 든 단추 (data-ic) — 글자 여백 · 칸 너비가 어떻든 아이콘을 상자 한가운데에 둔다.
+   새로 만드는 닫기 · 지우기 · 더하기 단추에는 data-ic를 붙이고 ✕ ➕ ➖ 같은 아이콘 글자를 쓴다 (X · × · + 글자는 높이가 맞지 않는다) */
+[data-ic] { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-indent: 0; letter-spacing: 0; }
+[data-ic][hidden] { display: none; }
+/* 네온의 큰 픽셀 그림 */
+html:not([data-theme-family="modern"]) :is(.home-menu-icon, .home-lang-btn) svg[data-px] { --px: 2; }
+html:not([data-theme-family="modern"]) .mm-empty svg[data-px] { --px: 3; }

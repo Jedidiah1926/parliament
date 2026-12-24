@@ -556,7 +556,7 @@
             <div class="hist-succ-row"><select data-sl="from">${known.map(k => `<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</select><span>→</span>
                 <select data-sl="to">${known.map((k, i) => `<option value="${esc(k.id)}" ${i === 1 ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select>
                 <button type="button" class="hist-btn" data-act="link">${esc(i18n('sim.history.47'))}</button></div>
-            ${(S.succession || []).map(l => `<div class="hist-snap">${dotHtml(colorOf(l.from))}<span>${esc(nameOf(l.from))}</span><span class="hist-dim">→</span>${dotHtml(colorOf(l.to))}<span style="flex:1">${esc(nameOf(l.to))}</span><button type="button" class="hist-x" data-unlink="${l.id}" title="${esc(i18n('sim.history.48'))}">×</button></div>`).join('')}
+            ${(S.succession || []).map(l => `<div class="hist-snap">${dotHtml(colorOf(l.from))}<span>${esc(nameOf(l.from))}</span><span class="hist-dim">→</span>${dotHtml(colorOf(l.to))}<span style="flex:1">${esc(nameOf(l.to))}</span><button data-ic type="button" class="hist-x" data-unlink="${l.id}" title="${esc(i18n('sim.history.48'))}">✕</button></div>`).join('')}
         </details>`;
     }
 
@@ -577,7 +577,7 @@
             ${snaps.length ? `<div class="hist-card">${changeTable(snaps)}</div>` : ''}
             ${successionPanel()}
             ${snaps.length ? `<details class="hist-fold"><summary>${esc(i18n('sim.history.55', { count: snaps.length }))}</summary>
-                ${snaps.slice().reverse().map(sn => `<div class="hist-snap"><input type="text" value="${esc(sn.label)}" placeholder="${esc(sn.date || esc(i18n('sim.history.56')))}" data-label="${sn.id}"><span class="hist-dim">${esc(sn.date)} · ${sn.total}${esc(i18n('sim.party.11'))}${sn.source === 'election' ? esc((" " + i18n('sim.history.57'))) : sn.source === 'succession' ? esc((" " + i18n('sim.history.58'))) : String(sn.source).startsWith('rec:') ? esc((" " + i18n('sim.history.59'))) : ''}</span><button type="button" class="hist-x" data-del="${sn.id}" title="${esc(i18n('sim.history.60'))}">×</button></div>`).join('')}
+                ${snaps.slice().reverse().map(sn => `<div class="hist-snap"><input type="text" value="${esc(sn.label)}" placeholder="${esc(sn.date || esc(i18n('sim.history.56')))}" data-label="${sn.id}"><span class="hist-dim">${esc(sn.date)} · ${sn.total}${esc(i18n('sim.party.11'))}${sn.source === 'election' ? esc((" " + i18n('sim.history.57'))) : sn.source === 'succession' ? esc((" " + i18n('sim.history.58'))) : String(sn.source).startsWith('rec:') ? esc((" " + i18n('sim.history.59'))) : ''}</span><button data-ic type="button" class="hist-x" data-del="${sn.id}" title="${esc(i18n('sim.history.60'))}">✕</button></div>`).join('')}
             </details>` : `<div class="hist-empty"><div class="hist-empty-icon">📈</div>${esc(i18n('sim.history.37'))}<br>${esc(i18n('sim.history.61'))}</div>`}`;
         box.querySelectorAll('[data-tlch]').forEach(b => { b.onclick = () => { ui.tlChamber = b.dataset.tlch; renderTimeline(); }; });
         box.querySelector('[data-act="showhist"]').onclick = showHistoryTab;
@@ -955,11 +955,11 @@
                     <div class="hist-bloc-head">
                         <input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#888888')}" data-bc="${esc(b.id)}" title="${esc(i18n('sim.history.149'))}">
                         <input type="text" class="hist-bloc-name" value="${esc(b.name)}" data-bn="${esc(b.id)}" placeholder="${esc(i18n('sim.history.150'))}">
-                        <button type="button" class="hist-x" data-bdel="${esc(b.id)}" title="${esc(i18n('sim.history.151'))}">×</button>
+                        <button data-ic type="button" class="hist-x" data-bdel="${esc(b.id)}" title="${esc(i18n('sim.history.151'))}">✕</button>
                     </div>
                     <input type="text" class="hist-bloc-desc" value="${esc(b.desc || '')}" data-bd="${esc(b.id)}" placeholder="${esc(i18n('sim.history.152'))}">
                     <div class="hist-sub-title">${esc(i18n('sim.history.153'))}</div>
-                    <div class="hist-chips">${(b.ideologies || []).map(x => `<span class="hist-ichip">${esc(x.name)} <small>${rows.filter(r => r.bloc === b.id && r.ideo === x.id).length || ''}</small><button type="button" data-idel="${esc(b.id)}|${esc(x.id)}" title="${esc(i18n('sim.history.60'))}">×</button></span>`).join('') || `<span class="hist-dim">${esc(i18n('sim.contentVote.16'))}</span>`}</div>
+                    <div class="hist-chips">${(b.ideologies || []).map(x => `<span class="hist-ichip">${esc(x.name)} <small>${rows.filter(r => r.bloc === b.id && r.ideo === x.id).length || ''}</small><button data-ic type="button" data-idel="${esc(b.id)}|${esc(x.id)}" title="${esc(i18n('sim.history.60'))}">✕</button></span>`).join('') || `<span class="hist-dim">${esc(i18n('sim.contentVote.16'))}</span>`}</div>
                     <div class="hist-succ-row"><input type="text" placeholder="${esc(i18n('sim.history.154'))}" data-iadd="${esc(b.id)}"><button type="button" class="hist-btn" data-iaddbtn="${esc(b.id)}">${esc(i18n('sim.contentTerritory.3'))}</button></div>
                     <div class="hist-dim hist-small">${esc(i18n('sim.history.155'))} ${ms.length ? ms.map(r => esc(rowName(r))).join(', ') : esc(i18n('sim.contentVote.16'))}</div>
                 </div>`;
@@ -1132,10 +1132,10 @@
                 const b = blocOf(r.bloc);
                 return `<div class="hist-re-row${r.self ? ' self' : ''}" style="--bloc:${esc(b.color)}" data-row="${r.id}">
                     <span class="hist-re-no">${i + 1}</span>
-                    ${r.self ? `<span class="hist-re-flag self" title="${esc(i18n('sim.history.183'))}">${flagHtml(r)}</span>` : `<label class="hist-re-flag" title="${esc(i18n('sim.history.184'))}">${flagHtml(r)}<input type="file" accept="image/*" data-rflag="${r.id}" hidden>${r.flagImg ? `<button type="button" class="hist-re-unflag" data-unflag="${r.id}" title="${esc(i18n('sim.history.185'))}">×</button>` : ''}</label>`}
+                    ${r.self ? `<span class="hist-re-flag self" title="${esc(i18n('sim.history.183'))}">${flagHtml(r)}</span>` : `<label class="hist-re-flag" title="${esc(i18n('sim.history.184'))}">${flagHtml(r)}<input type="file" accept="image/*" data-rflag="${r.id}" hidden>${r.flagImg ? `<button data-ic type="button" class="hist-re-unflag" data-unflag="${r.id}" title="${esc(i18n('sim.history.185'))}">✕</button>` : ''}</label>`}
                     <input type="text" class="hist-re-name" data-rf="name" data-id="${r.id}" value="${esc(r.self ? rowName(r) : r.name)}" ${r.self ? `disabled title="${esc(i18n('sim.history.186'))}"` : `placeholder="${esc(i18n('sim.history.187'))}"`}>
-                    <span class="hist-re-score"><button type="button" data-step="-1" data-id="${r.id}" title="${esc(i18n('sim.history.188'))}">−</button><input type="number" data-rf="score" data-id="${r.id}" value="${Number(r.score) || 0}" min="0" max="999"><button type="button" data-step="1" data-id="${r.id}" title="${esc(i18n('sim.history.189'))}">+</button></span>
-                    ${r.self ? `<span class="hist-re-me" title="${esc(i18n('sim.history.190'))}">★</span>` : `<button type="button" class="hist-x" data-rdel="${r.id}" title="${esc(i18n('sim.history.60'))}">×</button>`}
+                    <span class="hist-re-score"><button data-ic type="button" data-step="-1" data-id="${r.id}" title="${esc(i18n('sim.history.188'))}">➖</button><input type="number" data-rf="score" data-id="${r.id}" value="${Number(r.score) || 0}" min="0" max="999"><button data-ic type="button" data-step="1" data-id="${r.id}" title="${esc(i18n('sim.history.189'))}">➕</button></span>
+                    ${r.self ? `<span class="hist-re-me" title="${esc(i18n('sim.history.190'))}">★</span>` : `<button data-ic type="button" class="hist-x" data-rdel="${r.id}" title="${esc(i18n('sim.history.60'))}">✕</button>`}
                     <span class="hist-re-meta">
                         <select data-rf="bloc" data-id="${r.id}" title="${esc(i18n('sim.history.191'))}">${blocOpts(r)}</select>
                         <select data-rf="ideo" data-id="${r.id}" title="${esc(i18n('sim.history.153'))}" ${b.ideologies.length ? '' : 'disabled'}>${ideoOpts(r)}</select>
@@ -1215,7 +1215,7 @@
     (function addDispTab() {
         const after = document.getElementById('dispTabRegion') || document.getElementById('dispTabCabinet');
         if (!after) return;
-        const btn = el(`<button class="disp-tab-btn" id="dispTabTimeline" data-tab="timeline" onclick="switchDispTab('timeline')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.196'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('timeline')">×</span></button>`);
+        const btn = el(`<button class="disp-tab-btn" id="dispTabTimeline" data-tab="timeline" onclick="switchDispTab('timeline')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.196'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('timeline')">✕</span></button>`);
         after.parentElement.insertBefore(btn, after.nextSibling);
         const ref = document.getElementById('dispPanelRegion') || document.getElementById('dispPanelCabinet');
         if (!ref) return;
@@ -1227,7 +1227,7 @@
     (function addRankDispTab() {
         const after = document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabRanking" data-tab="ranking" onclick="switchDispTab('ranking')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.197'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('ranking')">×</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabRanking" data-tab="ranking" onclick="switchDispTab('ranking')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.197'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('ranking')">✕</span></button>`), after.nextSibling);
         const ref = document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref) return;
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelRanking"><div class="chamber-box hist-rank-box">
@@ -1238,7 +1238,7 @@
     (function addWikiDispTab() {
         const after = document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabWiki" data-tab="wiki" onclick="switchDispTab('wiki')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.198'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('wiki')">×</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabWiki" data-tab="wiki" onclick="switchDispTab('wiki')" style="display:none;"><span class="disp-tab-label">${esc(i18n('sim.history.198'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('wiki')">✕</span></button>`), after.nextSibling);
         const ref = document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref) return;
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelWiki"><div class="chamber-box">

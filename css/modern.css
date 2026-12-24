@@ -2214,7 +2214,7 @@ html[data-theme-family="modern"] .disp-info-bar #dispInfoDate { font-size: 17px;
 html[data-theme-family="modern"] .disp-info-bar #dispInfoSession { font-size: 13px; color: var(--m-text-3) !important; }
 html[data-theme-family="modern"] .dib-btn { color: var(--m-text-3); border: none; border-radius: var(--m-radius-sm); font-family: var(--m-font); font-weight: 600; }
 html[data-theme-family="modern"] .dib-btn:hover { color: var(--m-text); background: var(--m-surface-3); }
-html[data-theme-family="modern"] .dib-play { color: var(--m-text-2); }
+html[data-theme-family="modern"] .dib-play { color: var(--m-text-2); padding: 6px 7px 4px; }
 html[data-theme-family="modern"] .dib-next-type { background: var(--m-surface-2); color: var(--m-text-2); }
 html[data-theme-family="modern"] .dib-next-type.is-extra { background: color-mix(in srgb, var(--m-gold-fill) 14%, var(--m-surface-2)); color: var(--m-gold); }
 

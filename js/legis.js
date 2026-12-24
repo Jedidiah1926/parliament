@@ -80,9 +80,9 @@ function legisRenderArticleEditor(id, articles) {
             <div class="art-row-head">
                 <span class="art-no">${legisEsc(i18n('sim.legis.4', { v: i + 1 }))}</span>
                 <input type="text" class="art-title" placeholder="${legisEsc(i18n('sim.legis.6'))}" value="${legisEsc(a.title)}" maxlength="60">
-                <button type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.7'))}" onclick="legisArticleAction('${id}',${i},'up')" ${i === 0 ? 'disabled style="opacity:0.2"' : ''}>▲</button>
-                <button type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.8'))}" onclick="legisArticleAction('${id}',${i},'down')" ${i === arts.length - 1 ? 'disabled style="opacity:0.2"' : ''}>▼</button>
-                <button type="button" class="remove-btn" title="${legisEsc(i18n('sim.legis.9'))}" onclick="legisArticleAction('${id}',${i},'remove')">X</button>
+                <button data-ic type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.7'))}" onclick="legisArticleAction('${id}',${i},'up')" ${i === 0 ? 'disabled style="opacity:0.2"' : ''}>▲</button>
+                <button data-ic type="button" class="order-btn" title="${legisEsc(i18n('sim.legis.8'))}" onclick="legisArticleAction('${id}',${i},'down')" ${i === arts.length - 1 ? 'disabled style="opacity:0.2"' : ''}>▼</button>
+                <button data-ic type="button" class="remove-btn" title="${legisEsc(i18n('sim.legis.9'))}" onclick="legisArticleAction('${id}',${i},'remove')">✕</button>
             </div>
             <textarea class="art-text" rows="2" placeholder="${legisEsc(i18n('sim.legis.10'))}">${legisEsc(a.text)}</textarea>
         </div>`).join('') + `<button type="button" class="art-add" onclick="legisArticleAction('${id}',-1,'add')">${legisEsc(i18n('sim.legis.11'))}</button>`;
@@ -529,7 +529,7 @@ function renderBillTagPicker(id) {
     const council = typeof isCouncilVotingMode === 'function' && isCouncilVotingMode();
     const sug = id === 'newBillTags' && !council && tags.length && cms.length ? suggestCommitteeFor({ tags }) : undefined;
     box.innerHTML = `
-        <div class="btp-row">${tags.map(t => `<span class="btp-chip"># ${legisEsc(t)}<button type="button" data-del="${legisEsc(t)}" aria-label="${legisEsc(T(i18n('sim.legis.35')))}">×</button></span>`).join('')}<input type="text" class="btp-new" value="${legisEsc(draft)}" placeholder="${legisEsc(T(tags.length ? i18n('sim.legis.36') : i18n('sim.legis.37')))}" aria-label="${legisEsc(T(i18n('sim.legis.38')))}"></div>
+        <div class="btp-row">${tags.map(t => `<span class="btp-chip"># ${legisEsc(t)}<button data-ic type="button" data-del="${legisEsc(t)}" aria-label="${legisEsc(T(i18n('sim.legis.35')))}">✕</button></span>`).join('')}<input type="text" class="btp-new" value="${legisEsc(draft)}" placeholder="${legisEsc(T(tags.length ? i18n('sim.legis.36') : i18n('sim.legis.37')))}" aria-label="${legisEsc(T(i18n('sim.legis.38')))}"></div>
         ${cms.length ? `<div class="btp-sec"><div class="btp-h">${legisEsc(T(i18n('sim.legis.39')))} <span>— ${legisEsc(T(i18n('sim.legis.40')))}</span></div>
             ${cms.map(c => `<div class="btp-cm"><span class="btp-cm-name">${legisEsc(c.name)}</span>${c.tags.map(opt).join('')}</div>`).join('')}</div>`
             : `<div class="btp-hint">${legisEsc(T(i18n('sim.legis.41')))}</div>`}
@@ -594,7 +594,7 @@ function renderCommitteeTab() {
         <div class="vote-panel cm-card">
             <div class="cm-head">
                 <input type="text" class="cm-name" value="${legisEsc(c.name)}" onchange="updateCommittee('${c.id}','name',this.value)">
-                <button class="remove-btn" title="${legisEsc(i18n('sim.legis.55'))}" onclick="removeCommittee('${c.id}')">X</button>
+                <button data-ic class="remove-btn" title="${legisEsc(i18n('sim.legis.55'))}" onclick="removeCommittee('${c.id}')">✕</button>
             </div>
             <div class="cm-fields">
                 ${chambers.length > 1 ? `<label>${legisEsc(i18n('sim.legis.56'))} <select onchange="updateCommittee('${c.id}','chamber',this.value)">${chambers.map(x => `<option value="${x}" ${x === ch ? 'selected' : ''}>${legisEsc(chamberDisplayName(x))}</option>`).join('')}</select></label>` : ''}
