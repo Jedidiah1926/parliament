@@ -11,7 +11,7 @@ const KEY = 'hemiParliamentSaveSlots';
             const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }), p = await ctx.newPage();
             p.setDefaultTimeout(30000);
             p.on('pageerror', e => errors.push(e.message));
-            if (init) await ctx.addInitScript(init);
+            await ctx.addInitScript(() => { localStorage.setItem('hemiPartyUi', 'file'); }); if (init) await ctx.addInitScript(init);
             await p.goto(base + '/main.html');
             await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
             await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial'));

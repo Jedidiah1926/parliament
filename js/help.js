@@ -37,9 +37,10 @@
                     btn: 'subTabParty', open: go('setup', 'party'),
                     desc: i18n('sim.help.6'),
                     inner: [
-                        [i18n('sim.help.partyList'), i18n('sim.help.7')],
-                        [i18n('sim.help.partyOne'), i18n('sim.help.8')],
+                        [i18n('sim.contentParty.1'), i18n('sim.help.7')],
+                        [i18n('sim.contentParty.2'), i18n('sim.help.8')],
                         [i18n('sim.contentParty.3'), i18n('sim.help.9')],
+                        [i18n('sim.help.partyList'), i18n('sim.help.partyListText')],
                     ],
                 },
                 {

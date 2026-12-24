@@ -18,7 +18,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', root = path
             const pop = p.locator('.hemi-pop'), gone = () => pop.waitFor({ state: 'detached' });
             const snap = async n => { if (shot) { await p.waitForTimeout(180); await p.screenshot({ path: `${shot}/${theme}-${n}.png` }); } };
             await p.goto(base + '/index.html');
-            await p.evaluate(t => { localStorage.setItem('hemiThemeMode', t); sessionStorage.setItem('hemiBootPresetId', 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); }, theme);
+            await p.evaluate(t => { localStorage.setItem('hemiThemeMode', t); localStorage.setItem('hemiPartyUi', 'file'); sessionStorage.setItem('hemiBootPresetId', 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); }, theme);
             await p.goto(base + '/main.html');
             await p.waitForFunction(() => !document.getElementById('hemiLoad') && document.querySelector('#sideNav .mn-item')); await p.waitForTimeout(500);
             await p.evaluate(() => { try { HemiTutorial.stop(); } catch (e) { /* 꺼져 있음 */ } });

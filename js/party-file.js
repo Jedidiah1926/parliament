@@ -1,4 +1,5 @@
-// ===== 의회 › 정당 — 한 줄 목록과 정당 파일 =====
+// ===== 의회 › 정당 — 한 줄 목록과 정당 파일 (베타) =====
+// 세이브마다 기존 카드(js/party-cards.js, 기본값)와 이 화면 중 하나를 쓴다 (js/main.js partyUi). 아래 HemiPartyFile의 함수는 카드일 때도 불러도 된다.
 // 목록: 정당마다 한 줄(색 · 이름 · 여당/연정 · 의석 · 지지율). 찾기와 정렬, 원외 · 해산된 정당은 접힌 묶음으로.
 // 정당 파일: 한 줄을 누르면 그 정당 하나만 연다 — 기본 / 당수 · 원내대표 · 로고 / 의석 · 지지율 / 연정 / 파벌 / 당내 정치를
 // 접었다 펴는 묶음으로 모았고, 펼친 묶음만 그린다 (정당 30개 · 파벌 90개여도 칸이 수십 개를 넘지 않게).
@@ -240,14 +241,33 @@
     function draw(box) {
         if (!box) return;
         const p = current(); if (!p) ui.id = null; // 지웠거나 다른 세이브
-        if (bar()) { bar().hidden = !!p; bar().querySelector('#partySort').value = ui.sort; }
-        if (foot()) foot().hidden = !!p;
+        const c = cards();
+        document.getElementById('partyAddCard').hidden = !c; document.getElementById('partyUiPick').hidden = tutoring();
+        document.querySelectorAll('#partyUiPick button').forEach(b => { const on = (b.dataset.partyUi === 'cards') === c; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+        if (bar()) { bar().hidden = c || !!p; bar().querySelector('#partySort').value = ui.sort; }
+        if (foot()) foot().hidden = c ? view !== 'info' : !!p;
         if (!lazyListShown('contentParty')) { lazyListDirty.add('partyInfoList'); return; } // 안 보이는 동안은 적어만 두고 열 때 그린다
         delete box.dataset.partyId;
+        if (cards()) { HemiPartyCards.draw(box, view); box.dataset.partyId = 'cards-' + view; return; }
         if (p) renderFile(box, p); else renderList(box);
     }
     function scroller() { let e = host(); while (e && e !== document.body && !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) e = e.parentElement; return e || document.scrollingElement; }
+    // 기존 카드 — 정보 · 당수 · 로고 중 하나. 튜토리얼은 늘 카드로 진행한다
+    let view = 'info';
+    const tutoring = () => !!(window.HemiTutorial && window.HemiTutorial.active);
+    const cards = () => partyUi !== 'file' || tutoring();
+    const VIEWS = { info: 'sim.contentParty.1', leader: 'sim.contentParty.2', logo: 'sim.contentParty.3' };
+    const goView = v => { view = VIEWS[v] ? v : 'info'; render(); };
+    (window.HemiSideViews = window.HemiSideViews || {}).subTabParty = { list: () => (cards() ? Object.entries(VIEWS).map(([id, k]) => ({ id, label: i18n(k) })) : []), now: () => view, go: goView };
+    function openCard(id, sec) {
+        const p = id == null ? null : listed().find(x => same(x.id, id));
+        if (p) HemiPartyCards.reveal(p);
+        goView(sec === 'people' ? 'leader' : sec); window.HemiSideNav?.sync();
+        if (p) host().querySelector(`[data-party-card="${CSS.escape(String(p.id))}"]`)?.scrollIntoView({ block: 'nearest' });
+    }
     function open(id, sec) {
+        if (cards()) { openCard(id, sec); return; }
+        if (sec === 'logo') sec = 'people';
         const live = groups(), p = id == null ? [...live.main, ...live.extra][0] : listed().find(x => same(x.id, id));
         if (!p) return;
         const sc = scroller(); if (ui.id == null) ui.listTop = sc.scrollTop;
@@ -257,6 +277,7 @@
         if (sec) host().querySelector(`[data-pf-sec="${sec}"]`)?.scrollIntoView({ block: 'nearest' });
     }
     function home() {
+        if (cards()) { goView('info'); window.HemiSideNav?.sync(); return; }
         const was = ui.id; ui.id = null; ui.faction = null; render();
         if (was == null) return;
         scroller().scrollTop = ui.listTop;
@@ -282,10 +303,13 @@
     bar().querySelector('#partySearch').addEventListener('input', e => { ui.q = e.target.value; render(); });
     bar().querySelector('#partySort').addEventListener('change', e => { ui.sort = e.target.value; remember(); render(); });
 
+    document.addEventListener('hemi-tutorial', () => { view = 'info'; render(); });
     window.HemiPartyFile = {
         render, open, home,
         sort(k) { if (SORTS.includes(k)) { ui.sort = k; remember(); render(); } },
-        openFaction(pid, fid) { ui.secs.add('factions'); remember(); ui.faction = fid; if (!same(ui.id, pid)) { ui.id = pid; } render(); },
+        // 사이드바에서 정당을 누름 — 목록과 파일이면 목록으로 (카드는 보던 화면 그대로)
+        tab() { if (!cards()) home(); },
+        openFaction(pid, fid) { if (cards()) { render(); return; } ui.secs.add('factions'); remember(); ui.faction = fid; if (!same(ui.id, pid)) { ui.id = pid; } render(); },
         supportChanged() { try { elecRenderList(); } catch (e) { /* 지지율 화면 준비 전 */ } render(); },
         get now() { return { id: ui.id, sort: ui.sort, faction: ui.faction, sections: [...ui.secs] }; },
     };

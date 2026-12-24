@@ -15,7 +15,7 @@
     <script src="js/desktopsaves.js"></script>
     <script src="js/official.js"></script>
     <script src="js/uimode.js"></script>
-    <script src="js/menu-mode.js"></script>
+    <script src="js/new-save.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 뒤의 스크립트가 처음 그릴 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
@@ -378,7 +378,7 @@
                 <div class="sub-tab-container">
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','assembly')" id="subTabAssembly" data-i18n="sim.mainContentSetup.1">의장 · 표시</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','ideology')" id="subTabIdeology" data-i18n="sim.main.26">이념</button>
-                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party');switchPartyGroupInnerTab('info')" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
+                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party');window.HemiPartyFile&&HemiPartyFile.tab()" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','settings')" id="subTabSettings" data-i18n="sim.mainContentSetup.3">의석 · 원 구성</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','coalition')" id="subTabCoalition" data-i18n="sim.mainContentSetup.4">집권과 연정</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','members')" id="subTabMembers" data-i18n="sim.mainContentSetup.5">지역구 의원</button>
@@ -392,7 +392,7 @@
                 </div>
 
                 <!-- 정당 탭 (내부 탭: 정보/당수/로고) -->
-                <!-- 정당: 한 줄 목록과 정당 파일 (js/party-file.js) -->
+                <!-- 정당: 기존 카드(js/party-cards.js) 또는 한 줄 목록과 정당 파일(js/party-file.js, 베타) -->
                 <div id="contentParty" class="sub-tab-content active">
                     <div id="partyListBar" class="pf-bar">
                         <input type="search" id="partySearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="sim.partyFile.find" data-i18n-aria-label="sim.partyFile.find" placeholder="정당 찾기">
@@ -405,7 +405,19 @@
                         <button type="button" class="add-btn" onclick="addParty('house')" data-i18n="sim.partyFile.add">+ 정당</button>
                     </div>
                     <div id="partyInfoList"></div>
-                    <div id="partyListFoot"><button type="button" class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button></div>
+                    <div id="partyListFoot">
+                        <button type="button" class="add-btn" id="partyAddCard" onclick="addParty('house')" data-i18n="sim.contentParty.4">[+] 정당 추가</button>
+                        <button type="button" class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button>
+                        <!-- 이 세이브의 정당 화면 — 새 세이브는 시작하기 창에서 고른다 -->
+                        <div id="partyUiPick" class="pf-ui-pick">
+                            <div class="pf-sub" id="partyUiTitle" data-i18n="saveSelect.party">정당 화면</div>
+                            <div class="system-radio-group" role="group" aria-labelledby="partyUiTitle">
+                                <button type="button" class="system-radio-btn" data-party-ui="cards" onclick="changeSaveView({ partyUi: 'cards' })" data-i18n="saveSelect.party.cards">기존 카드</button>
+                                <button type="button" class="system-radio-btn" data-party-ui="file" onclick="changeSaveView({ partyUi: 'file' })"><span data-i18n="saveSelect.party.file">목록과 파일</span> <i class="beta-tag">BETA</i></button>
+                            </div>
+                            <div class="pf-dim" data-i18n="saveSelect.party.beta">목록과 파일은 베타 버전입니다. 아직 다듬는 중이라 바뀔 수 있어요</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 설정 탭 (내부 탭: 하원/상원/삼원) -->
@@ -2003,6 +2015,7 @@
     <script src="js/preview/civil.js"></script>
     <script src="js/preview/localgov.js"></script>
     <script src="js/preview/compact.js"></script>
+    <script src="js/party-cards.js"></script>
     <script src="js/party-file.js"></script>
     <script src="js/challenge.js"></script>
     <script src="js/time-mode.js"></script>

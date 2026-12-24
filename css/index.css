@@ -367,6 +367,8 @@
         .ss-mode-row button:hover, .ss-mode-row button:focus-visible { border-color: var(--tno-neon); outline: none; }
         .ss-mode-row button.active { border-color: var(--tno-neon); box-shadow: inset 0 0 0 1px var(--tno-neon); }
         .ss-mode-row button.active b { color: var(--tno-neon); }
+        .ss-mode-row b span { font-size: inherit; color: inherit; }
+        .beta-tag { display: inline-block; margin-left: 4px; padding: 1px 5px; border: 1px solid var(--tno-gold); color: var(--tno-gold); font-size: 0.68rem; font-style: normal; line-height: 1.3; vertical-align: middle; }
 
         .save-select-list {
             display: flex;

@@ -9,7 +9,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         const p = await b.newPage({ viewport: { width: 1500, height: 1000 } }), errors = [];
         p.on('pageerror', e => errors.push(String(e)));
         await p.goto(base + '/index.html');
-        await p.evaluate(() => { localStorage.setItem('hemiTutorialSeen', '1'); sessionStorage.setItem('hemiBootPresetId', 'builtin:japan'); });
+        await p.evaluate(() => { localStorage.setItem('hemiTutorialSeen', '1'); localStorage.setItem('hemiPartyUi', 'file'); sessionStorage.setItem('hemiBootPresetId', 'builtin:japan'); });
         await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad') && document.querySelector('#houseStats .stat-block'), null, { timeout: 60000 });
         // 의석이 많은 두 정당에 파벌 다섯씩 (넷은 의석을 나누고 하나는 남겨 파벌 밖 의석도 생기게)

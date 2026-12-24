@@ -10,7 +10,7 @@
     <script src="js/calendar.js"></script>
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
-    <script src="js/menu-mode.js"></script>
+    <script src="js/new-save.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/settings-window.js"></script>
     <script src="js/theme-show.js"></script>
@@ -258,13 +258,22 @@
                             <input type="text" id="newSaveNameInput" data-i18n-placeholder="saveSelect.blank.placeholder" placeholder="예: 2차 총선 직후" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();startNewSave();}">
                             <button class="menu-btn save-select-start-btn" onclick="startNewSave()" data-i18n="saveSelect.blank.start">생성 후 시작</button>
                         </div>
-                        <!-- 프리셋 · 빈 세이브를 어느 메뉴로 열지 (js/menu-mode.js) -->
+                        <!-- 프리셋 · 빈 세이브를 어느 메뉴로 열지 (js/new-save.js) -->
                         <div class="ss-mode">
                             <div class="save-select-col-title" id="ssModeTitle" data-i18n="saveSelect.mode">메뉴</div>
                             <div class="settings-label" data-i18n="saveSelect.mode.note">프리셋과 빈 세이브를 이 메뉴로 엽니다. 게임 안 사이드바에서 언제든 바꿀 수 있어요</div>
-                            <div class="ss-mode-row" role="group" aria-labelledby="ssModeTitle">
-                                <button type="button" data-mode="simple" onclick="pickMenuMode('simple')"><b data-i18n="sim.sidenav.modeSimple">간단</b><span data-i18n="saveSelect.mode.simple">자주 쓰는 화면만</span></button>
-                                <button type="button" data-mode="full" onclick="pickMenuMode('full')"><b data-i18n="sim.sidenav.modeFull">전체</b><span data-i18n="saveSelect.mode.full">모든 화면</span></button>
+                            <div class="ss-mode-row" role="group" aria-labelledby="ssModeTitle" data-pick="menuMode">
+                                <button type="button" data-value="simple" onclick="pickNewSave('menuMode','simple')"><b data-i18n="sim.sidenav.modeSimple">간단</b><span data-i18n="saveSelect.mode.simple">자주 쓰는 화면만</span></button>
+                                <button type="button" data-value="full" onclick="pickNewSave('menuMode','full')"><b data-i18n="sim.sidenav.modeFull">전체</b><span data-i18n="saveSelect.mode.full">모든 화면</span></button>
+                            </div>
+                        </div>
+                        <!-- 정당 화면 — 기존 카드 / 목록과 파일(베타) -->
+                        <div class="ss-mode">
+                            <div class="save-select-col-title" id="ssPartyTitle" data-i18n="saveSelect.party">정당 화면</div>
+                            <div class="settings-label" data-i18n="saveSelect.party.beta">목록과 파일은 베타 버전입니다. 아직 다듬는 중이라 바뀔 수 있어요</div>
+                            <div class="ss-mode-row" role="group" aria-labelledby="ssPartyTitle" data-pick="partyUi">
+                                <button type="button" data-value="cards" onclick="pickNewSave('partyUi','cards')"><b data-i18n="saveSelect.party.cards">기존 카드</b><span data-i18n="saveSelect.party.cards.d">정당마다 카드 한 장</span></button>
+                                <button type="button" data-value="file" onclick="pickNewSave('partyUi','file')"><b><span data-i18n="saveSelect.party.file">목록과 파일</span> <i class="beta-tag">BETA</i></b><span data-i18n="saveSelect.party.file.d">한 줄씩 보고, 누르면 열기</span></button>
                             </div>
                         </div>
                     </section>
@@ -608,7 +617,7 @@
             document.getElementById('saveSearchInput').value = '';
             renderSaveSelectList();
             renderPresetSelectList();
-            pickMenuMode();
+            pickNewSave();
             // 처음 열 때: 세이브가 있으면 이어하기, 없으면 새로 시작 (지난번에 고른 탭이 있으면 그 탭)
             let last = null;
             try { last = localStorage.getItem('hemiSaveSelectTab'); } catch(e) {}
@@ -622,10 +631,10 @@
             document.getElementById('saveSelectOverlay').style.display = 'flex';
         }
 
-        // 새 세이브를 열 메뉴 — 고르면 다음에도 그대로 (인자 없이 부르면 표시만)
-        function pickMenuMode(mode) {
-            if(mode) HemiMenuMode.next = mode;
-            document.querySelectorAll('.ss-mode-row button').forEach(b => { const on = b.dataset.mode === HemiMenuMode.next; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+        // 새 세이브의 메뉴 · 정당 화면 — 고르면 다음에도 그대로 (인자 없이 부르면 표시만)
+        function pickNewSave(key, value) {
+            if(key) HemiNewSave[key] = value;
+            document.querySelectorAll('.ss-mode-row button').forEach(b => { const on = b.dataset.value === HemiNewSave[b.parentElement.dataset.pick]; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
         }
 
         function switchSaveSelectTab(tab, silent) {

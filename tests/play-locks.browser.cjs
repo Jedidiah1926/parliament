@@ -11,7 +11,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }), p = await ctx.newPage();
         p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
         const settle = (ms = 120) => p.evaluate(m => new Promise(r => setTimeout(r, m)), ms);
-        await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
+        await p.addInitScript(() => { localStorage.setItem('hemiPartyUi', 'file'); }); await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
         await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial')); await p.waitForFunction(() => !!activeSlotId && parties.length > 3); await p.waitForTimeout(600);
         assert.ok(await p.evaluate(() => HemiPlayLocks.wrapped.length) > 120); // 목록의 함수가 실제로 있다
         const missing = await p.evaluate(() => Object.values(HemiPlayLocks.LOCKS).flatMap(d => d.fns).filter(n => !HemiPlayLocks.wrapped.includes(n)));

@@ -5293,7 +5293,7 @@
         function applyStateSafely(state) {
             if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
             else applyStateFromScratch(state);
-            if(!state.ui?.menuMode) setMenuMode('full'); // 간단 메뉴가 생기기 전의 세이브
+            if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
         }
         window.addEventListener('pagehide', () => { if(!suppressAutosaveOnUnload) flushSaveSoon(); });
         document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && !suppressAutosaveOnUnload) flushSaveSoon(); });
@@ -5344,7 +5344,7 @@
                 // (그 사이 자동저장이 돌면 이전에 열려 있던 세이브를 엉뚱한 상태로 덮어쓰게 됨)
                 if(bootImportedJSON || bootNewSaveName || bootPresetId) activeSlotId = null;
                 if(bootImportedJSON) {
-                    try { const st = JSON.parse(bootImportedJSON); applyStateSafely(st); if(!st.ui?.menuMode) setMenuMode(HemiMenuMode.next); restored = true; bootImported = true; }
+                    try { const st = JSON.parse(bootImportedJSON); applyStateSafely(st); if(!st.ui?.menuMode) setSaveView(HemiNewSave); restored = true; bootImported = true; }
                     catch(e) { restored = false; }
                 } else if(bootNewSaveName || bootPresetId) {
                     restored = false;
@@ -5403,7 +5403,7 @@
                 HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
-                setMenuMode(HemiMenuMode.next);
+                setSaveView(HemiNewSave);
                 // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
                 HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
@@ -5443,14 +5443,27 @@
             try { return JSON.stringify(getAppState()); }
             finally { appStateCloneOff = false; }
         }
-        // 이 세이브의 메뉴 (간단 'simple' · 전체 'full') — 새 세이브는 시작하기 창에서 고른 것(js/menu-mode.js), 이 기능이 생기기 전 세이브는 전체
-        let menuMode = HemiMenuMode.next;
-        function setMenuMode(m) { menuMode = HemiMenuMode.clean(m) || 'full'; noteStateTouched(); window.HemiSideNav?.sync(); }
+        // 이 세이브를 보는 방식 — 메뉴(간단 'simple' · 전체 'full')와 정당 화면(기존 카드 'cards' · 목록과 파일 'file', 베타).
+        // 새 세이브는 시작하기 창에서 고른 것(js/new-save.js), 이 설정이 생기기 전 세이브는 전체 · 카드
+        let menuMode = HemiNewSave.menuMode, partyUi = HemiNewSave.partyUi;
+        function setSaveView(v) {
+            menuMode = v?.menuMode === 'simple' ? 'simple' : 'full';
+            partyUi = v?.partyUi === 'file' ? 'file' : 'cards';
+            noteStateTouched();
+            renderPartyInfoList(); window.HemiSideNav?.sync();
+        }
+        // 게임 안에서 바꿀 때 — 저장은 하되 실행 취소 기록에는 넣지 않는다 (취소해도 화면이 그대로라 헛누름이 된다)
+        function changeSaveView(v) {
+            commitUndoBatch();
+            setSaveView({ menuMode, partyUi, ...v });
+            clearTimeout(undoBatchTimer); pendingUndoSnapshot = null;
+            setSaveDirty(true);
+        }
         function getAppState() {
             const systemType = document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral';
             return {
                 meta: { app: SAVE_APP_ID, version: "1.3", savedAt: new Date().toISOString(), dataLang: dataLang || null },
-                ui: { currentMainTab, currentSubTab, menuMode },
+                ui: { currentMainTab, currentSubTab, menuMode, partyUi },
                 config: {
                     systemType,
                     highlightGov:  document.getElementById('chkGovHighlight')?.checked ?? true,
@@ -5898,7 +5911,7 @@
             renderAllChamberLeaderDisplays();
 
             // ── 탭 복원 (마지막) ──
-            if(!isApplyingHistory && state.ui?.menuMode) setMenuMode(state.ui.menuMode); // 실행 취소로는 메뉴를 바꾸지 않는다
+            if(!isApplyingHistory && state.ui?.menuMode) setSaveView(state.ui); // 실행 취소로는 바꾸지 않는다
             let uiMain = state.ui?.currentMainTab || 'setup';
             const uiSub  = state.ui?.currentSubTab  || { setup:'party', law:'bill' };
             currentSubTab = { setup:'party', ...uiSub };
@@ -5976,7 +5989,7 @@
             }
             autosaveNow(); // 지금 세이브의 진행 상황을 먼저 남겨둠 (자동저장이 켜져 있으면)
             const prev = getAppState();
-            try { applyStateSafely(obj); if(!obj.ui?.menuMode) setMenuMode(HemiMenuMode.next); }
+            try { applyStateSafely(obj); if(!obj.ui?.menuMode) setSaveView(HemiNewSave); }
             catch(e) { try { setAppState(prev); } catch(e2) { /* 되돌리기 실패 */ } throw e; }
             simulate(); refreshUI();
             const name = uniqueSaveName(String(file.name || '').replace(/\.(hemi|json)$/i, '').trim() || i18n('sim.run.1'));
@@ -6892,7 +6905,7 @@
             autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
             // 새 세이브는 지금 화면을 복사하지 않고 완전히 처음(기본 상태)부터 — 프리셋이면 기본 상태 위에 프리셋을 적용
             const prevState = getAppState();
-            try { applyStateFromScratch(presetId ? presetState : null); setMenuMode(HemiMenuMode.next); }
+            try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); }
             catch(e) {
                 try { setAppState(prevState); } catch(e2) { /* 되돌리기 실패 — 아래 안내만 */ }
                 showCustomAlert(presetId ? i18n('sim.preset.8') : i18n('sim.preset.9'));
@@ -7495,13 +7508,8 @@
             flushLazyLists(); // 방금 보이게 된 원의 정당 목록
         }
 
-        // 의회 › 정당 — 한 줄 목록과 정당 파일 (js/party-file.js). 예전 안쪽 탭(정보 · 당수 · 로고)을 부르던 곳은 여기로 이어진다
+        // 의회 › 정당 — 기존 카드(js/party-cards.js) 또는 목록과 파일(js/party-file.js, 베타). 어느 쪽을 그릴지는 party-file.js가 partyUi를 보고 정한다
         function renderPartyInfoList() { window.HemiPartyFile?.render(); }
-        function switchPartyGroupInnerTab(inner) {
-            if(inner === 'ideology') { switchSubTab('setup', 'ideology'); return; } // 구버전 호출 호환
-            if(inner === 'leader' || inner === 'logo') window.HemiPartyFile?.open(null, 'people');
-            else window.HemiPartyFile?.home();
-        }
 
         function toggleSystem() {
             const hasSenate = hasSenateChamber();
@@ -8284,7 +8292,7 @@
             const f = parties[partyIdx]?.factions?.find(x=>x.id===factionId);
             if(f){ f.logoPhoto = ''; refreshUI(); }
         }
-        function openPartyLogoTab(pid) { switchSubTab('setup', 'party'); window.HemiPartyFile?.open(pid, 'people'); }
+        function openPartyLogoTab(pid) { switchSubTab('setup', 'party'); window.HemiPartyFile?.open(pid, 'logo'); }
 
         // 로고 바탕(당색 · 흰색) — 정당이면 factionId는 null
         function setLogoBg(partyId, factionId, mode) {
@@ -9262,6 +9270,7 @@
                 p.abbr = p._abbrBeforeDissolution ?? p.abbr;
                 delete p._nameBeforeDissolution;
                 delete p._abbrBeforeDissolution;
+                delete p._collapsed;
             }
             if(newStatus === 'dissolved') {
                 p._nameBeforeDissolution = p.name;
@@ -9270,6 +9279,7 @@
                 p.abbr = i18n('sim.extraParl.2');
                 p.seatsHouse = 0; p.seatsSenate = 0; p.seatsThird = 0;
                 (p.factions||[]).forEach(f => { f.seatsHouse = 0; f.seatsSenate = 0; f.seatsThird = 0; });
+                delete p._collapsed;
                 dropPartyFromGovernment(p);
             }
             p.status = newStatus;

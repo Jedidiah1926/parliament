@@ -35,12 +35,11 @@
     function resetProgress() { T.basePartyIds = null; T.newPartyId = null; T.billBase = null; T.execClicked = false; T.probBase = null; T.cabinetBase = null; T.totalBase = null; T.dateBase = null; }
     const tutParty = () => partyList().find(p => p.id === T.newPartyId) || null;
     const tutPartyIdx = () => partyList().findIndex(p => p.id === T.newPartyId);
-    // 정당 파일 열기 (js/party-file.js) — 정당과 펼칠 묶음을 고른다
+    // 그 정당의 카드 보이기 — 튜토리얼 중에는 정당 화면이 늘 기존 카드다 (js/party-file.js). 'people'은 당수 화면
     const partyFile = (pick, sec) => () => { const p = pick(); if (window.HemiPartyFile) { if (p) window.HemiPartyFile.open(p.id, sec); else window.HemiPartyFile.home(); } };
     const partyHome = () => { if (window.HemiPartyFile) window.HemiPartyFile.home(); };
-    const partySort = k => () => { if (window.HemiPartyFile) window.HemiPartyFile.sort(k); };
     const topParty = () => partyList().filter(p => p.status !== 'dissolved').reduce((a, b) => (!a || (b.seatsHouse || 0) > (a.seatsHouse || 0) ? b : a), null);
-    // 정당 파일에서 새 정당의 이름 칸 / 구성 › 하원 목록에서 새 정당의 의석 칸
+    // 정당 카드에서 새 정당의 이름 칸 / 구성 › 하원 목록에서 새 정당의 의석 칸
     const nameInput = () => {
         const idx = tutPartyIdx();
         if (idx < 0) return null;
@@ -199,8 +198,8 @@
                 {
                     before: [go('setup', 'party'), partyHome],
                     enter: () => { if (!T.basePartyIds) T.basePartyIds = new Set(partyList().map(p => p.id)); },
-                    target: () => { const b = document.querySelector('#partyListBar button[onclick^="addParty"]'); return b && b.offsetParent ? b : '#partyInfoList'; },
-                    allow: ['#partyListBar button[onclick^="addParty"]'],
+                    target: '#partyAddCard',
+                    allow: ['#partyAddCard'],
                     title: i18n('tut.parties.3'),
                     text: i18n('tut.parties.4'),
                     task: () => {
@@ -214,7 +213,7 @@
                 {
                     before: [go('setup', 'party'), partyFile(tutParty, 'base')],
                     target: () => nameInput(),
-                    allow: () => { const el = nameInput(); return el ? [el.closest('.pf-sec')] : []; },
+                    allow: () => { const el = nameInput(); return el ? [el.closest('.card-item')] : []; },
                     title: i18n('tut.parties.6'),
                     text: i18n('tut.parties.7'),
                     task: () => {
@@ -383,7 +382,7 @@
                 {
                     before: [go('setup', 'party'), partyFile(majorityParty, 'people')],
                     target: () => leaderInput(),
-                    allow: () => { const el = leaderInput(); return el ? [el.closest('.pf-sec')] : []; },
+                    allow: () => { const el = leaderInput(); return el ? [el.closest('.card-item')] : []; },
                     title: i18n('tut.cabinet.5'),
                     text: () => i18n('tut.cabinet.6', { name: majorityParty() ? ` "${majorityParty().name}"` : '' }),
                     task: () => {
@@ -471,9 +470,8 @@
                     text: i18n('tut.ideology.6'),
                 },
                 {
-                    before: [go('setup', 'party'), partyHome, partySort('order')],
-                    target: () => document.querySelector('#partyInfoList .pf-order') || '#partyInfoList',
-                    leave: partySort('seats'),
+                    before: [go('setup', 'party'), partyHome],
+                    target: () => document.querySelector('#partyInfoList button[onclick="autoSortParties()"]') || '#partyInfoList',
                     title: i18n('tut.ideology.7'),
                     text: i18n('tut.ideology.8'),
                 },
@@ -492,7 +490,7 @@
                 },
                 {
                     before: [go('setup', 'party'), partyFile(topParty, 'factions')],
-                    target: () => document.querySelector('#partyInfoList [data-pf-sec="factions"]') || '#partyInfoList',
+                    target: () => { const b = document.querySelector('#partyInfoList button[onclick^="addFaction"]'); return b ? (b.closest('.card-item') || b) : '#partyInfoList'; },
                     title: i18n('tut.partyAdv.5'),
                     text: i18n('tut.partyAdv.6'),
                 },
@@ -504,7 +502,7 @@
                 },
                 {
                     before: [go('setup', 'party'), partyFile(topParty, 'people')],
-                    target: () => document.querySelector('#partyInfoList [data-pf-sec="people"]') || '#partyInfoList',
+                    target: '#partyInfoList',
                     title: i18n('tut.partyAdv.9'),
                     text: i18n('tut.partyAdv.10'),
                 },
@@ -2447,7 +2445,7 @@
     }
 
     window.HemiTutorial = {
-        start, stop, next, showMenu, foldSmooth,
+        start, stop, next, showMenu, foldSmooth, get active() { return active; },
         // goto(과정, 단계) — 튜토리얼이 켜져 있을 때 특정 단계로 바로 이동 (0부터)
         goto: (li, si = 0) => { if (!active || !LESSONS[li]) return; lessonIdx = li; showStep(Math.max(0, Math.min(si, LESSONS[li].steps.length - 1))); },
         // 메인 화면(index.html) 튜토리얼 창용 목록 — 번호 · 제목 · 요약 · 마침 여부 · 열 수 있는지

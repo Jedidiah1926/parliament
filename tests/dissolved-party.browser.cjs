@@ -7,7 +7,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     try {
         const p = await (await browser.newContext({ viewport: { width: 1000, height: 760 } })).newPage(), errors = [];
         p.setDefaultTimeout(20000); p.on('pageerror', e => errors.push(e.message));
-        await p.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = '1'; sessionStorage.setItem('hemiBootNewSaveName', '첫 세이브'); } });
+        await p.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem('hemiPartyUi', 'file'); sessionStorage.setItem('hemiBootNewSaveName', '첫 세이브'); } });
         await p.goto(base + '/main.html');
         await p.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && document.readyState === 'complete' && !document.getElementById('hemiLoad'));
 

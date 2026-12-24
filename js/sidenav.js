@@ -8,7 +8,7 @@
 // 화면이 여러 장인 탭은 패널 안에 탭을 또 만들지 않고, 여기에서 "폴더 안의 폴더"로 보인다:
 // 자주 쓰지 않는 심화 기능의 탭은 주제별 하위 폴더(TAB_DIRS)에 모아 목록이 길어지지 않게 한다
 //   window.HemiSideViews[탭 버튼 id] = { list: () => [{ id, label, count }], now: () => 보는 화면 id, go: id => 그 화면으로 } — 바뀌면 HemiSideNav.refresh()
-/* global menuMode, setMenuMode */
+/* global menuMode, changeSaveView */
 (function () {
     'use strict';
 
@@ -310,6 +310,7 @@
                 if (!VIEWS[subBtn.id]) { it.addEventListener('click', show); itemsEl.appendChild(it); return { el: it, src: subBtn }; }
                 const f = subFolder(it, subBtn, show);
                 it.addEventListener('click', e => {
+                    if (f.wrap.classList.contains('single')) { show(); return; } // 화면이 하나뿐이면 보통 항목처럼
                     if (e.target.closest('.mn-fold') || f.on) { f.set(f.closed()); return; }
                     show(); f.set(true);
                 });
@@ -366,11 +367,11 @@
 
         setupSearch(nav, groups);
 
-        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 새 세이브의 처음 값은 시작하기 창에서 고른다 (js/menu-mode.js)
+        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 새 세이브의 처음 값은 시작하기 창에서 고른다 (js/new-save.js)
         const more = document.createElement('button');
         more.type = 'button'; more.className = 'mn-more';
         groupsEl.appendChild(more);
-        const setMode = m => { setMenuMode(m); sync(); };
+        const setMode = m => { changeSaveView({ menuMode: m }); sync(); };
         const mode = () => menuMode;
         nav.querySelectorAll('.mn-mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
         more.addEventListener('click', () => { setMode('full'); nav.querySelector('.mn-mode [data-mode="full"]').focus(); });
