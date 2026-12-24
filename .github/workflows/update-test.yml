@@ -1,0 +1,48 @@
+# 자동 업데이트 시험 — 이전 Release를 여러 위치에 설치하고 켜서, 최신 Release로 스스로 올라가는지 본다
+name: Update test (Windows)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/update-test.yml']
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: c-user, args: '/S /currentuser', dir: '' }
+          - { id: d-user, args: '/S /currentuser', dir: 'D:\Games\Hemicycle' }
+          - { id: d-all, args: '/S /allusers', dir: 'D:\Games\Hemicycle' }
+          - { id: d-space, args: '/S /currentuser', dir: 'D:\My Games\Hemicycle' }
+    steps:
+      - shell: pwsh
+        run: |
+          $from = 'v1.7.3-obt.9'; $v = $from.Substring(1); New-Item -ItemType Directory shots | Out-Null
+          Get-Volume | Format-Table | Out-String | Write-Host
+          Invoke-WebRequest "https://github.com/Jedidiah1926/parliament/releases/download/$from/Hemicycle-Setup-$v.exe" -OutFile setup.exe
+          $a = '${{ matrix.args }}'; if ('${{ matrix.dir }}') { $a += ' /D=${{ matrix.dir }}' }
+          $p = Start-Process .\setup.exe -ArgumentList $a -PassThru -Wait; "setup exit $($p.ExitCode)"
+          $reg = { Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Hemicycle*' } | Select-Object DisplayName, DisplayVersion, UninstallString, PSPath | Format-List | Out-String }
+          & $reg
+          $dir = '${{ matrix.dir }}'; if (-not $dir) { $dir = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Directory | Where-Object { Test-Path "$($_.FullName)\Hemicycle.exe" } | Select-Object -First 1).FullName }
+          "dir $dir"; Get-ChildItem $dir | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+          Start-Process "$dir\Hemicycle.exe" -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $ver = { if (Test-Path "$dir\Hemicycle.exe") { (Get-Item "$dir\Hemicycle.exe").VersionInfo.ProductVersion } else { 'none' } }
+          $prev = ''
+          for ($i = 0; $i -lt 36; $i++) {
+            Start-Sleep 5
+            $w = (Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -like '*emicycle*' -or $_.Name -like '*nstall*' } | ForEach-Object { "$($_.Name)[$($_.MainWindowTitle)]" } | Sort-Object -Unique) -join ' | '
+            $line = "exe $(& $ver) :: $w"
+            if ($line -ne $prev) { "$($i*5)s $line"; $prev = $line
+              try { $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size); $bmp.Save("$PWD\shots\$($i*5).png") } catch { "shot: $_" } }
+          }
+          '--- out'; Get-Content out.txt -Tail 60; '--- err'; Get-Content err.txt -Tail 40
+          & $reg
+          Get-ChildItem "$env:LOCALAPPDATA" -Directory -Filter '*updater*' | ForEach-Object { Get-ChildItem $_.FullName -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200 }
+          "RESULT ${{ matrix.id }} $(& $ver)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ matrix.id }}', path: shots }
