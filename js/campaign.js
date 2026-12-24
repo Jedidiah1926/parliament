@@ -115,7 +115,7 @@
         // 적용한 플레이 규칙이 빠진 진행 세이브는 시나리오의 선언에서 되살린다 (조용히 전부 허용하지 않게). 설정이 없는 시나리오는 예전처럼 잠금 없음
         if (!isObj(r.playRules)) r.playRules = isObj(r.data.playRules) ? JSON.parse(JSON.stringify(r.data.playRules)) : {};
         // 국가 운영(자원 · 시설 · 기술 · 군사 · 무역, js/ops-rules.js) — 쓰는 시나리오만
-        if (window.HemiOps && HemiOps.uses(r.data)) r.ops = HemiOps.normalize(r.ops, r.data, r.clock ? r.clock.day + (r.clock.hour || 0) / 24 : null); else delete r.ops;
+        if (window.HemiOps && HemiOps.uses(r.data)) r.ops = HemiOps.normalize(r.ops, r.data, r.clock ? r.clock.day + (r.clock.hour || 0) / HemiCalendar.hours : null); else delete r.ops;
         r.crises = r.crises || {};
         (r.data.crises || []).forEach(c => { if (!r.crises[c.id]) r.crises[c.id] = { status: 'idle', missions: {} }; r.crises[c.id].missions = r.crises[c.id].missions || {}; });
         return r;
@@ -132,11 +132,11 @@
     }
     const today = () => R?.clock ? Clock.dateKey(R.clock.day) : worldToday();
     const dayNum = k => Clock.dayFromKey(k);
-    const labelOf = k => {const day=Clock.dayFromKey(k);if(day==null)return '';const p=Clock.parts(day);return i18n('sim.campaign.11', { y: p.y, m: p.m, v: p.d });};
-    const nowDay = () => R?.clock ? R.clock.day+R.clock.hour/24 : dayNum(worldToday());
+    const labelOf = k => {const day=Clock.dayFromKey(k);if(day==null)return '';const p=Clock.parts(day);return HemiCalendar.named(p.y,p.m,p.d)||i18n('sim.campaign.11', { y: p.y, m: p.m, v: p.d });};
+    const nowDay = () => R?.clock ? R.clock.day+R.clock.hour/HemiCalendar.hours : dayNum(worldToday());
     const period = days => {
         if(R?.clock.mode==='turn')return i18n('sim.campaign.12', { days: Math.max(0,Math.ceil(days)) });
-        const hours=Math.max(0,Math.ceil(days*24-1e-8));return hours>=24?i18n('sim.campaign.14', { hours: Math.floor(hours/24), hours2: hours%24?(" " + i18n('sim.campaign.13', { hours: hours%24 })):'' }):i18n('sim.campaign.13', { hours });
+        const day=HemiCalendar.hours,hours=Math.max(0,Math.ceil(days*day-1e-8));return hours>=day?i18n('sim.campaign.14', { hours: Math.floor(hours/day), hours2: hours%day?(" " + i18n('sim.campaign.13', { hours: hours%day })):'' }):i18n('sim.campaign.13', { hours });
     };
     function mirrorClockValues(){
         if(!R?.clock||loadingCampaign)return;
@@ -265,7 +265,7 @@
             }
             if (st.status !== 'active') return;
             let months = 0;
-            if (nd != null && st.lastDay != null && nd > st.lastDay) { const m = (nd - st.lastDay) / 30.44 + (st.carry || 0); months = Math.floor(m); st.carry = m - months; }
+            if (nd != null && st.lastDay != null && nd > st.lastDay) { const m = (nd - st.lastDay) / HemiCalendar.monthLength() + (st.carry || 0); months = Math.floor(m); st.carry = m - months; }
             st.lastDay = nd;
             tickCrisis(c, months);
         });

@@ -25,10 +25,11 @@
         all.forEach(p => { const v = P.probOf(p, 'house'), n = P.seatsOf(p, 'house'); if (v) s.v[p.id] = r1(v); if (n) s.s[p.id] = n; }); const l = D().snaps, i = l.findIndex(x => x.key === now); if (i >= 0) l[i] = s; else l.push(s); if (l.length > 900) D().snaps = l.filter((_, j) => j % 2 === 0 || j > l.length - 200);
     }
     const inGov = g => D().snaps.filter(s => s.g === g.id), avg = l => (l.length ? r1(sum(l) / l.length) : null), daysOf = g => P.between(g.from, g.to || P.nowKey());
-    const lenText = d => (d >= 365 ? L('yr', { y: Math.floor(d / 365), m: Math.floor(d % 365 / 30.5) }) : d >= 31 ? L('mo', { m: Math.floor(d / 30.5) }) : L('dy', { d }));
+    const yearDays = () => Math.floor(HemiCalendar.yearLength()), monthDays = () => (HemiCalendar.custom ? HemiCalendar.monthLength() : 30.5);
+    const lenText = d => (d >= yearDays() ? L('yr', { y: Math.floor(d / yearDays()), m: Math.floor(d % yearDays() / monthDays()) }) : d > monthDays() ? L('mo', { m: Math.floor(d / monthDays()) }) : L('dy', { d }));
 
     // ---- 연표 — 여기저기서 모은다. 날짜를 못 읽으면 key 0(날짜 없음) ----
-    function parse(t) { if (typeof t === 'number') return t; const n = String(t || '').match(/\d+/g); if (!n) return 0; if (n.length === 1) return n[0].length >= 3 ? +n[0] * 10000 : 0; const [a, b, c] = n.map(Number), k = a > 31 ? [a, b || 1, c || 1] : c > 31 ? [c, a, b] : [a, b || 1, c || 1]; return k[1] >= 1 && k[1] <= 12 && k[2] <= 31 ? k[0] * 10000 + k[1] * 100 + k[2] : 0; }
+    function parse(t) { if (typeof t === 'number') return t; const n = HemiCalendar.numeric(t).match(/\d+/g); if (!n) return 0; if (n.length === 1) return n[0].length >= 3 ? +n[0] * 10000 : 0; const [a, b, c] = n.map(Number), k = a > 31 ? [a, b || 1, c || 1] : c > 31 ? [c, a, b] : [a, b || 1, c || 1]; return k[1] >= 1 && k[1] <= 12 && k[2] <= 31 ? k[0] * 10000 + k[1] * 100 + k[2] : 0; }
     let cache = null, stamp = '';
     function collect() {
         const st = [elecRecords.length, presElectionRecords.length, bills.length, bills.map(b => b.voteDate || '').join(), (P.NW.state.articles || []).length, D().notes.length, D().gov.length, D().hide.length, Object.values(P.mods).map(m => arr(m.D && m.D.log).length).join(), P.nowKey(), window.HemiHistory ? HemiHistory.timeline.length : 0, ['HemiCoup', 'HemiRevolution', 'HemiRoyal', 'HemiSiege'].map(k => arr(window[k] && window[k].log).length).join(), window.HemiEconomy && HemiEconomy.state ? arr(HemiEconomy.state.events).length : 0].join('|') + (window.HemiPartyPolitics ? sum(Object.values(HemiPartyPolitics.state.parties).map(p => arr(p.history).length)) : 0); // eslint-disable-line no-undef

@@ -215,11 +215,16 @@
     }
 
     // 시작 상태 요약 (국가 · 날짜 · 정당) — 목표의 정당 이름 고르기에 씀
+    // 시작 상태가 직접 만든 달력을 쓰면 그 달 이름으로 (js/calendar.js) — 이 화면의 달력은 늘 실제 달력이라 잠깐만 바꾼다
+    function calendarText(c) {
+        HemiCalendar.set(c.nationCalendar);
+        try { return HemiCalendar.named(c.nationDateYear, c.nationDateMonth || 1, c.nationDateDay || 1, c.nationDateEra); } finally { HemiCalendar.set(null); }
+    }
     function summarize(state) {
         const c = state.config || {};
         const parl = state.parliament || state.data || {};
         const parties = (parl.parties || []).filter(p => p && p.ideologyId !== 9999 && p.status !== 'dissolved').map(p => String(p.name || '').trim()).filter(Boolean);
-        return { nation: c.nationName || '', date: c.nationDateYear ? i18n('maker.challengeEditor.56', { nationDateEra: c.nationDateEra ? c.nationDateEra + ' ' : '', nationDateYear: c.nationDateYear, nationDateMonth: c.nationDateMonth || 1, nationDateDay: c.nationDateDay || 1 }) : '', parties };
+        return { nation: c.nationName || '', date: c.nationDateYear ? calendarText(c) || i18n('maker.challengeEditor.56', { nationDateEra: c.nationDateEra ? c.nationDateEra + ' ' : '', nationDateYear: c.nationDateYear, nationDateMonth: c.nationDateMonth || 1, nationDateDay: c.nationDateDay || 1 }) : '', parties };
     }
     let loadToken = 0;
     async function loadStartInfo() {

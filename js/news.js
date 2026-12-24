@@ -101,8 +101,8 @@
     }
     const keyOf = s => { const m = /^(-?\d{1,5})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(String(s ?? '').trim()); return m ? +m[1] * 10000 + (+m[2] || 1) * 100 + (+m[3] || 1) : null; };
     const strOf = k => { if (k == null) return ''; const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
-    const labelOf = k => { if (k == null) return ''; const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return i18n('sim.news.6', { y, m, v: d }); };
-    const dayNum = k => { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; const dt = new Date(2000, m - 1, d); dt.setFullYear(y, m - 1, d); return Math.round(dt.getTime() / 86400000); };
+    const labelOf = k => { if (k == null) return ''; const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return HemiCalendar.named(y, m, d) || i18n('sim.news.6', { y, m, v: d }); };
+    const dayNum = k => HemiCalendar.dayOfKey(k);
     const todayStr = () => { const t = today(); return t ? strOf(t.key) : ''; };
 
     const IND = () => (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : 9999);
@@ -274,8 +274,8 @@
         const a = today();
         if (a && (!b || a.key !== b.key)) {
             if (N.auto.on && b && a.key > b.key) {
-                const months = Math.min(240, Math.floor((dayNum(a.key) - dayNum(b.key)) / 30.44 + (N.auto._carry || 0)));
-                N.auto._carry = ((dayNum(a.key) - dayNum(b.key)) / 30.44 + (N.auto._carry || 0)) - months;
+                const months = Math.min(240, Math.floor((dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0)));
+                N.auto._carry = ((dayNum(a.key) - dayNum(b.key)) / HemiCalendar.monthLength() + (N.auto._carry || 0)) - months;
                 asCitizen(() => { for (let i = 0; i < months; i++) autoMonth(); });
             }
             snapshot();

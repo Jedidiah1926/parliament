@@ -290,15 +290,17 @@
 
     // ---- 달력 ----
     const pad = (n, w = 2) => String(n).padStart(w, '0');
-    const utc = (y, m, d) => { const t = new Date(0); t.setUTCFullYear(y, m, d); return t; };
-    const iso = t => `${pad(t.getUTCFullYear(), 4)}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
-    const monthName = m => (window.HemiLang && window.HemiLang.month ? window.HemiLang.month(m) : String(m));
+    // 날은 번호로 다룬다 — 실제 달력이든 직접 만든 달력이든 같은 방법으로 (js/calendar.js)
+    const iso = day => { const p = Cal().parts(day); return `${pad(p.y, 4)}-${pad(p.m)}-${pad(p.d)}`; };
+    const Cal = () => window.HemiCalendar;
+    const monthName = m => Cal().monthName(m) || (window.HemiLang && window.HemiLang.month ? window.HemiLang.month(m) : String(m));
     function openDate(el) {
-        const parse = s => { const m = /^(\d{4,})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? utc(+m[1], m[2] - 1, +m[3]) : null; };
+        const C = Cal(), clampDay = (y, m, d) => { const p = C.clamp({ y, m, d }); return C.toDay(p.y, p.m, p.d); };
+        const parse = s => { const m = /^(\d{4,})-(\d\d)-(\d\d)$/.exec(s || ''); return m && C.valid(+m[1], +m[2], +m[3]) ? C.toDay(+m[1], +m[2], +m[3]) : null; };
         const num = id => parseInt(document.getElementById(id)?.value, 10);
         const gy = num('nationDateYear'); // 비어 있으면 게임 날짜부터
-        const now = new Date(), chosen = parse(el.value), min = el.min || '0001-01-01', max = el.max || '9999-12-31';
-        let day = chosen || (gy >= 1 && gy <= 9999 ? utc(gy, (num('nationDateMonth') || 1) - 1, num('nationDateDay') || 1) : utc(now.getFullYear(), now.getMonth(), now.getDate()));
+        const now = new Date(), chosen = parse(el.value), min = el.min || '0001-01-01', max = el.max || '9999-99-99';
+        let day = chosen ?? (gy >= 1 && gy <= 9999 ? clampDay(gy, num('nationDateMonth') || 1, num('nationDateDay') || 1) : clampDay(now.getFullYear(), now.getMonth() + 1, now.getDate()));
         const box = make('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', tr('common.cal.title', 'Calendar'));
         const head = make('div', 'hemi-pop-calhead'), year = make('input', 'hemi-pop-year'), month = make('b'), grid = make('div', 'hemi-pop-days'), foot = make('div', 'hemi-pop-calfoot');
         const btn = (act, label, sign) => { const b = make('button', '', sign); b.type = 'button'; b.dataset.act = act; b.setAttribute('aria-label', label); return b; };
@@ -308,20 +310,23 @@
         if (!el.required) foot.append(btn('clear', tr('common.cal.clear', 'Clear'), tr('common.cal.clear', 'Clear')));
         box.append(head, grid); if (foot.children.length) box.append(foot);
         const draw = () => {
-            const y = day.getUTCFullYear(), m = day.getUTCMonth(), lead = utc(y, m, 1).getUTCDay(), val = chosen && iso(chosen);
-            if (document.activeElement !== year) year.value = y; month.textContent = monthName(m + 1); grid.textContent = '';
-            tr('common.cal.week', 'Su Mo Tu We Th Fr Sa').split(' ').forEach(w => grid.appendChild(make('span', 'hemi-pop-week', w)));
-            for (let k = 0; k < 42; k++) {
-                const t = utc(y, m, 1 - lead + k), v = iso(t), b = make('button', '', t.getUTCDate()); b.type = 'button'; b.tabIndex = -1; b.dataset.day = v; b.setAttribute('aria-label', v);
-                if (t.getUTCMonth() !== m) b.classList.add('out');
+            const { y, m } = C.parts(day), week = C.week, wide = week > 10 ? 10 : week, first = C.toDay(y, m, 1), lead = week > 10 ? 0 : (((first + 4) % week) + week) % week, val = chosen != null && iso(chosen);
+            const cells = C.custom ? Math.ceil((lead + C.dim(y, m)) / wide) * wide : 42;
+            if (document.activeElement !== year) year.value = y; month.textContent = monthName(m); grid.textContent = '';
+            grid.style.gridTemplateColumns = wide === 7 ? '' : `repeat(${wide}, 1fr)`;
+            if (week === 7) tr('common.cal.week', 'Su Mo Tu We Th Fr Sa').split(' ').forEach(w => grid.appendChild(make('span', 'hemi-pop-week', w)));
+            for (let k = 0; k < cells; k++) {
+                const t = first - lead + k, p = C.parts(t), v = iso(t), b = make('button', '', p.d); b.type = 'button'; b.tabIndex = -1; b.dataset.day = v; b.setAttribute('aria-label', v);
+                if (p.m !== m || p.y !== y) b.classList.add('out');
                 if (v === val) b.classList.add('sel');
-                if (v === iso(day)) b.classList.add('on');
-                if (t.getUTCFullYear() < 1 || v < min || v > max) b.disabled = true;
+                if (t === day) b.classList.add('on');
+                if (p.y < 1 || p.y > 9999 || v < min || v > max) b.disabled = true;
                 grid.appendChild(b);
             }
         };
-        const go = (y, m, d) => { const last = utc(y, m + 1, 0).getUTCDate(), t = utc(y, m, d == null ? Math.min(day.getUTCDate(), last) : d), v = iso(t); if (t.getUTCFullYear() < 1 || t.getUTCFullYear() > 9999) return; day = v < min ? parse(min) : v > max ? parse(max) : t; draw(); };
-        const by = (dy, dm, dd = 0) => { if (dd) { const t = new Date(day); t.setUTCDate(t.getUTCDate() + dd); go(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()); } else { const t = utc(day.getUTCFullYear() + dy, day.getUTCMonth() + dm, 1); go(t.getUTCFullYear(), t.getUTCMonth()); } };
+        const to = t => { const y = C.parts(t).y, v = iso(t); if (y < 1 || y > 9999) return; day = v < min ? parse(min) : v > max ? parse(max) : t; draw(); };
+        const go = (y, m) => to(clampDay(y, m, C.parts(day).d));
+        const by = (dy, dm, dd = 0) => { if (dd) { to(day + dd); return; } const p = C.parts(day), q = C.ofMonthIndex(C.monthIndex(p.y + dy, p.m) + dm); go(q.y, q.m); };
         const done = v => { const target = pop.el, changed = target.value !== v; close(); if (!changed) return; target.value = v; target.dispatchEvent(new Event('input', { bubbles: true })); target.dispatchEvent(new Event('change', { bubbles: true })); };
         open('date', el, box, {
             pointer(e) {
@@ -330,9 +335,9 @@
                 if (b.dataset.day) done(b.dataset.day);
                 else ({ 'y-': () => by(-1, 0), 'y+': () => by(1, 0), 'm-': () => by(0, -1), 'm+': () => by(0, 1), clear: () => done('') })[b.dataset.act]();
             },
-            input(e) { if (e.type === 'input' && e.target === year && +year.value >= 1) go(+year.value, day.getUTCMonth()); },
+            input(e) { if (e.type === 'input' && e.target === year && +year.value >= 1) go(+year.value, C.parts(day).m); },
             key(e) {
-                const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+                const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -Math.min(10, C.week), ArrowDown: Math.min(10, C.week) }[e.key];
                 if (e.key === 'Escape') { e.preventDefault(); close(); }
                 else if (e.key === 'Tab') { const f = [year, grid, ...box.querySelectorAll('[data-act]')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
                 else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); if (e.target === year) grid.focus(); else done(iso(day)); }
@@ -346,6 +351,7 @@
     // ---- 받기 ----
     const single = el => el instanceof Element && el.tagName === 'SELECT' && !el.multiple && !(el.size > 1) && !el.disabled;
     const isType = (el, t) => el instanceof Element && el.tagName === 'INPUT' && el.type === t && !el.disabled && !el.readOnly;
+    const isDate = el => isType(el, 'date') || (isType(el, 'text') && el.hasAttribute('data-hemi-date')); // 직접 만든 달력을 쓰면 브라우저 날짜 칸이 13월을 받지 않아 글자 칸으로 (js/main.js 창당일)
     const suggests = el => el instanceof Element && el.tagName === 'INPUT' && !!(el.dataset.hemiList || el.getAttribute('list')) && !/^(color|range|date)$/.test(el.type) && !el.disabled && !el.readOnly;
     // 브라우저가 자기 목록을 열기 전에 list 속성을 옮긴다
     const own = el => { const id = el.getAttribute?.('list'); if (id && suggests(el)) { el.dataset.hemiList = id; el.removeAttribute('list'); el.setAttribute('autocomplete', 'off'); } };
@@ -377,7 +383,7 @@
     });
     atTarget('click', suggests, (e, el) => { own(el); if (!pop) openSuggest(el, ''); }); // 누르면 모두 보이고, 치면 추린다
     atTarget('click', el => isType(el, 'color'), (e, el) => { e.preventDefault(); openColor(el); });
-    atTarget('click', el => isType(el, 'date'), (e, el) => { if (e.isTrusted && onCalendar(e)) { e.preventDefault(); openDate(el); } });
+    atTarget('click', isDate, (e, el) => { if (e.isTrusted && (el.type === 'text' || onCalendar(e))) { e.preventDefault(); openDate(el); } });
     ['keydown', 'keyup', 'keypress'].forEach(type => window.addEventListener(type, e => {
         if (pop && pop.kind === 'suggest') { if (type === 'keydown' && e.target === pop.el && pop.key(e)) e.stopImmediatePropagation(); return; }
         if (pop) {
@@ -390,7 +396,7 @@
         const openKey = e.key === ' ' || e.key === 'F4' || (e.altKey && /^Arrow(Up|Down)$/.test(e.key));
         if (!openKey) return;
         if (single(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); openList(e.target); }
-        else if (isType(e.target, 'date')) { e.preventDefault(); e.stopImmediatePropagation(); openDate(e.target); }
+        else if (isDate(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); openDate(e.target); }
     }, true));
     window.addEventListener('input', e => {
         if (!e.isTrusted || !suggests(e.target)) return;

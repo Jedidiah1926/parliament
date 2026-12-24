@@ -82,13 +82,8 @@
     // 날짜
     // ---------------------------------------------------------------
     const nowKey = () => today()?.key ?? null;
-    function addMonths(key, n) {
-        const y = Math.floor(key / 10000), m = Math.floor(key / 100) % 100 - 1 + n, d = key % 100;
-        const last = new Date(2000, 0, 1); last.setFullYear(y, m + 1, 0);
-        const t = new Date(2000, 0, 1); t.setFullYear(y, m, Math.min(d, last.getDate()));
-        return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate();
-    }
-    const monthIdx = k => Math.floor(k / 10000) * 12 + Math.floor(k / 100) % 100;
+    const addMonths = (key, n) => HemiCalendar.addMonths(key, n);
+    const monthIdx = k => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100);
     const dateLabel = k => (k ? labelOf(k) : L('noDate'));
     const origAdvance = window.advanceNationDate;
     if (typeof origAdvance === 'function') window.advanceNationDate = function () {
@@ -354,7 +349,7 @@
         clearVoteSortView();
         let off = 0;
         chambers().forEach(ch => arr(dotCache[ch]).forEach((d, i) => {
-            if (d.partyName !== p.name || d.partyStatus === 'banned') return;
+            if (!seatOfParty(d, p) || d.partyStatus === 'banned') return;
             const dis = Math.random() < dissentChance(p, w, seatFaction(ch, i));
             if (dis) off++;
             voteState[ch][i] = !dis ? w.stance : Math.random() < .3 ? 'abs' : w.stance === 'yea' ? 'nay' : 'yea';
@@ -371,7 +366,7 @@
             const seats = seatAssignments(ch).bySeat;
             arr(dotCache[ch]).forEach((d, i) => {
                 const v = voteState[ch][i];
-                if (d.partyName !== p.name || !v || v === 'none' || v === w.stance) return;
+                if (!seatOfParty(d, p) || !v || v === 'none' || v === w.stance) return;
                 const info = seatMemberInfo(ch, i) || {};
                 hits.push([p, { id: newId('ds'), key: nowKey(), billId: bill.id, bill: bill.title || '', ch, seat: i + 1, mkey: seats[i] ? `${ch}/${seats[i]}` : null, name: info.name || '', place: info.place || '', fid: seatFaction(ch, i), vote: v, line: w.stance, binding: w.binding, status: 'pending', until: null }]);
             });

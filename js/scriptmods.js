@@ -111,7 +111,7 @@
         const m = /^(-?\d{1,5})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(t);
         return m ? +m[1] * 10000 + (+m[2] || 1) * 100 + (+m[3] || 1) : null;
     };
-    const dayNum = k => { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; const dt = new Date(2000, m - 1, d); dt.setFullYear(y, m - 1, d); return Math.round(dt.getTime() / 86400000); };
+    const dayNum = k => HemiCalendar.dayOfKey(k);
     const realParties = () => (typeof parties !== 'undefined' ? parties : []).filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : 9999));
     const chambersAll = () => { try { return chamberList(); } catch (e) { return ['house']; } };
     const seatsOf = (p, ch) => Number(p[typeof seatKeyFor === 'function' ? seatKeyFor(ch || 'house') : 'seatsHouse']) || 0;

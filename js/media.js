@@ -221,10 +221,7 @@
         if (gov) logTo(M.press.log, 'p-resumed', { name: o.name });
         NW.refresh();
     }
-    function addDays(key, days) {
-        const d = new Date(2000, 0, 1); d.setFullYear(Math.floor(key / 10000), Math.floor(key / 100) % 100 - 1, key % 100 + days);
-        return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    }
+    const addDays = (key, days) => HemiCalendar.addDays(key, days);
     const origAdvance = window.advanceNationDate;
     if (typeof origAdvance === 'function') window.advanceNationDate = function () {
         const r = origAdvance.apply(this, arguments), t = today();
@@ -343,7 +340,7 @@
     const logoField = o => `<label class="nw-lab">${esc(i18n('sim.media.logo'))}</label><div class="nw-row">${logo(o, 'big')}<button type="button" class="nw-btn" data-logo>${o.logo ? esc(i18n('sim.media.logoChange')) : esc(i18n('sim.media.logoAdd'))}</button>${o.logo ? `<button type="button" class="nw-btn" data-logo-del>${esc(i18n('sim.media.logoDel'))}</button>` : ''}<input type="file" accept="image/*" data-logo-file hidden></div>`;
     const field = (k, label, v, ph, max) => `<div><label class="nw-lab">${esc(label)}</label><input class="nw-in" data-f="${k}" maxlength="${max || 80}" value="${esc(v)}" placeholder="${esc(ph || '')}" aria-label="${esc(label)}"></div>`;
     const dayText = s => (/^-?\d{1,5}$/.test(String(s).trim()) ? String(s).trim() : labelOf(keyOf(s))); // 연도만 적었으면 연도만
-    const badDate = v => v && keyOf(v) == null;
+    const badDate = v => v && (keyOf(v) == null || !HemiCalendar.validKey(keyOf(v)));
     const keep = (h, fn) => { const sc = h.closest('.controls-content') || document.scrollingElement, top = sc ? sc.scrollTop : 0; fn(); if (sc) sc.scrollTop = top; };
 
     // ---------------------------------------------------------------

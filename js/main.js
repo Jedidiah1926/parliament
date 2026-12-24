@@ -1924,36 +1924,60 @@
             }
         }
 
-        // 수동 진행형 날짜: +1일/+7일/+1개월 진행 (달력 계산은 실제 Date 객체로 처리해 월말/윤년 등을 정확히 넘김)
+        // 수동 진행형 날짜: +1일/+7일/+1개월 진행 (달력 계산은 js/calendar.js — 월말 · 윤년 · 직접 만든 달력)
         function advanceNationDate(amount, unit) {
             const yEl = document.getElementById('nationDateYear');
             const mEl = document.getElementById('nationDateMonth');
             const dEl = document.getElementById('nationDateDay');
             // 아직 날짜를 안 정했으면 넘길 기준이 없으므로 설정(국가 › 날짜)을 열어 연도 칸으로
             if(!yEl.value && !mEl.value && !dEl.value) { openDatePanel(); setTimeout(() => yEl.focus(), 50); return; }
-            const y = parseInt(yEl.value) || 1;
-            const m = parseInt(mEl.value) || 1;
-            const d = parseInt(dEl.value) || 1;
-            const dt = new Date(2000, m-1, d); dt.setFullYear(y, m-1, d); // 0 ~ 99년을 1900년대로 바꾸지 않게 (연호 1년 등)
-            const before = new Date(dt);
-            if(unit === 'month') dt.setMonth(dt.getMonth() + amount);
-            else dt.setDate(dt.getDate() + amount);
-            yEl.value = dt.getFullYear();
-            mEl.value = dt.getMonth() + 1;
-            dEl.value = dt.getDate();
+            const before = HemiCalendar.keyOf(HemiCalendar.clamp({ y: parseInt(yEl.value) || 1, m: parseInt(mEl.value) || 1, d: parseInt(dEl.value) || 1 }));
+            const after = unit === 'month' ? HemiCalendar.addMonths(before, amount) : HemiCalendar.addDays(before, amount);
+            const now = HemiCalendar.split(after);
+            yEl.value = now.y;
+            mEl.value = now.m;
+            dEl.value = now.d;
             updateDispInfoBar();
-            autoStartRegularSessions(before, dt);
+            autoStartRegularSessions(before, after);
+        }
+
+        // 없는 날짜(2월 31일 · 13월)를 달력에 있는 가장 가까운 날로 — 칸을 고친 뒤, 세이브를 연 뒤, 달력을 바꾼 뒤. notify면 고쳤다고 알린다
+        function clampNationDate(notify) {
+            const el = id => document.getElementById(id), val = id => { const v = String(el(id)?.value ?? '').trim(); return v === '' ? null : Math.trunc(Number(v)) || 0; };
+            let fixed = false;
+            const put = (id, v) => { const e = el(id); if(e && e.value !== String(v)) { e.value = v; fixed = true; } };
+            const month = (id, dayId, y) => {
+                const m = val(id), d = val(dayId), mm = m == null ? null : Math.min(HemiCalendar.months(), Math.max(1, m));
+                if(m != null) put(id, mm);
+                if(d != null) put(dayId, Math.min(mm == null ? HemiCalendar.longest() : HemiCalendar.dim(y, mm), Math.max(1, d)));
+                el(id).max = HemiCalendar.months(); el(dayId).max = mm == null ? HemiCalendar.longest() : HemiCalendar.dim(y, mm);
+            };
+            const y = val('nationDateYear');
+            if(y != null) put('nationDateYear', y);
+            month('nationDateMonth', 'nationDateDay', y);
+            month('nationRegularSessionMonth', 'nationRegularSessionDay', null);
+            [['nationDateHour', HemiCalendar.hours], ['nationDateMinute', HemiCalendar.minutes]].forEach(([id, n]) => { const v = val(id); if(v != null) put(id, Math.min(n - 1, Math.max(0, v))); if(el(id)) el(id).max = n - 1; });
+            const week = document.querySelector('.dib-play[onclick*="HemiCalendar.week"]');
+            if(week) week.title = HemiCalendar.week === 7 ? i18n('sim.dispDateControls.3') : i18n('sim.calendar.weekTip', { n: HemiCalendar.week });
+            if(!fixed) return;
+            updateDispInfoBar();
+            if(notify) showKbdToast(i18n('sim.calendar.fixed', { date: formatNationDate() }));
+        }
+        // 날짜 줄에 붙는 시각 (적어 두었을 때만)
+        function nationTimeText() {
+            const h = document.getElementById('nationDateHour')?.value, m = document.getElementById('nationDateMinute')?.value;
+            return h || m ? ` ${String(h || 0).padStart(2, '0')}:${String(m || 0).padStart(2, '0')}` : '';
         }
 
         // ===== 자동 진행 (국가 › 날짜 › 자동 진행) =====
         // 날짜를 넘기다 정기회 시작일(기본 9월 1일)을 지나면, 지난 횟수만큼 다음 회기를 정기회로 시작 (회기 개별형일 때)
         function autoStartRegularSessions(from, to) {
             if(!document.getElementById('nationAutoRegularSession')?.checked || !(to > from)) return;
-            const m = Math.min(12, Math.max(1, parseInt(document.getElementById('nationRegularSessionMonth')?.value) || 9));
-            const d = Math.min(31, Math.max(1, parseInt(document.getElementById('nationRegularSessionDay')?.value) || 1));
+            const m = parseInt(document.getElementById('nationRegularSessionMonth')?.value) || 9;
+            const d = parseInt(document.getElementById('nationRegularSessionDay')?.value) || 1;
             let count = 0;
-            for(let y = from.getFullYear(); y <= to.getFullYear(); y++) {
-                const start = new Date(2000, m - 1, d); start.setFullYear(y, m - 1, d);
+            for(let y = HemiCalendar.split(from).y; y <= HemiCalendar.split(to).y; y++) {
+                const start = HemiCalendar.keyOf(HemiCalendar.clamp({ y, m, d }));
                 if(start > from && start <= to) count++;
             }
             if(!count) return;
@@ -1995,7 +2019,7 @@
             const m = document.getElementById('nationDateMonth')?.value;
             const d = document.getElementById('nationDateDay')?.value;
             if(!y && !m && !d) return era; // 날짜 없이 연호만 적어 둔 경우엔 연호만
-            return i18n('sim.auto.3', { era: era ? era + ' ' : '', y: y||'?', m: m||'?', v: d||'?' });
+            return HemiCalendar.named(y||'?', m, d||'?', era) || i18n('sim.auto.3', { era: era ? era + ' ' : '', y: y||'?', m: m||'?', v: d||'?' });
         }
 
         // ── 표결일 · 선거일 자동 지정 ──
@@ -2038,7 +2062,7 @@
         function updateDispInfoBar() {
             const dateEl = document.getElementById('dispInfoDate');
             const sessEl = document.getElementById('dispInfoSession');
-            if(dateEl) dateEl.textContent = formatNationDate() || i18n('sim.dispInfoDate.1');
+            if(dateEl) dateEl.textContent = formatNationDate() ? formatNationDate() + nationTimeText() : i18n('sim.dispInfoDate.1');
             if(sessEl) sessEl.textContent = formatNationSession() || i18n('sim.dispInfoSession.1');
             refreshAutoDatePlaceholders();
             // 진행 버튼은 수동 진행형 날짜, 다음 회기 · … 는 개별형 회기일 때만 (단순형은 글자를 직접 쓰는 방식이라 진행할 값이 없음)
@@ -2093,7 +2117,7 @@
                     ideologies.push({ id: IND_IDEOLOGY_ID, name: "무소속" });
                 }
                 p = { id: 'ind_auto_'+Date.now(), name: "무소속", color: "#999999",
-                    seatsHouse: 10, seatsSenate: 5, seatsThird: 0, ideologyId: IND_IDEOLOGY_ID,
+                    seatsHouse: 0, seatsSenate: 0, seatsThird: 0, ideologyId: IND_IDEOLOGY_ID, // 공석은 공석으로 둔다
                     isRuling: false, inHouse: true, inSenate: true, inThird: true,
                     leaderName: "", leaderPhoto: "", logoPhoto: "", showLogoInStats: false, hideStatsPhoto: false,
                     description: "", factions: [], abbr: "" };
@@ -2361,7 +2385,7 @@
         }
         function chamberValidSeatCount(ch) {
             const dots = dotCache[ch] || [];
-            if(dots.length) return dots.filter(d => d.partyName !== 'Vacant' && d.partyStatus !== 'banned').length;
+            if(dots.length) return dots.filter(d => !isVacantSeat(d) && d.partyStatus !== 'banned').length;
             const el = document.getElementById({house:'houseTotal', senate:'senateTotal', third:'thirdTotal'}[ch]);
             return el ? (parseInt(el.value) || 0) : 0;
         }
@@ -2656,6 +2680,12 @@
             sel.value = activeCouncilBillId;
         }
 
+        // 방금 결론 난 법안은 화면을 떠날 때까지 결과를 보여 준다 — 그동안 고르기 칸이 비어 보이지 않게 그 법안을 목록에 더해 둔다
+        function keepDecidedOption(sel, id) {
+            const bill = id && bills.find(b => b.id === id);
+            if(bill && ![...sel.options].some(o => o.value === String(id))) sel.appendChild(new Option(bill.title + getBillStatusSuffix(bill), id));
+            sel.value = bill ? id : '';
+        }
         function syncBillSelect() {
             const sel = document.getElementById('voteSelectBill');
             if(sel) {
@@ -2668,7 +2698,7 @@
                     if(block) opt.disabled = true;
                     sel.appendChild(opt);
                 });
-                sel.value = activeBillId || '';
+                keepDecidedOption(sel, activeBillId);
                 renderActiveBillDisplay();
             }
             // 제출 탭의 "기존 법안 수정" 드롭다운도 함께 동기화 (대기 중인 법안만 수정 가능, 상정 대상 무관)
@@ -2698,7 +2728,7 @@
                 opt.textContent = b.title + getBillStatusSuffix(b);
                 sel.appendChild(opt);
             });
-            sel.value = activeCouncilBillId || '';
+            keepDecidedOption(sel, activeCouncilBillId);
             renderCouncilActiveBillDisplay();
         }
 
@@ -3215,7 +3245,7 @@
             const dots = dotCache[chamber] || [];
             const rank = { yea: 0, nay: 1, abs: 2, none: 3 };
             const list = dots.map((d, i) => {
-                const v = (d.partyName === 'Vacant' || d.partyStatus === 'banned') ? 'none' : ((voteState[chamber] || {})[i] || 'none');
+                const v = (isVacantSeat(d) || d.partyStatus === 'banned') ? 'none' : ((voteState[chamber] || {})[i] || 'none');
                 return { from: i, vote: rank[v] != null ? v : 'none', color: d.color };
             });
             const sorted = list.slice().sort((a, b) => rank[a.vote] - rank[b.vote] || a.from - b.from);
@@ -3273,7 +3303,7 @@
             const dots = dotCache[chamber] || [];
             const voters = [];
             dots.forEach((d, i) => {
-                if(d.partyName === 'Vacant' || d.partyStatus === 'banned') return;
+                if(isVacantSeat(d) || d.partyStatus === 'banned') return;
                 const v = voteState[chamber][i];
                 if(v === 'yea' || v === 'nay' || v === 'abs') voters.push(i);
             });
@@ -3355,14 +3385,14 @@
             const dots = dotCache[chamber];
             let yea=0, nay=0, abs=0;
             dots.forEach((d,i) => {
-                if(d.partyName==='Vacant' || d.partyStatus==='banned') return;
+                if(isVacantSeat(d) || d.partyStatus==='banned') return;
                 const v = voteState[chamber][i]||'none';
                 if(v==='yea') yea++;
                 else if(v==='nay') nay++;
                 else if(v==='abs') abs++;
             });
             // 활동 금지된 정당은 표결에 참여할 수 없으므로 유효 의석(과반 기준)에서 제외
-            const validSeats = dots.filter(d=>d.partyName!=='Vacant' && d.partyStatus!=='banned').length;
+            const validSeats = dots.filter(d=>!isVacantSeat(d) && d.partyStatus!=='banned').length;
             const { threshold, numer: thNumer, denom: thDenom } = billThresholdFor(bill, chamber);
             const required = requiredSeatsFor(validSeats, threshold);
             const result = yea >= required ? 'pass' : 'fail';
@@ -3515,16 +3545,21 @@
             renderBulkPartyList();
         }
 
-        function applyPartyVote(partyName, vote) {
+        // 표결은 정당의 번호(id)로 — 이름이 비었거나 같거나 따옴표가 들어 있어도 그 정당만 (이름으로 불러도 된다)
+        function partyByRef(ref) { return parties.find(p => String(p.id) === String(ref)) || parties.find(p => p.name === ref) || null; }
+        function seatOfParty(d, party) { return !!party && (d.partyId != null ? String(d.partyId) === String(party.id) : d.partyName === party.name); }
+        function isVacantSeat(d) { return d.partyId == null && d.partyName === 'Vacant'; }
+        function applyPartyVote(ref, vote) {
             if(anyVoteAnimRunning()) return;
             clearVoteSortView();
             if(vote !== 'none' && isParliamentSuspended()) return;
             // 활동 금지된 정당은 표결에 참여할 수 없음
-            if(vote !== 'none' && parties.find(p=>p.name===partyName)?.status==='banned') return;
+            const party = partyByRef(ref);
+            if(!party || (vote !== 'none' && party.status==='banned')) return;
             const chambers = getBulkChambers();
             chambers.forEach(ch => {
                 dotCache[ch].forEach((d, i) => {
-                    if(d.partyName === partyName && d.partyName !== 'Vacant') {
+                    if(seatOfParty(d, party)) {
                         if(vote === 'none') delete voteState[ch][i];
                         else voteState[ch][i] = vote;
                     }
@@ -3535,13 +3570,14 @@
             renderBulkPartyList();
         }
 
-        function getPartyDominantVote(partyName) {
+        function getPartyDominantVote(ref) {
+            const party = partyByRef(ref);
             // 체크된 의원실들을 합산해서 해당 당의 다수 투표 상태 반환
             const chambers = getBulkChambers();
             const counts = { yea: 0, nay: 0, abs: 0, none: 0 };
             chambers.forEach(ch => {
                 dotCache[ch].forEach((d, i) => {
-                    if(d.partyName === partyName) {
+                    if(seatOfParty(d, party)) {
                         const v = voteState[ch][i] || 'none';
                         counts[v]++;
                     }
@@ -3578,8 +3614,9 @@
             const seen = new Set();
             const partyOrder = [];
             dotCache[refCh].forEach(d => {
-                if(d.partyName !== 'Vacant' && !seen.has(d.partyName)) {
-                    seen.add(d.partyName);
+                const key = d.partyId ?? d.partyName;
+                if(!isVacantSeat(d) && !seen.has(key)) {
+                    seen.add(key);
                     partyOrder.push(d);
                 }
             });
@@ -3591,45 +3628,48 @@
 
             container.innerHTML = '';
             partyOrder.forEach(d => {
-                const party = parties.find(p => p.name === d.partyName);
+                const party = parties.find(p => seatOfParty(d, p));
+                if(!party) return;
                 const hasFactions = party?.factions?.length > 0;
-                const dominant = getPartyDominantVote(d.partyName);
+                const dominant = getPartyDominantVote(party.id);
                 const isBanned = party?.status === 'banned';
                 const voteButtonsHtml = isBanned
                     ? `<div class="bulk-vote-banned" title="${escapeHtmlText(i18n('sim.vote.31'))}">${escapeHtmlText(i18n('sim.vote.32'))}</div>`
-                    : `<button class="bulk-vote-btn yea ${dominant==='yea'?'active-yea':''}" onclick="applyPartyVote('${d.partyName}','yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
-                    <button class="bulk-vote-btn nay ${dominant==='nay'?'active-nay':''}" onclick="applyPartyVote('${d.partyName}','nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
-                    <button class="bulk-vote-btn abs ${dominant==='abs'?'active-abs':''}" onclick="applyPartyVote('${d.partyName}','abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
+                    : `<button class="bulk-vote-btn yea ${dominant==='yea'?'active-yea':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
+                    <button class="bulk-vote-btn nay ${dominant==='nay'?'active-nay':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
+                    <button class="bulk-vote-btn abs ${dominant==='abs'?'active-abs':''}" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
 
                 // 당 행
                 const row = document.createElement('div');
+                row.dataset.pid = party.id;
                 row.className = 'bulk-party-row';
                 row.style.cssText = hasFactions ? 'border-bottom:none;padding-bottom:2px;' : '';
                 row.innerHTML = `
                     <div class="bulk-party-dot" style="background:${d.color};"></div>
-                    <span class="bulk-party-name" title="${d.partyName}">${d.partyName}</span>
+                    <span class="bulk-party-name">${escapeHtmlText(party.name)}</span>
                     ${voteButtonsHtml}
-                    <button data-ic class="bulk-vote-btn clr" onclick="applyPartyVote('${d.partyName}','none')">✕</button>
+                    <button data-ic class="bulk-vote-btn clr" onclick="applyPartyVote(this.closest('[data-pid]').dataset.pid,'none')">✕</button>
                 `;
                 container.appendChild(row);
 
                 // 파벌 서브행
                 if(hasFactions) {
                     party.factions.forEach(f => {
-                        const fDominant = getFactionDominantVote(d.partyName, f, refCh);
+                        const fDominant = getFactionDominantVote(party, f, refCh);
                         const fVoteButtonsHtml = isBanned
                             ? `<div class="bulk-vote-banned" title="${escapeHtmlText(i18n('sim.vote.31'))}">${escapeHtmlText(i18n('sim.vote.32'))}</div>`
-                            : `<button class="bulk-vote-btn yea ${fDominant==='yea'?'active-yea':''}" onclick="applyFactionVote('${d.partyName}','${f.id}','yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
-                            <button class="bulk-vote-btn nay ${fDominant==='nay'?'active-nay':''}" onclick="applyFactionVote('${d.partyName}','${f.id}','nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
-                            <button class="bulk-vote-btn abs ${fDominant==='abs'?'active-abs':''}" onclick="applyFactionVote('${d.partyName}','${f.id}','abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
+                            : `<button class="bulk-vote-btn yea ${fDominant==='yea'?'active-yea':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'yea')">${escapeHtmlText(i18n('sim.vote.33'))}</button>
+                            <button class="bulk-vote-btn nay ${fDominant==='nay'?'active-nay':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'nay')">${escapeHtmlText(i18n('sim.vote.34'))}</button>
+                            <button class="bulk-vote-btn abs ${fDominant==='abs'?'active-abs':''}" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'abs')">${escapeHtmlText(i18n('sim.vote.35'))}</button>`;
                         const fRow = document.createElement('div');
+                        fRow.dataset.pid = party.id; fRow.dataset.fid = f.id;
                         fRow.className = 'bulk-party-row';
                         fRow.style.cssText = 'padding-left:18px;background:#080a0e;border-top:none;';
                         fRow.innerHTML = `
                             <div class="bulk-party-dot" style="background:${f.color};width:7px;height:7px;"></div>
-                            <span class="bulk-party-name" style="color:#888;font-size:0.82rem;" title="${f.name}">${f.name}</span>
+                            <span class="bulk-party-name" style="color:#888;font-size:0.82rem;" >${escapeHtmlText(f.name)}</span>
                             ${fVoteButtonsHtml}
-                            <button data-ic class="bulk-vote-btn clr" onclick="applyFactionVote('${d.partyName}','${f.id}','none')">✕</button>
+                            <button data-ic class="bulk-vote-btn clr" onclick="applyFactionVote(this.closest('[data-pid]').dataset.pid,this.closest('[data-pid]').dataset.fid,'none')">✕</button>
                         `;
                         container.appendChild(fRow);
                     });
@@ -3645,7 +3685,7 @@
         }
 
         // 파벌의 지배적 투표 상태
-        function getFactionDominantVote(partyName, faction, chamber) {
+        function getFactionDominantVote(party, faction, chamber) {
             // 파벌 의석 수 파악: 해당 의원실 의석
             const seatKey = seatKeyFor(chamber);
             const fSeats = faction[seatKey] || 0;
@@ -3653,40 +3693,40 @@
             // 파벌에 할당된 dot 인덱스를 찾아야 하는데, 현재는 dot에 파벌 정보가 없으므로
             // 당 전체 dot 중 파벌 비율만큼을 파벌 몫으로 간주해서 표결 상태를 산출
             // 단순화: 파벌 전용 voteState 키를 별도로 관리
-            const key = `__faction__${partyName}__${faction.id}`;
-            return voteState[chamber]?.[key] || 'none';
+            return voteState[chamber]?.[factionVoteKey(party, faction.id)] || voteState[chamber]?.[`__faction__${party.name}__${faction.id}`] || 'none'; // 뒤엣것은 예전 세이브의 이름 열쇠
         }
 
-        function applyFactionVote(partyName, factionId, vote) {
+        function factionVoteKey(party, factionId) { return `__faction__${party.id}__${factionId}`; }
+        function applyFactionVote(ref, factionId, vote) {
             if(anyVoteAnimRunning()) return;
             clearVoteSortView();
             if(vote !== 'none' && isParliamentSuspended()) return;
             // 활동 금지된 정당은 표결에 참여할 수 없음
-            if(vote !== 'none' && parties.find(p=>p.name===partyName)?.status==='banned') return;
-            const key = `__faction__${partyName}__${factionId}`;
+            const party = partyByRef(ref);
+            if(!party || (vote !== 'none' && party.status==='banned')) return;
+            const key = factionVoteKey(party, factionId);
             const chs = getBulkChambers();
             chs.forEach(ch => {
                 if(!voteState[ch]) voteState[ch] = {};
                 // 파벌 메타 키 저장
+                delete voteState[ch][`__faction__${party.name}__${factionId}`];
                 if(vote === 'none') delete voteState[ch][key];
                 else voteState[ch][key] = vote;
 
                 // 실제 dot에 적용: 해당 당의 dot 중 파벌 의석 수만큼 앞에서부터 할당
-                const party = parties.find(p => p.name === partyName);
-                if(!party) return;
-                const faction = party.factions?.find(f => f.id === factionId);
+                const faction = party.factions?.find(f => String(f.id) === String(factionId));
                 if(!faction) return;
 
                 const seatKey = seatKeyFor(ch);
                 // 이 당의 모든 dot 인덱스 수집
                 const dots = dotCache[ch] || [];
                 const partyDots = [];
-                dots.forEach((d, i) => { if(d.partyName === partyName) partyDots.push(i); });
+                dots.forEach((d, i) => { if(seatOfParty(d, party)) partyDots.push(i); });
 
                 // 파벌 순서: 파벌 목록에서 이 파벌 이전의 의석 합산 = offset
                 let offset = 0;
                 for(const f of (party.factions || [])) {
-                    if(f.id === factionId) break;
+                    if(String(f.id) === String(factionId)) break;
                     offset += f[seatKey] || 0;
                 }
                 const fSeats = Math.min(faction[seatKey] || 0, partyDots.length - offset);
@@ -4333,8 +4373,7 @@
         let cachedInlineCss = null;
         function getExportInlineCss() {
             if(cachedInlineCss !== null) return cachedInlineCss;
-            let css = "@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');\n"
-                    + "@import url('https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css');\n";
+            let css = "@import url('https://cdn.jsdelivr.net/gh/neodgm/neodgm-webfont@latest/neodgm/style.css');\n";
             for(const sheet of document.styleSheets) {
                 try { for(const rule of sheet.cssRules) css += rule.cssText + '\n'; }
                 catch(e) { /* 외부(cross-origin) 스타일시트 — 건너뜀 */ }
@@ -4734,7 +4773,7 @@
                 const dots = dotCache[chamber];
                 const cast = voteCast[chamber];
                 dots.forEach((d, i) => {
-                    if(d.partyName === 'Vacant' || d.partyStatus==='banned') return;
+                    if(isVacantSeat(d) || d.partyStatus==='banned') return;
                     if(cast && !cast.has(i)) return; // 투표 중: 이미 투표한 표만 셈
                     const v = voteState[chamber][i] || 'none';
                     if(v==='yea') yea++;
@@ -4742,7 +4781,7 @@
                     else if(v==='abs') abs++;
                 });
                 // 활동 금지된 정당은 표결에 참여할 수 없으므로 유효 의석(과반 기준)에서 제외
-                validSeats = dots.filter(d=>d.partyName!=='Vacant' && d.partyStatus!=='banned').length;
+                validSeats = dots.filter(d=>!isVacantSeat(d) && d.partyStatus!=='banned').length;
             }
             const none = validSeats - yea - nay - abs;
             const t = validSeats || 1;
@@ -5419,6 +5458,9 @@
                     nationDateYear:  document.getElementById('nationDateYear')?.value   ?? "",
                     nationDateMonth: document.getElementById('nationDateMonth')?.value  ?? "",
                     nationDateDay:   document.getElementById('nationDateDay')?.value    ?? "",
+                    nationDateHour:   document.getElementById('nationDateHour')?.value   ?? "",
+                    nationDateMinute: document.getElementById('nationDateMinute')?.value ?? "",
+                    nationCalendar: HemiCalendar.get(), // 직접 만든 달력 (없으면 실제 달력)
                     nationSessionMode: nationSessionMode,
                     nationSessionTerm:   document.getElementById('nationSessionTerm')?.value   ?? "",
                     nationSessionOrgName: document.getElementById('nationSessionOrgName')?.value ?? "",
@@ -5654,11 +5696,14 @@
                 .map(b => ({ tags:[], threshold:0.5, numer:null, denom:null, thirdStatus:'pending', thirdVote:null, voteDate:'', version:1, parentBillId:null, isAmendment:false, voteHistory:[], vetoStatus:'pending', tabledTo:'parliament', ...b }));
             activeBillId           = leg.activeBillId           ?? null;
             activeCouncilBillId    = leg.activeCouncilBillId    ?? null;
+            const undecided = id => { const b = bills.find(x => x.id === id); return !!b && getBillOverallStatus(b) === 'pending'; };
+            if(!undecided(activeCouncilBillId)) activeCouncilBillId = null; // 이미 결론 난 법안은 심의 칸에서 비운다
             councilVoteThreshold   = leg.councilVoteThreshold   ?? 0.5;
             councilVoteNumer       = leg.councilVoteNumer       ?? null;
             councilVoteDenom       = leg.councilVoteDenom       ?? null;
             voteState              = leg.voteState              ?? { house:{}, senate:{}, third:{} };
             if(!voteState.third) voteState.third = {};
+            if(activeBillId && !undecided(activeBillId)) { activeBillId = null; voteState = { house:{}, senate:{}, third:{} }; }
             activeBillTagFilter    = leg.activeBillTagFilter    ?? null;
             activeArchiveTagFilter = leg.activeArchiveTagFilter ?? null;
             activeArchiveStatusFilter = leg.activeArchiveStatusFilter ?? null;
@@ -5751,9 +5796,9 @@
             if(gd('senateNameInput')) gd('senateNameInput').value = cfg.senateName  ?? i18n('sim.contentSettings.6');
             if(gd('houseNameInput'))  gd('houseNameInput').value  = cfg.houseName   ?? i18n('sim.contentDate.12');
             if(gd('thirdNameInput'))  gd('thirdNameInput').value  = cfg.thirdName   ?? i18n('sim.contentSettings.7');
-            if(gd('senateTotal'))     gd('senateTotal').value     = cfg.senateTotal ?? 100;
-            if(gd('houseTotal'))      gd('houseTotal').value      = cfg.houseTotal  ?? 300;
-            if(gd('thirdTotal'))      gd('thirdTotal').value      = cfg.thirdTotal  ?? 100;
+            if(gd('senateTotal'))     gd('senateTotal').value     = cfg.senateTotal > 0 ? cfg.senateTotal : 100;
+            if(gd('houseTotal'))      gd('houseTotal').value      = cfg.houseTotal  > 0 ? cfg.houseTotal  : 300;
+            if(gd('thirdTotal'))      gd('thirdTotal').value      = cfg.thirdTotal  > 0 ? cfg.thirdTotal  : 100;
             chamberLogos = { house:'', senate:'', third:'', ...(cfg.chamberLogos||{}) };
             chamberCenterMode = { house:'seats', senate:'seats', third:'seats', ...(cfg.chamberCenterMode||{}) };
             chamberLogoImgCache.house = chamberLogoImgCache.senate = chamberLogoImgCache.third = null;
@@ -5766,6 +5811,9 @@
             if(gd('nationDateYear'))  gd('nationDateYear').value  = cfg.nationDateYear ?? "";
             if(gd('nationDateMonth')) gd('nationDateMonth').value = cfg.nationDateMonth ?? "";
             if(gd('nationDateDay'))   gd('nationDateDay').value   = cfg.nationDateDay ?? "";
+            if(gd('nationDateHour'))   gd('nationDateHour').value   = cfg.nationDateHour ?? "";
+            if(gd('nationDateMinute')) gd('nationDateMinute').value = cfg.nationDateMinute ?? "";
+            HemiCalendar.set(cfg.nationCalendar);
             if(gd('nationSessionTerm'))   gd('nationSessionTerm').value   = cfg.nationSessionTerm ?? "";
             if(gd('nationSessionOrgName')) gd('nationSessionOrgName').value = cfg.nationSessionOrgName ?? "";
             if(gd('nationSessionNumber')) gd('nationSessionNumber').value = cfg.nationSessionNumber ?? "";
@@ -5781,6 +5829,7 @@
                 set('nationRegularSessionDay', 'value', cfg.nationRegularSessionDay ?? '1');
                 set('nationAutoTermOnElection', 'checked', !!cfg.nationAutoTermOnElection);
             }
+            clampNationDate();
             president = { name: '', photo: '', partyId: null, linkedSeat: null, ...(cfg.president || {}) };
             pm = { name: '', photo: '', partyId: null, linkedSeat: null, ...(cfg.pm || {}) };
             if(Array.isArray(cfg.deputyPms)) {
@@ -6597,6 +6646,7 @@
             const all = loadSaveMetas();
             const openIds = loadOpenTabs(all);
             const cur = noOpenTab ? null : currentTabId();
+            const scrolled = bar.querySelector('.save-tab-list')?.scrollLeft || 0;
             const tabsHtml = openIds.map(id => {
                 const close = `<span data-ic class="save-tab-close" role="button" title="${escapeHtmlText(i18n('sim.tabBar.1'))}" onclick="event.stopPropagation();closeSaveTab('${id}')">✕</span>`;
                 const n = all.find(s => s.id === id);
@@ -6637,7 +6687,27 @@
                     <span>${escapeHtmlText(i18n('sim.tabBar.10'))}</span>
                 </button>
             `;
+            // 다시 그려도 스크롤한 자리는 그대로, 보고 있는 세이브가 바뀌었을 때만 그 탭이 보이게 옮긴다
+            const list = bar.querySelector('.save-tab-list');
+            list.scrollLeft = scrolled;
+            if(shownSaveTab !== cur) { shownSaveTab = cur; revealActiveSaveTab(); }
         }
+        let shownSaveTab = null;
+        function revealActiveSaveTab() {
+            const list = document.querySelector('#saveTabBar .save-tab-list'), tab = list?.querySelector('.save-tab.active');
+            if(!tab) return;
+            const l = list.getBoundingClientRect(), t = tab.getBoundingClientRect(), pad = 24; // 옆 탭이 조금 보이게
+            if(t.left < l.left + pad) list.scrollLeft += t.left - l.left - pad;
+            else if(t.right > l.right - pad) list.scrollLeft += t.right - l.right + pad;
+        }
+        window.addEventListener('resize', revealActiveSaveTab);
+        window.addEventListener('load', () => setTimeout(revealActiveSaveTab, 0)); // 글꼴 · 창 크기가 정해진 뒤에 한 번 더
+        // 세로 휠로도 옆으로 넘긴다
+        document.addEventListener('wheel', e => {
+            const list = e.target.closest?.('.save-tab-list');
+            if(!list || list.scrollWidth <= list.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+            e.preventDefault(); list.scrollLeft += e.deltaY;
+        }, { passive: false });
 
         // ===== 설정 창 (탭 바 오른쪽 "설정" 버튼) — 창 자체는 js/settings-window.js, 여기는 게임 화면에서 할 일만 =====
         // 디버그 모드처럼 바로 따라오지 않는 것은 창을 닫을 때 다시 반영한다
@@ -9098,7 +9168,15 @@
         // simulate()가 (manualSort가 꺼져 있으면) parties 배열을 이념 순으로 재정렬하므로,
         // 반드시 정렬이 끝난 뒤에 refreshUI()를 호출해야 카드에 새겨진 인덱스(idx)가
         // 최신 배열 순서와 어긋나지 않는다. 순서가 바뀌면 그 다음 입력이 엉뚱한 정당에 적용된다.
-        function updateParty(i,k,v) { parties[i][k]=v; simulate(); refreshUI(); }
+        function updateParty(i,k,v) {
+            parties[i][k] = v;
+            if(k === 'name' && !String(v).trim()) showKbdToast(i18n('sim.party.unnamedNote'));
+            simulate(); refreshUI();
+        }
+        function unnamedPartyName(self) {
+            const base = i18n('sim.party.unnamed'), used = new Set(parties.filter(p => p !== self).map(p => p.name));
+            for(let n = 1; ; n++) { const name = n === 1 ? base : `${base} ${n}`; if(!used.has(name)) return name; }
+        }
 
         // ── 의회별 의석 합계 ──────────────────────
         // 한 의회에 속한 정당들의 의석 합이 총 의석 수를 넘으면 넘친 만큼은 반원에 그려지지 않는다(getMap이 총 의석에서 끊음).
@@ -9106,6 +9184,15 @@
         function chamberTotalSeats(ch) {
             const el = document.getElementById(ch==='senate' ? 'senateTotal' : ch==='third' ? 'thirdTotal' : 'houseTotal');
             return el ? (parseInt(el.value) || 0) : 0;
+        }
+        // 총 의석은 1석 이상 — 0이나 빈칸으로 두면 마지막으로 맞던 값으로 되돌린다
+        const lastChamberTotal = {};
+        function checkChamberTotal(el) {
+            const n = Math.trunc(Number(el.value));
+            if(n >= 1) { if(String(n) !== el.value) el.value = n; lastChamberTotal[el.id] = n; return; }
+            el.value = lastChamberTotal[el.id];
+            showKbdToast(i18n('sim.setup.seatMin'));
+            elecUpdateDistrictInfo(); updateSeatSumLines();
         }
         function chamberSeatSum(ch, exceptPartyId) {
             const seatKey = seatKeyFor(ch), inKey = inKeyFor(ch);
@@ -9815,7 +9902,7 @@
                     <!-- 창당일 — 의회 › 세력 변화의 당 변화(계보도)가 이 날짜에서 시작 (js/history.js) -->
                     <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#888;font-size:0.8rem;" title="${escapeHtmlText(i18n('sim.fraud.35'))}">
                         <span style="flex-shrink:0;">${escapeHtmlText(i18n('sim.fraud.36'))}</span>
-                        <input type="date" value="${p.founded||''}" onchange="updateParty(${idx},'founded',this.value)" style="flex:1;min-width:0;font-size:0.85rem;">
+                        <input type="${HemiCalendar.custom ? 'text' : 'date'}" data-hemi-date value="${p.founded||''}" placeholder="YYYY-MM-DD" onchange="updateParty(${idx},'founded',this.value)" style="flex:1;min-width:0;font-size:0.85rem;">
                     </label>
                     <!-- 소속 의원실 (세로 리스트, 이름이 길어도 안 깨짐) — 단원제면 선택할 게 없으므로 전체 숨김 -->
                     ${isBi?`<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;">
@@ -16779,6 +16866,9 @@
             const highlightGov = document.getElementById('chkGovHighlight').checked;
             const sTotal = parseInt(document.getElementById('senateTotal').value) || 100;
             const hTotal = parseInt(document.getElementById('houseTotal').value) || 300;
+            // 이름을 비운 정당은 공석으로 세던 문제 — 이름이 비면 "이름 없는 정당"으로 (예전 세이브 · 다른 화면에서 비운 것도 여기서)
+            parties.forEach(p => { if(!String(p.name ?? '').trim()) p.name = unnamedPartyName(p); });
+            ['houseTotal', 'senateTotal', 'thirdTotal'].forEach(id => { const n = parseInt(document.getElementById(id)?.value); if(n >= 1) lastChamberTotal[id] = n; });
 
             if(!manualSort) {
                 parties.sort((a,b) => {
@@ -17143,13 +17233,13 @@
             const el = document.getElementById(id);
             if(total===0){ el.innerHTML=""; return; }
             let stats = {};
-            const vac = map.filter(x=>x.partyName==='Vacant').length;
+            const vac = map.filter(x=>isVacantSeat(x)).length;
             // 활동 금지된 정당은 표결에 참여할 수 없으므로 과반 기준 유효 의석에서 제외
             const bannedCount = map.filter(x=>x.partyStatus==='banned').length;
             const valid = total - vac - bannedCount;
             const maj = Math.floor(valid/2)+1;
             map.forEach(m => {
-                if(m.partyName==='Vacant') return;
+                if(isVacantSeat(m)) return;
                 // 카드는 언제나 연정 또는 정당 단위 — 파벌은 카드를 따로 만들지 않고 그 안에 적는다
                 let k = m.coalitionName ? 'c_'+m.coalitionName :
                         m.externalSupport ? 'e_'+m.partyName :
