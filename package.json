@@ -26,6 +26,11 @@
     "appId": "com.pilcrow1926.hemicycle",
     "productName": "Hemicycle",
     "asar": true,
+    "electronLanguages": [
+      "ko",
+      "en-US",
+      "ja"
+    ],
     "asarUnpack": [
       "node_modules/steamworks.js/**/*"
     ],
