@@ -97,6 +97,8 @@ my-mod/
 | `ruling_seats` | `{ "share": true, "lt": 50 }` | 집권 세력 의석 합 (share면 %) |
 | `economy` | `{ "indicator": "infl", "gt": 10 }` | 경제 지표 (경제가 시작된 세이브만) |
 | `approval` | `{ "of": "cabinet", "lt": 30 }` | 국정 지지율(%) — `of`: `cabinet` 내각 · `president` 대통령 · `pm` 총리 · `chair` 집단지도체제 의장 (여론 › 국정 지지율) |
+| `protest` | `{ "of": "size", "gte": 100000 }` | 집회 · 파업 — `of`: `size` 참가자 수 · `count` 열린 수 · `risk` 정권 위기(0 ~ 100) (여론 › 시민사회, v1.7.4) |
+| `civil_law` | `{ "of": "assembly", "gte": 3 }` | 집회법 · 노동법 단계 — `assembly` 0 자유 ~ 4 금지 · `labour` 0 자유 ~ 3 금지 (v1.7.4) |
 
 비교: `gt`(초과) · `gte`(이상) · `lt`(미만) · `lte`(이하) · `eq`(같음) · `ne`(다름) — 여러 개 적으면 모두.
 원(`chamber`): `house` · `senate` · `third` (안 적으면 `house`).
@@ -119,6 +121,9 @@ my-mod/
 | `economy` | `{ "indicator": "mood", "add": -5 }` | 경제 지표 더하기 · 바꾸기 |
 | `approval` | `{ "of": "cabinet", "add": -5 }` · `{ "of": "president", "set": 40 }` | 국정 지지율 더하기 · 바꾸기 |
 | `article` | `{ "title": "...", "body": "...", "outlet": "헤미일보", "type": "politics", "effects": [{ "party": "ruling", "add": -2 }, { "approval": "cabinet", "add": -3 }] }` | 기사를 바로 발행 (여론 › 기사에 남고, 효과가 들어감). `type`: `politics` · `economy` · `society` · `world` · `editorial` · `breaking` |
+| `start_protest` | `{ "name": "물가 시위", "kind": "rally", "goal": "policy", "value": 60 }` | 집회 · 파업 시작 (v1.7.4). `kind`: `rally` 집회 · `march` 행진 · `sitin` 농성 · `strike` 파업 · `general` 총파업 / `goal`: `policy` 정책 변경 · `resign` 정권 퇴진 · `election` 조기 선거 / `value`: 분노(0 ~ 100) |
+| `protest_mood` | `{ "value": 10 }` | 모든 시위대의 분노 더하기 (v1.7.4) |
+| `end_protest` | `{}` | 모든 집회 끝내기 (v1.7.4) |
 | `nation_name` | `"새 국호"` | 국가명 |
 | `message` | `{ "title": "...", "text": "..." }` | 알림 창 |
 | `toast` | `"..."` | 화면 아래 짧은 알림 |

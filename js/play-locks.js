@@ -43,7 +43,7 @@
                 'unlinkPostFromSeat', 'setSplitDissolutionHolders', 'setConstructiveNoConfidence', 'setDissolutionScope', 'setMartialLawSuspendParliament', 'lockPmMajority', 'unlockPmMajority'],
         },
         opinion: {
-            tabs: ['elecSubProb', 'elecSubTendency', 'elecSubApproval', 'elecSubMapproval'],
+            tabs: ['elecSubProb', 'elecSubTendency', 'elecSubApproval', 'elecSubMapproval', 'elecSubCivil'],
             fns: ['elecSetProb', 'elecSetErr', 'tendencySetStrength', 'regionSetTendency', 'districtSvgSetTendency', 'regionClearDistrictTendencies', 'peopleSetCitizens'],
             // 국정 지지율 화면은 js/news.js 안의 처리 — 바꾸는 칸을 꺼 둔다
             controls: ['#elecSubApproval [data-appr] input', '#elecSubMapproval [data-appr] input', '#elecSubMapproval [data-clear]', '#elecSubApproval [data-auto]', '#elecSubApproval [data-rule]', '#elecSubApproval [data-clear]'],
@@ -59,6 +59,7 @@
     const categoryOf = (cat, name, args) => (name === 'updateParty' && SEAT_FIELDS.has(String(args[1])) ? 'seats' : name === 'updateParty' && args[1] === 'isRuling' ? 'government' : cat);
     // 게임 진행 화면 — 여기서 일어난 조작이 편집 함수를 부르면(선거 반영 · 표결 · 왕실 전환 …) 막지 않는다
     const PLAY_SURFACES = ['#mainContentCampaign', '#contentDecisions', '.sm-overlay', '.cp-overlay', '.ca-overlay', '[data-campaign-next-turn]', '[data-campaign-toggle]', '[data-campaign-speed]',
+        '#elecSubCivil', // 시민사회 — 정부 대응 · 양보 · 법은 진행이라 통과, 직접 고치는 칸과 단추는 js/civil.js가 스스로 막는다
         '#contentPartypol', // 당내 정치 — 선출 · 당론 · 징계는 진행이라 통과, 직접 고치는 칸은 js/party-politics.js가 스스로 막는다
         '#mainContentLaw', '#contentCouncil', '#contentSign', '#contentCouncilArchive', '#contentElecGeneral', '#contentElecPresidential', '#contentElecLocal', '#contentReferendum', '#contentFraud',
         '#contentRoyal', '#contentCoup', '#contentRevolution', '#contentSiege', '#contentEcoMonetary', '#contentEcoFiscal'].join(',');

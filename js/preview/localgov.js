@@ -4,7 +4,7 @@
 /* global i18n, bills, showCustomConfirm, showCustomAlert, switchSubTab, refreshUI */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P;
     const DOM = ['edu', 'police', 'health', 'transport', 'tax', 'culture'], LV = ['central', 'shared', 'local'], SYS = { unitary: 15, regional: 35, federal: 55 };
     const SPEND = ['admin', 'edu', 'welfare', 'transport', 'safety'], ORD = ['welfare', 'business', 'environment', 'order', 'tax'], POST = ['finance', 'edu', 'welfare', 'transport'];

@@ -30,11 +30,10 @@
         groups: [
             { key: 'economy', icon: '💹', label: i18n('sim.mainContentHelp.6'), ver: '1.6.9', after: 'nation' },
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
-            // 1.7.8 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다 (아래 1.7.4 ~ 1.7.9 항목도 같음)
+            // 1.7.8 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다 (아래 1.7.5 ~ 1.7.9 항목도 같음)
             { key: 'court', icon: '🔨', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
         ],
         items: [
-            { main: 'election', id: 'elecSubTabCivil', label: i18n('sim.sidenav.pv.civil'), ver: '1.7.4', after: 'elecSubTabMapproval' },
             { main: 'nation', id: 'subTabLocalgov', label: i18n('sim.sidenav.pv.localgov'), ver: '1.7.5', after: 'subTabRegions' },
             { main: 'setup', id: 'subTabCompact', label: i18n('sim.sidenav.pv.compact'), ver: '1.7.6', after: 'subTabCoalition' },
             { main: 'election', id: 'elecSubTabCampaigning', label: i18n('sim.sidenav.pv.campaigning'), ver: '1.7.7', after: 'elecSubTabCivil' },
@@ -81,7 +80,7 @@
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
-        const page = /^1\.7\.[4-9]$/.test(ver) ? '7' + ver.slice(-1) : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser74 ~ teaser79)
+        const page = /^1\.7\.[5-9]$/.test(ver) ? '7' + ver.slice(-1) : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser75 ~ teaser79)
         const msg = i18n('sim.sidenav.7', { label, ver });
         const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
         if (dev) {
@@ -534,6 +533,7 @@
         elecSubTabOutlets: ['언론사', '방송사', '통신사', '폐간', '언론 자유', '검열', '언론 통제', '정치 성향'],
         elecSubTabPolls: ['여론조사', '조사 기관', '표본', '오차범위', '후보 지지율'],
         elecSubTabMapproval: ['이민자 국정 지지율'],
+        elecSubTabCivil: ['시민사회', '집회', '시위', '파업', '총파업', '농성', '행진', '시민단체', '노조', '노동조합', '학생회', '집회법', '노동법', '강제 해산', '정권 퇴진'],
         elecSubTabApproval: ['국정 지지율', '대통령 지지율', '총리 지지율', '내각 지지율', '여론 추이', '허니문'],
         subTabDecisions: ['결정', '이벤트', '모드', '스크립트 모드', '창작마당', '모딩', 'mod'],
     };

@@ -123,7 +123,7 @@
         const opn = `<select class="scn-in" data-p="op">${OPS.map(([v, l]) => `<option value="${v}" ${(p.op || 'gte') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
         const num = `<input class="scn-in scn-num" type="number" step="any" data-p="n" value="${esc(p.n ?? '')}">`;
         let fields = '';
-        const PV = window.HemiPreviewRules, pk = pvKey(k), pd = pk && PV && PV.COND[pk];
+        const PV = window.HemiFeatureRules, pk = pvKey(k), pd = pk && PV && PV.COND[pk];
         if (pk) fields = pd ? pd.fields.map(x => x.t === 'party' ? party : x.t === 'sel' ? `<select class="scn-in" data-p="${x.k}" aria-label="${esc(x.label)}">${x.opts.map(([v, l]) => `<option value="${v}" ${(p[x.k] || x.def) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : `<input class="scn-in" data-p="${x.k}" value="${esc(p[x.k] || '')}" placeholder="${esc(x.label)}" style="width:150px">`).join('') + num + opn : `<code class="scn-dim">${esc(JSON.stringify(g.condition || {}))}</code>`;
         else switch (k) {
             case 'ruling': case 'not_ruling': fields = party; break;
@@ -139,12 +139,12 @@
             default: fields = `<textarea class="scn-in scn-code" data-p="json" rows="3" spellcheck="false" placeholder='{ "party_seats": { "party": "ruling", "share": true, "gte": 50 } }'>${esc(p.json || JSON.stringify(g.condition || {}, null, 1))}</textarea>`;
         }
         return `<div class="scn-cond" data-list="${key}" data-i="${i}">
-            <div class="scn-row"><select class="scn-in" data-kind>${KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}${PV_KINDS.length ? `<optgroup label="${esc(i18n('pv.rule.group'))}">${PV_KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>` : pk ? `<option value="${esc(k)}" selected>${esc(pk)}</option>` : ''}</select>
+            <div class="scn-row"><select class="scn-in" data-kind>${KINDS.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}${PV_KINDS.map(([title, list]) => `<optgroup label="${esc(title)}">${list.map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}${pk && !pd ? `<option value="${esc(k)}" selected>${esc(pk)}</option>` : ''}</select>
                 <span class="scn-grow"></span><button data-ic type="button" class="scn-x" data-up title="${esc(i18n('sim.legis.7'))}">↑</button><button data-ic type="button" class="scn-x" data-del title="${esc(i18n('sim.coup.71'))}">✕</button></div>
             <div class="scn-row scn-fields">${fields}</div>
             <div class="scn-row"><input class="scn-in scn-grow" data-text value="${esc(g.text || '')}" placeholder="${esc(autoText(k, p))}">
                 ${key === 'goals' ? `<label class="scn-check"><input type="checkbox" data-opt ${g.required === false ? 'checked' : ''}> ${esc(i18n('sim.main.24'))}</label><label class="scn-check"><input type="checkbox" data-hold ${g.hold ? 'checked' : ''}> ${esc(i18n('maker.challengeEditor.44'))}</label>` : ''}</div>
-            ${pd ? `<div class="scn-dim">${esc(i18n('pv.rule.note', { ver: pd.ver }))}</div>` : ''}
+            ${pd && pd.ver ? `<div class="scn-dim">${esc(i18n('pv.rule.note', { ver: pd.ver }))}</div>` : ''}
             ${g.condition == null ? `<div class="scn-err">${esc(i18n('maker.challengeEditor.45'))}</div>` : ''}
         </div>`;
     }
@@ -193,7 +193,7 @@
         }; });
         body.querySelectorAll('.scn-cond').forEach(row => {
             const key = row.dataset.list, i = +row.dataset.i, g = S[key][i];
-            row.querySelector('[data-kind]').onchange = e => { g.kind = e.target.value; if (g.kind === 'custom') g.p = { json: JSON.stringify(g.condition || {}, null, 1) }; else if (pvKey(g.kind) && window.HemiPreviewRules) { const { gte, ...rest } = HemiPreviewRules.defaults(pvKey(g.kind), 'cond'); g.p = { ...rest, op: 'gte', n: gte }; } sync(g); render(); touch(); };
+            row.querySelector('[data-kind]').onchange = e => { g.kind = e.target.value; if (g.kind === 'custom') g.p = { json: JSON.stringify(g.condition || {}, null, 1) }; else if (pvKey(g.kind) && window.HemiFeatureRules) { const { gte, ...rest } = HemiFeatureRules.defaults(pvKey(g.kind), 'cond'); g.p = { ...rest, op: 'gte', n: gte }; } sync(g); render(); touch(); };
             row.querySelectorAll('[data-p]').forEach(inp => {
                 const upd = () => { g.p = g.p || {}; g.p[inp.dataset.p] = inp.type === 'number' ? (inp.value === '' ? '' : Number(inp.value)) : inp.value; sync(g); const t = row.querySelector('[data-text]'); if (t) t.placeholder = autoText(g.kind, g.p); touch(); };
                 inp.oninput = upd; inp.onchange = upd;

@@ -90,21 +90,21 @@
     // id로 찾은 요소를 감싸는 가까운 블록 (없으면 그 요소 자체)
     // ---- 잠긴 과정 (다음 업데이트 미리보기 기능) ----
     // locked: '1.7.x' — 개발자 모드(설정 › 기타 설정)를 켜야 열리고, 그 기능이 있는 Teaser 화면에서 진행한다
-    // (1.7.4 → teaser74 — 각 Teaser 화면은 1.7.4부터 그 버전까지의 기능을 담는다).
+    // (1.7.5 → teaser75 — 각 Teaser 화면은 1.7.5부터 그 버전까지의 기능을 담는다).
     // 그 화면이 아니면 해당 teaser 화면으로 옮겨 서독 튜토리얼로 시작한 뒤 그 과정을 바로 연다.
     /* global emergencyPowers, presElectionMode */
     const devOn = () => !!(window.HemiDev && window.HemiDev.isOn());
     const DEMO_BUILD = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드 (맵 메이커 대신 맵 프리셋)
-    // 미리보기 화면마다 담긴 기능 버전 (teaser7N은 1.7.4 ~ 1.7.N)
-    const PAGE_HAS = Object.fromEntries(['4', '5', '6', '7', '8', '9'].map(n => ['7' + n, ['4', '5', '6', '7', '8', '9'].filter(x => x <= n).map(x => '1.7.' + x)]));
+    // 미리보기 화면마다 담긴 기능 버전 (teaser7N은 1.7.5 ~ 1.7.N)
+    const PAGE_HAS = Object.fromEntries(['5', '6', '7', '8', '9'].map(n => ['7' + n, ['5', '6', '7', '8', '9'].filter(x => x <= n).map(x => '1.7.' + x)]));
     const PREVIEW_PAGES = Object.keys(PAGE_HAS);
     const previewPageFor = l => { const m = /^1\.(\d)\.(\d)$/.exec((l && l.locked) || ''); return m && PAGE_HAS[m[1] + m[2]] ? m[1] + m[2] : PREVIEW_PAGES[PREVIEW_PAGES.length - 1]; }; // 그 기능이 처음 들어간 버전의 Teaser 화면
     const curPage = () => document.documentElement.getAttribute('data-teaser');
     // 지금 화면이 미리보기 화면인지 — 과정을 주면 그 과정의 기능이 있는 화면인지
     const onPreviewPage = l => PREVIEW_PAGES.includes(curPage()) && (!l || !l.locked || (PAGE_HAS[curPage()] || []).includes(l.locked));
     const previewName = l => `Teaser 1.${previewPageFor(l).split('').join('.')}`;
-    // 미리보기 과정용 도우미 (js/preview/*.js가 있는 Teaser 화면에서만 값이 있다)
-    const pvMod = k => (window.HemiPreview && window.HemiPreview.mods[k]) || null;
+    // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회, 그리고 Teaser 화면의 js/preview/*.js
+    const pvMod = k => (window.HemiKit && window.HemiKit.mods[k]) || null;
     const pvView = (k, v) => () => { const m = pvMod(k); if (m) m.go(v); };
     const pvLen = (k, f) => { const m = pvMod(k), v = m && m.D[f]; return v ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0; };
     const pvFlag = k => { const m = pvMod(k); return !!m && !!m.D.on; };
@@ -1604,9 +1604,8 @@
                 },
             ],
         },
-        // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
-            id: 'civil', locked: '1.7.4',
+            id: 'civil', since: '1.7.4',
             title: i18n('tut.civil.1'),
             summary: i18n('tut.civil.2'),
             steps: [
@@ -1646,6 +1645,7 @@
                 },
             ],
         },
+        // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
             id: 'localgov', locked: '1.7.5',
             title: i18n('tut.localgov.1'),
@@ -1908,12 +1908,12 @@
     const FOLDERS = [
         { id: 'parliament', title: i18n('tut.folder.parliament'), lessons: ['ideology', 'party-adv', 'partypol', 'assembly'] },
         { id: 'law', title: i18n('tut.folder.law'), lessons: ['law-adv', 'siege'] },
-        { id: 'election', title: i18n('tut.folder.election'), lessons: ['opinion', 'election-adv', 'electoral', 'union', 'fraud'] },
+        { id: 'election', title: i18n('tut.folder.election'), lessons: ['opinion', 'civil', 'election-adv', 'electoral', 'union', 'fraud'] },
         { id: 'government', title: i18n('tut.folder.government'), lessons: ['government', 'coup', 'revolution', 'royal'] },
         { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'unrecovered', 'vassals', 'people', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['civil', 'localgov', 'compact', 'campaigning', 'politicians', 'judiciary', 'annals'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['localgov', 'compact', 'campaigning', 'politicians', 'judiciary', 'annals'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {

@@ -1,11 +1,11 @@
-// ===== 시민사회 (1.7.4 미리보기) — 여론 › 시민사회 =====
+// ===== 여론 › 시민사회 (1.7.4) =====
 // 단체(시민단체 · 노조 · 학생 · 이익집단)와 집회 · 행진 · 시위 · 파업 · 총파업을 날짜와 함께 굴린다.
 //   참가자 = 지역 인구 × 형태별 비율 × 분노 × 야권 지지 × 단체 조직력 × 집회법 · 노동법 × 참여도 — 지역마다 직접 적은 인원이 먼저다
 //   날짜를 넘기면 기세 · 분노 · 충돌 · 체포 · 부상이 바뀌고, 규모만큼 국정 지지율 · 경제 · 정당 지지율에 옮겨 간다. 대응에 따라 커지거나 가라앉는다.
 /* global bills, switchSubTab, setNoRuling, refreshUI, showCustomConfirm, showCustomAlert, elecSwitchSub, switchMainTab, i18n */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, num, sum, clamp, r1, same, newId, fmt } = P;
     const ORG = ['civic', 'union', 'student', 'interest'], KIND = { rally: .0006, march: .001, sitin: .0002, strike: .0018, general: .007 }, GOAL = ['bill', 'resign', 'election', 'policy'];
     const ASM = [1.15, 1, .75, .4, .12], LAB = [1.2, 1, .6, .2], STANCE = ['watch', 'talk', 'restrict', 'disperse'];
@@ -142,12 +142,12 @@
                 + (p.goal === 'bill' ? H.sel(path + 'billId', p.billId, [['', L('pickBill')], ...bs.map(b => [b.id, b.title])], L('bill')) : '') + (p.goal === 'policy' ? H.txt(path + 'demand', p.demand || '', L('demand'), L('demandPh')) : '')
                 + H.sel(path + 'orgId', p.orgId, [['', L('citizens')], ...D().orgs.map(o => [o.id, o.name])], L('org')) + H.sel(path + 'lean', p.lean, H.partyOpts(), L('lean')))}
                 ${H.slide(path + 'mood', L('mood'), Math.round(p.mood), L('moodHint'))}${H.slide(path + 'join', L('join'), p.join, L('joinHint'))}
-                <div class="nw-lab">${esc(L('byArea'))}</div>${H.table([L('area'), L('people'), L('manual'), ''], cr.slice(0, 40).map(x => [esc(x.name), fmt(x.n), `<input class="nw-in nw-num" type="number" min="0" max="1000000000" value="${x.fixed ? x.n : ''}" placeholder="${fmt(x.n)}" data-set="${path}fixed/${esc(x.id)}" aria-label="${esc(x.name)} ${esc(L('manual'))}">`, x.fixed ? H.x('unfix', p.id + '|' + x.id) : '']))}
+                <div class="nw-lab">${esc(L('byArea'))}</div>${H.table([L('area'), L('nPeople'), L('manual'), ''], cr.slice(0, 40).map(x => [esc(x.name), fmt(x.n), `<input class="nw-in nw-num" type="number" min="0" max="1000000000" value="${x.fixed ? x.n : ''}" placeholder="${fmt(x.n)}" data-set="${path}fixed/${esc(x.id)}" aria-label="${esc(x.name)} ${esc(L('manual'))}">`, x.fixed ? H.x('unfix', p.id + '|' + x.id) : '']))}
                 <details data-k="a${p.id}"><summary>${esc(L('where'))}</summary><div class="nw-row">${P.areas().slice(0, 300).map(a => `<label class="nw-check"><input type="checkbox" data-set="${path}areaPick" data-area="${esc(a.id)}" ${p.areas.includes(a.id) ? 'checked' : ''}> ${esc(a.name)}</label>`).join('')}</div></details></details>`);
     }
     const pr = id => D().protests.find(p => same(p.id, id)), two = v => { const i = v.indexOf('|'); return [v.slice(0, i), v.slice(i + 1)]; };
     const M = P.module({
-        key: 'civil', main: 'election', sub: 'civil', after: 'elecSubTabApproval', fresh, views: ['now', 'orgs', 'law', 'log'], view, count: v => (v === 'now' ? active().length : 0), day, lock: 'opinion', play: () => true,
+        key: 'civil', text: 'sim.civil.', main: 'election', sub: 'civil', after: 'elecSubTabMapproval', fresh, views: ['now', 'orgs', 'law', 'log'], view, count: v => (v === 'now' ? active().length : 0), day, lock: 'opinion',
         clean(d) { d.orgs = arr(d.orgs).filter(o => o && o.id).map(o => ({ name: '', kind: 'civic', members: 1000, lean: '', ...o, areas: arr(o.areas).map(String) })); d.protests = arr(d.protests).filter(p => p && p.id && KIND[p.kind]).map(p => ({ mood: 50, join: 50, force: .6, stance: 'watch', hurt: 0, arrest: 0, ...p, areas: arr(p.areas).map(String), fixed: P.obj(p.fixed), hist: arr(p.hist) })); d.law = { assembly: clamp(num(P.obj(d.law).assembly, 1), 0, 4), labour: clamp(num(P.obj(d.law).labour, 1), 0, 3) }; d.tension = clamp(num(d.tension)); d.link = d.link !== false; },
         changed(path, val, old, elm) {
             const m = path.match(/^d\/(orgs|protests)\/#([^/]+)\/(\w+)/); if (!m) return; const o = D()[m[1]].find(x => same(x.id, m[2]));
@@ -169,10 +169,12 @@
             const on = active(), pick = on.find(p => same(p.id, M.ui.pick)), use = pick ? [pick] : on, per = {}; use.forEach(p => crowd(p).forEach(x => { const t = per[x.id] || (per[x.id] = { ...x, n: 0 }); t.n += x.n; }));
             const rows = Object.values(per).sort((a, b) => b.n - a.n), den = a => a.n / Math.max(1, P.areaPop(a.area)) * 1000, top = Math.max(1e-9, ...rows.map(den)), byKey = {}; rows.forEach(r => r.area.keys.forEach(k => { byKey[k] = r; }));
             box.innerHTML = `<h3>${esc(L('dispT'))}</h3>${on.length ? `<div class="pp-seg"><button type="button" data-a="pick" data-v="" class="${pick ? '' : 'on'}">${esc(L('all'))}</button>${on.map(p => `<button type="button" data-a="pick" data-v="${p.id}" class="${pick === p ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div>` : ''}<div class="nw-dim">${esc(L('dispHint'))}</div><div data-map></div>${rows.length ? P.legend([[P.ramp(0), L('few')], [P.ramp(.5), r1(top / 2) + ' / 1000'], [P.ramp(.99), r1(top) + ' / 1000']]) : ''}
-                ${rows.length ? H.table([L('area'), L('people'), L('per1000')], rows.slice(0, 30).map(r => [esc(r.name), fmt(r.n), r1(den(r))])) : H.empty(L('noProtest'))}`;
+                ${rows.length ? H.table([L('area'), L('nPeople'), L('per1000')], rows.slice(0, 30).map(r => [esc(r.name), fmt(r.n), r1(den(r))])) : H.empty(L('noProtest'))}`;
             P.map(box.querySelector('[data-map]'), { fill: k => (byKey[k] && byKey[k].n ? P.ramp(den(byKey[k]) / top) : 'rgba(128,128,128,.18)'), title: k => `${P.nameOf(k)}${byKey[k] ? ` — ${byKey[k].name} ${fmt(byKey[k].n)}` : ''}` });
         } },
     });
+    // 시나리오가 여론 직접 수정을 잠갔으면(playRules.locks.opinion) 만들고 지우고 끝내는 단추는 막는다. 정부 대응 · 협상 · 양보 · 법 · 기사는 게임 진행이라 그대로
+    ['new', 'stop', 'delP', 'unfix', 'addOrg', 'seedOrg', 'delOrg'].forEach(k => { const f = M.def.on[k]; M.def.on[k] = (v, elm) => (M.blocked(k) ? false : f(v, elm)); });
     const D = () => M.D, L = M.L;
     M.api = { start, end, active, total, sizeOf, crowd, respond, lawTo, risk, goalText };
     P.rule && P.rule('civil', {

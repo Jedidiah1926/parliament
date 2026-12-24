@@ -1,6 +1,6 @@
-// ===== 미리보기 공용 도구 (1.7.4 ~ 1.7.9 — 개발자 모드에서만 열리는 teaserNN.html 전용) =====
-// 본 게임(main.html)은 js/preview/ 아래 파일과 lang/preview.js를 하나도 읽지 않는다. 미리보기 화면은 tools/build-teaser.js가 main.html을 복사해 만든다.
-// HemiPreview.module({ … })이 하위 탭 · 세이브 칸(pv<이름>) · 화면 다시 그리기 · 칸 입력 · 날짜 진행 · 법안 결과를 맡고, 각 파일은 규칙과 화면 글만 적는다.
+// ===== 새 기능 공용 도구 (1.7.4부터) =====
+// 본 게임의 js/civil.js(시민사회)와, 다음 업데이트 미리보기(js/preview/ — 개발자 모드에서만 열리는 teaserNN.html)가 함께 쓴다.
+// HemiKit.module({ … })이 하위 탭 · 세이브 칸(pv<이름>) · 화면 다시 그리기 · 칸 입력 · 날짜 진행 · 법안 결과를 맡고, 각 파일은 규칙과 화면 글만 적는다.
 //   칸: data-set="d/경로"(세이브) · "u/경로"(보는 중인 화면) — 목록은 번호 또는 #id로 짚는다 (d/orgs/#o1/name)
 //   버튼: data-a="동작" data-v="값" — def.on[동작](값, 요소) · 화면(views)은 사이드바의 하위 항목이 된다
 /* global parties, coalitions, bills, elecStore, districtGrid, districtPopulation, districtNames, districtRegionMap, regions, districtTendencyFor, renderDistrictSvgInto, seatKeyFor, getBillOverallStatus,
@@ -9,7 +9,7 @@
 (function () {
     'use strict';
     const NW = window.HemiNews;
-    if (!NW || !NW.util || document.documentElement.getAttribute('data-app-mode') !== 'teaser') return;
+    if (!NW || !NW.util) return;
     const { esc, el, r1, clamp, today, keyOf, strOf, labelOf, dayNum, realParties, partyById, isGov, probOf, chambers, chName } = NW.util;
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     const arr = v => (Array.isArray(v) ? v : []), obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -17,7 +17,7 @@
     const same = (a, b) => a != null && b != null && String(a) === String(b);
     const sum = a => a.reduce((s, x) => s + (Number(x) || 0), 0);
     const copy = o => JSON.parse(JSON.stringify(o));
-    const C = (k, v) => i18n('pv.c.' + k, v);
+    const C = (k, v) => i18n('sim.kit.' + k, v);
     const CE = (k, v) => esc(C(k, v));
     const toast = t => { if (typeof showKbdToast === 'function') showKbdToast(t); };
     let seq = 0;
@@ -74,7 +74,7 @@
         return acc;
     }
     // 지역 지지율 바꾸기 — 성향을 정한 지역구만 (없는 곳은 전국 지지율을 따르므로 그대로)
-    function nudge(keys, pid, v, ch = 'house') { keys.forEach(k => { const t = window.HemiPreviewTend(k); if (!t) return; const row = t[ch] || (t[ch] = {}); if (Object.values(row).some(x => Number(x) > 0)) row[pid] = r1(clamp((Number(row[pid]) || 0) + v)); }); }
+    function nudge(keys, pid, v, ch = 'house') { keys.forEach(k => { const t = window.HemiKitTend(k); if (!t) return; const row = t[ch] || (t[ch] = {}); if (Object.values(row).some(x => Number(x) > 0)) row[pid] = r1(clamp((Number(row[pid]) || 0) + v)); }); }
     // 최대 나머지 방식으로 자리 나누기
     function allot(weights, total) {
         const all = sum(Object.values(weights)); if (!(all > 0) || total <= 0) return {};
@@ -151,7 +151,7 @@
     }
 
     // ---- 법안 ----
-    // 미리보기 기능이 낸 법안 — 가결 · 부결이 정해지면 on.bill[동작](인자, 가결 여부, 법안)을 한 번 부른다
+    // 이 도구를 쓰는 기능이 낸 법안(bill.pv) — 가결 · 부결이 정해지면 on.bill[동작](인자, 가결 여부, 법안)을 한 번 부른다
     function bill(mod, act, args, o) {
         const b = { id: 'b' + Date.now() + Math.floor(Math.random() * 1000), title: o.title, content: o.content || '', articles: [], kind: o.kind || 'law', threshold: o.threshold || 0.5, numer: null, denom: null, chamberThresholds: null, tags: o.tags || [],
             houseStatus: 'pending', senateStatus: 'pending', thirdStatus: 'pending', houseVote: null, senateVote: null, thirdVote: null, version: 1, parentBillId: null, isAmendment: false, voteHistory: [], tabledTo: 'parliament', committeeId: null, committeeStatus: null, committeeVote: null,
@@ -176,9 +176,9 @@
     const lockWhy = c => { try { return (c && window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason(c)) || ''; } catch (e) { return ''; } };
     function pathOf(root, ks) { let o = root; for (const k of ks) { if (o == null) return undefined; o = k[0] === '#' ? arr(o).find(x => same(x.id, k.slice(1))) : o[k]; } return o; }
 
-    // def: { key, main, sub, after, label, fresh, clean, views, view, on, changed, day, bill, disp: { label, draw }, lock, play, events }
+    // def: { key, text(글자 자리 — 없으면 미리보기 글자 'pv.<key>.'), main, sub, after, label, fresh, clean, views, view, on, changed, day, bill, disp: { label, draw }, lock, play, events }
     function module(def) {
-        const key = def.key, stKey = 'pv' + cap(key), P = 'pv.' + key + '.', L = (k, v) => i18n(P + k, v), E = (k, v) => esc(L(k, v));
+        const key = def.key, stKey = 'pv' + cap(key), P = def.text || 'pv.' + key + '.', L = (k, v) => i18n(P + k, v), E = (k, v) => esc(L(k, v));
         const M = { def, key, D: def.fresh(), ui: { view: def.views[0], ...(def.ui || {}) }, L, E, touched: false };
         mods[key] = M; order.push(M);
         const isVote = def.main === 'election', btnId = isVote ? 'elecSubTab' + cap(def.sub) : 'subTab' + cap(def.sub), boxId = isVote ? 'elecSub' + cap(def.sub) : 'content' + cap(def.sub);
@@ -285,7 +285,7 @@
     wrap('switchSubTab', function (o, a) { const r = o.apply(this, a); const m = order.find(x => x.def.main === a[0] && x.def.sub === a[1]); if (m) { m.render(); if (m.def.shown) m.def.shown(); } return r; });
     wrap('switchDispTab', function (o, a) { const r = o.apply(this, a); order.forEach(m => { if (a[0] === 'pv' + cap(m.key)) setTimeout(m.drawDisp, 20); }); return r; });
 
-    // 시나리오 · 챌린지의 조건 · 효과 (이름과 칸은 js/preview/rules.js, 여기는 실제 동작)
+    // 시나리오 · 챌린지의 조건 · 효과 (이름과 칸은 js/feature-rules.js, 여기는 실제 동작)
     const CMP = { gt: (a, b) => a > b, gte: (a, b) => a >= b, lt: (a, b) => a < b, lte: (a, b) => a <= b, eq: (a, b) => a === b, ne: (a, b) => a !== b };
     const cmp = (n, spec) => { const ks = Object.keys(CMP).filter(k => k in obj(spec)); return ks.length ? ks.every(k => CMP[k](Number(n) || 0, Number(spec[k]) || 0)) : (Number(n) || 0) > 0; };
     const ruleFns = { cond: {}, eff: {} };
@@ -318,7 +318,7 @@
         html[data-theme-family="modern"] .pvk-stats > div { border-radius: var(--m-radius-sm, 8px); } .pvk .nw-btn:disabled { opacity: .45; cursor: not-allowed; }
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;
-    window.HemiPreview = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
+    window.HemiKit = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
         realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
     // 본편의 잠긴 탭을 눌러 왔으면 세이브가 열린 뒤 그 탭을 바로 연다 (js/devmode.js openCopy)
     window.addEventListener('load', () => {
@@ -333,4 +333,4 @@
     });
 })();
 // 지역구 성향 표는 main.js의 let이라 전역 이름으로만 닿는다
-window.HemiPreviewTend = k => { try { return districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef
+window.HemiKitTend = k => { try { return districtSvgTendency[k] || null; } catch (e) { return null; } }; // eslint-disable-line no-undef

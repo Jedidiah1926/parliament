@@ -280,6 +280,11 @@
                     btn: 'elecSubTabPolls', open: goElec('polls'),
                     desc: i18n('sim.help.polls'),
                 },
+                {
+                    btn: 'elecSubTabCivil', open: goElec('civil'),
+                    desc: i18n('sim.help.civil'),
+                    inner: [[i18n('sim.help.civilAnswer'), i18n('sim.help.civilAnswerText')], [i18n('sim.help.civilLaw'), i18n('sim.help.civilLawText')]],
+                },
             ],
         },
         cabinet: {

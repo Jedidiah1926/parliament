@@ -4,7 +4,7 @@
 /* global i18n, elecRecords, presElectionRecords, showCustomAlert, showCustomConfirm, switchMainTab, elecSwitchSub, switchSubTab, simulate */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P;
     const KIND = ['house', 'pres', 'local'], ADS = { tv: [400, 1], online: [150, .55], poster: [80, .35] }, FIELD = ['economy', 'welfare', 'labour', 'education', 'defence', 'environment', 'justice', 'other'], IND = ['', 'growth', 'infl', 'unemp', 'balance', 'debt', 'mood'];
     const fresh = () => ({ cps: [], pledges: [], funds: {}, law: { limit: 3000, donate: 500, subsidy: 400 }, auto: true, events: true, log: [] });
