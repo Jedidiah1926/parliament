@@ -5355,16 +5355,17 @@
             try {
                 preset = await HemiPresets.find(presetId);
                 HemiLoad.begin(name || (preset && preset.title));
+                HemiLoad.reading(HemiPresets.sizeOf(preset));
                 const state = await HemiPresets.loadState(preset, HemiLoad.download);
                 // 화면 준비 — 단계 사이에 막대를 그릴 틈을 준다 (아직 어느 세이브도 열려 있지 않아 그 사이 저장될 것이 없다)
                 const bytes = HemiPresets.sizeOf(preset), t0 = performance.now();
                 const est = HemiLoad.guess(bytes);
-                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(90, est * .7);
+                HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
                 // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
-                HemiLoad.set(90, 'sim.load.save'); HemiLoad.creep(99, est * .3);
+                HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
                 // 첫 저장은 뒤에서 미리 압축해 두고(브라우저 내장 압축 — 화면이 멈추지 않음) 그 글자를 그대로 쓴다
                 if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
                 const id = 'slot' + Date.now(), json = currentStateJSON();
@@ -5907,7 +5908,7 @@
             if(window.HEMI_BUILD && window.HEMI_BUILD.demo) { showCustomAlert(i18n('sim.districtPreset.5')); return; }
             const text = window.HemiFile ? await window.HemiFile.readText(file) : await file.text();
             HemiLoad.begin(String(file.name || '').replace(/\.(hemi|json)$/i, ''));
-            HemiLoad.set(40, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
+            HemiLoad.set(10, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(text.length));
             await HemiLoad.paint();
             setTimeout(HemiLoad.done, 0); // 아래가 끝나면(오류가 나도) 사라진다
             const obj = JSON.parse(text);
@@ -6657,7 +6658,7 @@
                 confirmSaveBeforeLeaving(i18n('settings.lang.confirm'), () => {
                     setLang(code);
                     try { if(activeSlotId && !noOpenTab) sessionStorage.setItem('hemiBootLoadSlotId', activeSlotId); } catch(e) { /* 저장 불가 */ }
-                    suppressAutosaveOnUnload = true; location.reload();
+                    suppressAutosaveOnUnload = true; HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name);
                 });
             },
         };
@@ -6802,11 +6803,11 @@
             if(presetId) {
                 try {
                     presetMeta = await HemiPresets.find(presetId);
-                    HemiLoad.begin(name);
+                    HemiLoad.begin(name); HemiLoad.reading(HemiPresets.sizeOf(presetMeta));
                     presetState = await HemiPresets.loadState(presetMeta, HemiLoad.download);
                 } catch(e) { HemiLoad.done(); showCustomAlert(i18n('sim.run.3')); return; }
                 // 여기서만 틈을 준다 — 아래는 새 세이브가 생길 때까지 이어서 해야 지금 세이브에 섞이지 않는다
-                HemiLoad.set(70, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
+                HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(97, HemiLoad.guess(HemiPresets.sizeOf(presetMeta)));
                 await HemiLoad.paint();
                 setTimeout(HemiLoad.done, 0); // 아래 준비가 끝나면(어디서 끝나든) 사라진다
             }

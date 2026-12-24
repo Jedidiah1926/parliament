@@ -315,7 +315,8 @@ function changeLanguage(code) {
     const outer = document.documentElement.classList.contains('settings-embed') ? window.parent : null;
     if (outer && outer.HemiSettingsHooks && outer.HemiSettingsHooks.language) { outer.HemiSettingsHooks.language(code); return; }
     setLang(code);
-    (outer || window).location.reload();
+    const w = outer || window;
+    if (w.HemiLoad) w.HemiLoad.reload((HemiLang.list().find(l => l.code === code) || {}).name); else w.location.reload(); // 로딩 막대 (js/loadbar.js)
 }
 $id('langList').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== getLang()) changeLanguage(b.dataset.lang); });
 async function importSettingsLangPack(input) {
