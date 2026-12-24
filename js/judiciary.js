@@ -1,4 +1,4 @@
-// ===== 사법부 (1.7.8 미리보기) — 새 메뉴 "사법": 최고 법원 · 헌법 재판 · 탄핵 =====
+// ===== 사법부 (1.7.8) — 새 메뉴 "사법": 최고 법원 · 헌법 재판 · 탄핵 =====
 // 재판관마다 정부에 대한 태도(0 비판 ~ 100 우호)와 임기가 있다. 판단은 (독립성만큼) 사안의 무게를 따르고 (나머지는) 태도를 따른다. 재판관 의견은 직접 바꿀 수도 있다.
 /* global i18n, bills, parties, president, pm, cabinetMembers, updatePartyStatus, removeCabinetMember, renderPresidentSection, renderPmSection, renderCabinetDisplay, renderCabinetMembersList, effRoleLabel, lawBookEntries,
    showCustomAlert, showCustomConfirm, switchMainTab, switchSubTab, elecSwitchSub, refreshUI, simulate */
@@ -6,7 +6,7 @@
     'use strict';
     const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P, parts = v => v.split('|');
-    P.mainMenu('court', '🔨 ' + i18n('pv.court.menu'), 'mainTabCabinet', 'supreme');
+    P.mainMenu('court', '🔨 ' + i18n('sim.court.menu'), 'mainTabCabinet', 'supreme');
 
     // ---------------- 최고 법원 ----------------
     const APP = ['president', 'parliament', 'mixed'];
@@ -39,7 +39,7 @@
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
     const M = P.module({
-        key: 'court', main: 'court', sub: 'supreme', fresh, views: ['bench', 'trials', 'setup', 'log'], view, count: v => (v === 'trials' ? D().trials.filter(t => t.status === 'open').length : 0), lock: 'government', play: p => /noms/.test(p), head: () => P.namesList(),
+        key: 'court', text: 'sim.court.', main: 'court', sub: 'supreme', fresh, views: ['bench', 'trials', 'setup', 'log'], view, count: v => (v === 'trials' ? D().trials.filter(t => t.status === 'open').length : 0), lock: 'government', play: p => /noms/.test(p), head: () => P.namesList(),
         clean(d) { d.judges = arr(d.judges).filter(j => j && j.id).map(j => ({ lean: 50, status: 'on', pid: '', ...j })); d.noms = arr(d.noms).map(n => ({ ...n, votes: obj(n.votes) })); d.trials = arr(d.trials); d.indep = clamp(num(d.indep, 60)); d.need = clamp(num(d.need, 67), 50, 100); d.size = clamp(Math.round(num(d.size, 9)), 1, 30); },
         day(c) { const out = D().judges.filter(j => j.end && j.end <= c.now); out.forEach(j => { D().judges = D().judges.filter(x => x !== j); M.log('retire', L('lTerm', { n: j.name || L('noName') })); }); if (out.length && D().judges.length && !D().judges.some(j => j.chief)) D().judges[0].chief = true; D().noms.forEach(n => { n.age = num(n.age) + c.days; }); },
         on: {
@@ -56,7 +56,7 @@
     // ---------------- 헌법 재판 ----------------
     const laws = () => { try { return lawBookEntries().map(e => e.latest); } catch (e) { return []; } };
     const RV = P.module({
-        key: 'review', main: 'court', sub: 'review', after: 'subTabSupreme', fresh: () => ({ cases: [], struck: {}, log: [] }), views: ['cases', 'log'], lock: 'government', play: () => true,
+        key: 'review', text: 'sim.review.', main: 'court', sub: 'review', after: 'subTabSupreme', fresh: () => ({ cases: [], struck: {}, log: [] }), views: ['cases', 'log'], lock: 'government', play: () => true,
         view: {
             cases() {
                 const l = R().cases, ls = laws().filter(b => !l.some(c => c.status === 'open' && same(c.ref, b.id))), ps = P.realParties().filter(p => !['dissolved', 'banned'].includes(p.status)); if (!bench().length) return H.empty(LR('needJudge'), H.btn('toBench', LR('toBench'), 'nw-primary'));
@@ -87,7 +87,7 @@
     // ---------------- 탄핵 ----------------
     const WHO = ['president', 'pm', 'minister', 'judge'];
     const IM = P.module({
-        key: 'impeach', main: 'court', sub: 'impeach', after: 'subTabReview', fresh: () => ({ rule: { quorum: 67, body: 'court', bodyNeed: 67, suspend: true }, cases: [], log: [] }), views: ['cases', 'setup', 'log'], lock: 'government', play: p => !/rule/.test(p), head: () => P.namesList(), count: v => (v === 'cases' ? I().cases.filter(c => c.status === 'motion' || c.status === 'court').length : 0),
+        key: 'impeach', text: 'sim.impeach.', main: 'court', sub: 'impeach', after: 'subTabReview', fresh: () => ({ rule: { quorum: 67, body: 'court', bodyNeed: 67, suspend: true }, cases: [], log: [] }), views: ['cases', 'setup', 'log'], lock: 'government', play: p => !/rule/.test(p), head: () => P.namesList(), count: v => (v === 'cases' ? I().cases.filter(c => c.status === 'motion' || c.status === 'court').length : 0),
         view: {
             cases() {
                 const ts = targets(); return H.sec(LI('newT'), ts.length ? H.row(`<select class="nw-in nw-grow" id="imWho" aria-label="${esc(LI('who'))}">${ts.map(t => `<option value="${esc(t.kind + '|' + t.ref)}">${esc(t.title)} — ${esc(t.name || LI('vacant'))}</option>`).join('')}</select>`) + H.row(`<input class="nw-in nw-grow" type="text" id="imWhy" placeholder="${esc(LI('whyPh'))}" aria-label="${esc(LI('why'))}" data-enter="move">${H.btn('move', LI('move'), 'nw-primary')}`) : H.dim(LI('noTarget'))) + (I().cases.length ? I().cases.map(imCard).join('') : H.empty(LI('none')));

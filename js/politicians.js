@@ -1,4 +1,4 @@
-// ===== 정치인 (1.7.8 미리보기) — 국가 › 정치인 =====
+// ===== 정치인 (1.7.8) — 국가 › 정치인 =====
 // 국가 › 사람에 있는 인물에 평가(인지도 · 호감도 · 신뢰도), 경력, 관계, 지역 영향력, 사건을 붙인다. "경력 기록"을 켜면 자리가 바뀔 때마다 경력이 저절로 이어진다.
 /* global i18n, showCustomAlert, showCustomConfirm, vacateSeat, switchSubTab, refreshUI, simulate */
 (function () {
@@ -77,7 +77,7 @@
 
     const parts = v => { const i = v.indexOf('|'); return [v.slice(0, i), v.slice(i + 1)]; };
     const M = P.module({
-        key: 'politicians', main: 'nation', sub: 'politicians', after: 'subTabPeople', fresh, views: ['list', 'person', 'vacancy', 'log'], view, count: v => (v === 'vacancy' ? D().vac.length : 0), day, head: () => P.namesList(),
+        key: 'politicians', text: 'sim.politicians.', main: 'nation', sub: 'politicians', after: 'subTabPeople', fresh, views: ['list', 'person', 'vacancy', 'log'], view, count: v => (v === 'vacancy' ? D().vac.length : 0), day, head: () => P.namesList(),
         clean(d) { d.on = !!d.on; d.snap = obj(d.snap); d.vac = arr(d.vac); d.ex = Object.fromEntries(Object.entries(obj(d.ex)).map(([k, e]) => [k, { ...blank(), ...obj(e), career: arr(e.career), rel: arr(e.rel), cases: arr(e.cases), infl: obj(e.infl) }])); lastSync = ''; },
         need(path) { const m = path.match(/^d\/ex\/([^/]+)/); if (m) ex(m[1]); },
         on: {

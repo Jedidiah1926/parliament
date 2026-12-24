@@ -1,4 +1,4 @@
-// ===== 연정 협상 (1.7.6 미리보기) — 의회 › 연정 협상 =====
+// ===== 연정 협상 (1.7.6) — 의회 › 연정 협상 =====
 // 협상(연정 · 신임공급 · 법안 협력)에 정당 · 대표 · 의제 · 직책을 올리고 차례를 거듭해 타결하면, 집권 연정 · 각외협력 · 내각에 반영하고 합의서를 남긴다.
 // 합의는 이행을 지켜본다 — 지키면 신뢰도가 오르고, 어기거나 기한을 넘기면 떨어지며, 낮아지면 정당이 떠난다.
 /* global i18n, coalitions, cabinetMembers, pm, setRuling, toggleCoalitionMember, toggleCoalitionExternalSupport, simulate, refreshUI, renderCabinetMembersList, renderCabinetDisplay, renderPmSection, submitNoConfidenceBill,
@@ -115,7 +115,7 @@
 
     const parts = v => v.split('|'), itemOf = v => { const [t, i] = parts(v); return talk(t).items.find(x => same(x.id, i)); };
     const M = P.module({
-        key: 'compact', main: 'setup', sub: 'compact', after: 'subTabCoalition', fresh, views: ['talks', 'pacts', 'log'], view, count: v => (v === 'talks' ? D().talks.filter(t => t.status === 'open').length : v === 'pacts' ? live().filter(x => Object.values(x.trust).some(t => t < 25)).length : 0), day, lock: 'government', play: () => true, head: () => P.namesList(),
+        key: 'compact', text: 'sim.compact.', main: 'setup', sub: 'compact', after: 'subTabCoalition', fresh, views: ['talks', 'pacts', 'log'], view, count: v => (v === 'talks' ? D().talks.filter(t => t.status === 'open').length : v === 'pacts' ? live().filter(x => Object.values(x.trust).some(t => t < 25)).length : 0), day, lock: 'government', play: () => true, head: () => P.namesList(),
         clean(d) { d.talks = arr(d.talks).filter(t => t && t.id).map(t => ({ round: 0, status: 'open', ...t, members: arr(t.members), items: arr(t.items).map(i => ({ ...i, pos: obj(i.pos) })), posts: arr(t.posts), hist: arr(t.hist) })); d.pacts = arr(d.pacts).filter(t => t && t.id).map(t => ({ status: 'live', ...t, members: arr(t.members).map(String), items: arr(t.items), posts: arr(t.posts), trust: obj(t.trust) })); },
         changed(path, val) { const m = path.match(/^d\/talks\/#([^/]+)\/lead$/); if (m && val) join(talk(m[1]), val); },
         bill: { item(a, ok, b) { const x = pact(a.pact), i = x && x.items.find(y => same(y.id, a.item)); if (i && i.status === 'todo') { mark(x, i, ok ? 'kept' : 'broken'); M.done(); } if (!i && b) M.log('promise', b.title); } },

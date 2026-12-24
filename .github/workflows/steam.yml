@@ -14,7 +14,7 @@ on:
       version:
         description: '앱 버전 (예: 1.7.1-obt.7 — 앞의 v 없이)'
         required: true
-        default: '1.7.4'
+        default: '1.7.8'
 
 permissions:
   contents: read
