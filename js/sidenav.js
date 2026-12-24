@@ -6,6 +6,7 @@
 // 모양은 css/sidenav.css(네온 기본) + css/modern.css(라이트/다크).
 // (접힌 상태 · 묶음 열림은 localStorage에 기억한다)
 // 화면이 여러 장인 탭은 패널 안에 탭을 또 만들지 않고, 여기에서 "폴더 안의 폴더"로 보인다:
+// 자주 쓰지 않는 심화 기능의 탭은 주제별 하위 폴더(TAB_DIRS)에 모아 목록이 길어지지 않게 한다
 //   window.HemiSideViews[탭 버튼 id] = { list: () => [{ id, label, count }], now: () => 보는 화면 id, go: id => 그 화면으로 } — 바뀌면 HemiSideNav.refresh()
 (function () {
     'use strict';
@@ -51,6 +52,18 @@
             { main: 'world', id: 'subTabEconblocs', label: i18n('sim.sidenav.2'), ver: '1.7.1', after: 'subTabBlocs' },
             { main: 'nation', id: 'subTabVassals', label: i18n('sim.sidenav.6'), ver: '1.6.8', after: 'subTabUnrecovered' },
         ],
+    };
+    // ── 심화 기능을 모은 하위 폴더 — 메인 탭 키: [{ id, items: 탭 버튼 id, after: 이 항목 다음에(없으면 첫 항목 자리), names: 폴더 안에서 쓰는 짧은 이름 }] ──
+    // 이름은 sim.sidenav.dir.<id>. 보이는 항목이 하나뿐이면(군주정이 아닌 나라 등) 폴더 없이 그 항목만 보인다
+    const TAB_DIRS = {
+        setup: [{ id: 'members', items: ['subTabMembers', 'subTabList'] }, { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] }],
+        law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
+        election: [{ id: 'migrant', items: ['elecSubTabMtendency', 'elecSubTabMprob'], names: { elecSubTabMtendency: i18n('sim.sidenav.dir.lean'), elecSubTabMprob: i18n('sim.sidenav.dir.support') } },
+            { id: 'press', items: ['elecSubTabArticles', 'elecSubTabOutlets', 'elecSubTabPolls'], after: 'elecSubTabApproval' }],
+        cabinet: [{ id: 'force', items: ['subTabMilitary', 'subTabCoup', 'subTabRevolution'] },
+            { id: 'council', items: ['subTabCouncil', 'subTabCouncilArchive'], names: { subTabCouncil: i18n('sim.sidenav.dir.meeting'), subTabCouncilArchive: i18n('sim.sidenav.dir.log') } }],
+        nation: [{ id: 'land', items: ['subTabRegions', 'subTabUnrecovered', 'subTabVassals'] }],
+        economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
     const LOCK_SVG = '<svg data-px="lock" class="mn-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>'
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -154,6 +167,47 @@
         };
         return f;
     }
+    // 탭을 모은 폴더 — 여닫는 방법은 위와 같다: 머리를 누르면 그 안에서 마지막에 보던 탭으로, 화살표는 여닫기만
+    function tabDir(key, def, items, itemsEl) {
+        const mem = def.items.map(id => items.find(x => x.src.id === id)).filter(Boolean);
+        if (mem.length < 2) return null;
+        const store = `dir:${key}/${def.id}`, label = i18n('sim.sidenav.dir.' + def.id);
+        const wrap = document.createElement('div'), head = document.createElement('button'), kids = document.createElement('div');
+        const d = { id: def.id, label, mem, wrap, head, on: false, solo: false, last: null };
+        wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) ? '' : ' closed'); wrap.dataset.dir = def.id;
+        head.type = 'button'; head.className = 'mn-item mn-sub-head'; head.title = label; head.dataset.tipWhen = 'collapsed';
+        head.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-fold">' + CHEV + '</span>';
+        head.querySelector('.mn-text').textContent = label;
+        kids.className = 'mn-subitems';
+        const at = def.after && items.find(x => x.src.id === def.after);
+        if (at) itemsEl.insertBefore(wrap, at.el.nextSibling); else itemsEl.insertBefore(wrap, mem[0].el);
+        mem.forEach(m => { m.dir = d; m.name = (def.names || {})[m.src.id]; m.el.classList.add('mn-subitem'); kids.appendChild(m.el); });
+        wrap.append(head, kids);
+        d.closed = () => wrap.classList.contains('closed') && !d.solo;
+        d.set = open => {
+            if (d.solo || open === !d.closed()) return;
+            const saved = openSubs(); if (open) saved.add(store); else saved.delete(store);
+            safeSet(OPEN_SUBS_KEY, JSON.stringify([...saved]));
+            slide(kids, !open, () => { wrap.classList.toggle('closed', !open); d.sync(); });
+        };
+        d.sync = () => {
+            const seen = mem.filter(m => !isHidden(m.src)), cur = seen.find(m => m.on), came = !!cur && !d.on;
+            d.on = !!cur; if (cur) d.last = cur;
+            wrap.style.display = seen.length ? '' : 'none'; wrap.classList.toggle('solo', d.solo);
+            head.disabled = seen.every(m => m.src.disabled);
+            mem.forEach(m => m.el.classList.toggle('active', m.on && !d.closed()));
+            head.classList.toggle('active', d.on && d.closed()); head.classList.toggle('here', d.on);
+            head.setAttribute('aria-expanded', String(!d.closed()));
+            if (came) d.set(true); // 다른 곳에서 이 화면으로 왔으면 펼쳐서 어디인지 보인다
+        };
+        head.addEventListener('click', e => {
+            if (e.target.closest('.mn-fold') || d.on) { d.set(d.closed()); return; }
+            const seen = mem.filter(m => !isHidden(m.src) && !m.src.disabled), to = seen.includes(d.last) ? d.last : seen[0];
+            if (to) to.el.click();
+            d.set(true);
+        });
+        return d;
+    }
     let refresh = () => {};
     // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
     let seen = '';
@@ -254,8 +308,9 @@
                 if (!items.length) { mainBtn.click(); return; }
                 toggleGroup(g, key);
             });
+            const dirs = (TAB_DIRS[key] || []).map(def => tabDir(key, def, items, itemsEl)).filter(Boolean);
             groupsEl.appendChild(g);
-            return { key, g, head, mainBtn, items };
+            return { key, g, head, mainBtn, items, dirs };
         });
 
         // ── 이 화면에 없는 기능을 제자리에 잠긴 항목 · 그룹으로 ──
@@ -292,7 +347,7 @@
             const it = lockedItem(fi.label, fi.ver, fi.id);
             it.dataset.lockedId = fi.id;
             const real = grp.items.find(x => x.src.id === fi.after);
-            placeAfter(itemsEl, it, real ? (real.f ? real.f.wrap : real.el) : itemsEl.querySelector(`[data-locked-id="${fi.after}"]`));
+            placeAfter(itemsEl, it, real ? (real.dir || real.f || { wrap: real.el }).wrap : itemsEl.querySelector(`[data-locked-id="${fi.after}"]`));
         });
 
         setupSearch(nav, groups);
@@ -301,7 +356,7 @@
         const nationDst = nav.querySelector('#mnNationName');
 
         function sync() {
-            let activeGroup = null, activeItem = null, activeView = '';
+            let activeGroup = null, activeDir = '', activeItem = null, activeView = '';
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
                 grp.head.querySelector('.mn-icon').textContent = icon;
@@ -311,8 +366,10 @@
                 grp.g.classList.toggle('active', isActive);
                 grp.g.style.display = isHidden(grp.mainBtn) ? 'none' : '';
                 if (isActive) activeGroup = label;
-                grp.items.forEach(({ el, src, f }) => {
-                    const text = src.textContent.replace(/\s+/g, ' ').trim();
+                grp.dirs.forEach(d => { d.solo = d.mem.filter(m => !isHidden(m.src)).length === 1; }); // 이름 · 경로가 이것을 보고 정해진다
+                grp.items.forEach(m => {
+                    const { el, src, f } = m;
+                    const text = m.name && !m.dir.solo ? m.name : src.textContent.replace(/\s+/g, ' ').trim();
                     // ⚠(부정선거)는 글꼴마다 기호 위치가 달라 위로 뜨므로, 글자 대신 가운데 맞춘 경고 아이콘을 그린다
                     const tx = el.querySelector('.mn-text');
                     if (text.replace(/[\uFE0E\uFE0F]/g, '') === '⚠') {
@@ -327,12 +384,14 @@
                     el.classList.toggle('danger', src.classList.contains('sub-tab-btn-danger'));
                     const on = isActive && src.classList.contains('active');
                     if (on) activeItem = text;
+                    if (m.dir) { m.on = on; if (on && !m.dir.solo) activeDir = m.dir.label; return; }
                     if (!f) { el.classList.toggle('active', on); return; }
                     // 다른 곳에서 이 화면으로 왔으면 폴더를 펼쳐 어디인지 보인다
                     const came = on && !f.on; f.on = on;
                     const view = f.sync(on); if (on) activeView = view;
                     if (came) f.set(true);
                 });
+                grp.dirs.forEach(d => d.sync());
             });
             title.innerHTML = '';
             // 라이트/다크에서 사이드바를 접으면 머리의 국가명이 안 보이므로, 경로 맨 앞에 국가명을 붙인다 (CSS로 그때만 표시)
@@ -347,6 +406,7 @@
                 title.appendChild(a);
                 if (activeItem) {
                     const sep = document.createElement('span'); sep.className = 'mn-crumb-sep'; sep.textContent = '›';
+                    if (activeDir) { const s = sep.cloneNode(true), d = document.createElement('span'); d.className = 'mn-crumb'; d.textContent = activeDir; title.append(s, d); }
                     const b = document.createElement('span'); b.className = activeView ? 'mn-crumb' : 'mn-crumb-current'; b.textContent = activeItem;
                     title.append(sep, b);
                     if (activeView) { const s2 = sep.cloneNode(true), c = document.createElement('span'); c.className = 'mn-crumb-current'; c.textContent = activeView; title.append(s2, c); }
@@ -466,10 +526,11 @@
             if (!grp.items.some(({ src }) => !isHidden(src))) out.push({ kind: 'menu', text: gLabel, path: gLabel, go: () => grp.mainBtn.click(), w: 3 });
             const help = grp.key === 'help'; // 도움말 글은 실제 기능 탭보다 뒤로
             const seenPanel = new Set();
-            grp.items.forEach(({ src, f }) => {
+            grp.dirs.forEach(d => { if (!d.solo && d.mem.some(m => !isHidden(m.src))) out.push({ kind: 'menu', text: d.label, path: `${gLabel} › ${d.label}`, go: () => { if (d.on) d.set(true); else d.head.click(); }, w: help ? 1 : 2.5 }); });
+            grp.items.forEach(({ src, f, dir, name }) => {
                 if (isHidden(src)) return;
                 const label = src.textContent.replace(/\s+/g, ' ').trim(); // ⚠(잠긴 부정선거)는 그대로 — 이름은 잠금을 풀어야 보임
-                const path = `${gLabel} › ${label}`;
+                const inDir = dir && !dir.solo, path = [gLabel, inDir && dir.label, (inDir && name) || label].filter(Boolean).join(' › ');
                 const go = () => { if (!grp.mainBtn.classList.contains('active')) grp.mainBtn.click(); src.click(); };
                 const panel = contentOf(src);
                 out.push({ kind: 'menu', text: label, path, go, panel, w: help ? 1 : 3 });

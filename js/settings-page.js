@@ -253,10 +253,12 @@ function selectVoteStyle(v) { lsSet('hemiVoteStyle', v === 'classic' ? 'classic'
 function selectSeatFill(v) { lsSet('hemiElecSeatFill', v === 'random' ? 'random' : 'seq'); renderPlayStyleButtons(); }
 function selectTipGray(v) { lsSet('hemiTipNeonGray', v === 'gray' ? 'gray' : 'neon'); renderPlayStyleButtons(); }
 function selectExecButton(on) { setExecButton(on); renderPlayStyleButtons(); }
+function selectSnow(on) { setSnow(on); renderPlayStyleButtons(); }
 function renderPlayStyleButtons() {
     const gray = lsGet('hemiTipNeonGray') === 'gray', classic = lsGet('hemiVoteStyle') === 'classic', rnd = lsGet('hemiElecSeatFill') === 'random';
     pickSeg({ tipGrayGray: gray, tipGrayNeon: !gray, voteStyleNew: !classic, voteStyleClassic: classic, seatFillRandom: rnd, seatFillSeq: !rnd });
     setSwitch('execSwitch', getExecButton());
+    setSwitch('snowSwitch', getSnow());
 }
 renderPlayStyleButtons();
 

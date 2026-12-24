@@ -100,6 +100,24 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             await p.fill('#mnSearchInput', '징계'); await p.waitForTimeout(80); await p.press('#mnSearchInput', 'Enter'); await p.waitForTimeout(400); ss = await subState(); assert.deepEqual([ss.tab, ss.view], ['partypol', 'discipline'], `${theme}: 검색으로 바로`);
             assert.ok(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-subitem .mn-text')].filter(e => e.getClientRects().length).every(e => e.scrollWidth <= e.clientWidth + 1)), `${theme}: 하위 항목 이름이 잘리지 않는다`);
 
+            // ---- 심화 기능을 모은 폴더: 머리 = 마지막에 보던 탭으로, 화살표 = 여닫기만, 다른 곳에서 오면 저절로 펼침 ----
+            const dirHead = id => p.locator(`#sideNav [data-dir="${id}"] > .mn-sub-head`), dirNow = () => p.evaluate(() => ({ on: [...document.querySelectorAll('#sideNav .mn-item.active')].map(e => e.querySelector('.mn-text').textContent), open: [...document.querySelectorAll('#sideNav .mn-dir:not(.closed)')].map(e => e.dataset.dir), path: document.getElementById('mnSectionTitle').textContent }));
+            assert.equal(await p.evaluate(() => document.querySelectorAll('#sideNav .mn-dir').length), 9, `${theme}: 폴더 아홉 개`);
+            // 폴더에 넣어도 사라진 탭이 없다 — 보이는 탭 버튼마다 사이드바 항목이 하나씩
+            assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-group:not(.mn-group-locked)')].filter(g => g.style.display !== 'none').map(g => { const m = document.getElementById('mainContent' + g.dataset.main[0].toUpperCase() + g.dataset.main.slice(1)), n = [...m.querySelectorAll(':scope > .sub-tab-container .sub-tab-btn')].filter(b => !b.hidden && b.style.display !== 'none').length, k = [...g.querySelectorAll('.mn-item:not(.mn-locked):not([data-side-view])')].filter(e => !e.matches('.mn-dir > .mn-sub-head') && e.style.display !== 'none' && (!e.closest('.mn-sub') || e.closest('.mn-sub').style.display !== 'none')).length; return n === k ? '' : `${g.dataset.main} ${n}/${k}`; }).filter(Boolean)), []);
+            await p.evaluate(() => { switchMainTab('cabinet'); switchSubTab('cabinet', 'system'); }); await p.waitForTimeout(100);
+            assert.equal((await dirNow()).open.includes('force'), false, `${theme}: 처음에는 닫혀 있다`);
+            await dirHead('force').click(); await p.waitForTimeout(350); let dn = await dirNow(); assert.deepEqual(dn.on, ['군부']); assert.ok(dn.open.includes('force')); assert.match(dn.path, /내각›군부 · 정변›군부$/, `${theme}: 경로에 폴더`);
+            await p.locator('#sideNav [data-dir="force"] .mn-subitem').nth(1).click(); await p.waitForTimeout(100); assert.equal(await p.evaluate(() => currentSubTab.cabinet), 'coup');
+            await p.evaluate(() => switchSubTab('cabinet', 'system')); await p.waitForTimeout(100); await dirHead('force').locator('.mn-fold').click(); await p.waitForTimeout(350); dn = await dirNow(); assert.equal(dn.open.includes('force'), false); assert.equal(await p.evaluate(() => currentSubTab.cabinet), 'system', `${theme}: 화살표는 여닫기만`);
+            await dirHead('force').click(); await p.waitForTimeout(350); assert.equal(await p.evaluate(() => currentSubTab.cabinet), 'coup', `${theme}: 마지막에 보던 탭으로`);
+            await dirHead('force').click(); await p.waitForTimeout(350); assert.deepEqual((await dirNow()).on, ['군부 · 정변'], `${theme}: 닫으면 폴더가 켜진 표시를 맡는다`);
+            await p.evaluate(() => { switchMainTab('nation'); switchSubTab('nation', 'vassals'); }); await p.waitForTimeout(400); dn = await dirNow(); assert.ok(dn.open.includes('land')); assert.deepEqual(dn.on, ['종속국'], `${theme}: 다른 곳에서 오면 펼친다`);
+            await p.fill('#mnSearchInput', '여론조사'); await p.waitForTimeout(80); assert.equal(await p.evaluate(() => document.querySelector('.mn-search-path').textContent), '여론 › 언론 · 조사 › 여론조사'); await p.press('#mnSearchInput', 'Enter'); await p.waitForTimeout(400); assert.deepEqual((await dirNow()).on, ['여론조사']);
+            // 보이는 탭이 하나뿐이면 폴더 없이 그 항목만
+            await p.evaluate(() => { document.getElementById('subTabCouncilArchive').style.display = 'none'; switchMainTab('cabinet'); }); await p.waitForTimeout(150); assert.equal(await dirHead('council').isVisible(), false); assert.equal(await p.locator('#sideNav [data-dir="council"] .mn-subitem').first().innerText(), '국무회의'); await p.evaluate(() => { document.getElementById('subTabCouncilArchive').style.display = ''; });
+            assert.ok(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-item .mn-text')].filter(e => e.getClientRects().length).every(e => e.scrollWidth <= e.clientWidth + 1)), `${theme}: 이름이 잘리지 않는다`);
+
             // ---- 접힌 상태의 검색 아이콘을 누르면 펼치고 검색 ----
             await p.click('#mnCollapseBtn'); await p.waitForTimeout(500);
             await p.click('#mnSearchInput'); await p.waitForTimeout(500);
