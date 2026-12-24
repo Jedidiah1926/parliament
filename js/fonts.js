@@ -1,7 +1,8 @@
 // ===== 폰트 설정 — 직접 넣은 폰트 · 창작마당 폰트 · PC에 깔린 폰트로 화면 글꼴을 바꾼다 (설정 › 폰트) =====
 // 라이트 · 다크와 네온의 글꼴을 따로 고른다. 저장: localStorage hemiFont = { modern: 폰트 | null, neon: 폰트 | null }
 //   폰트 = { id, source: 'builtin'(게임에 든 것) | 'local'(모드 폴더) | 'workshop' | 'system'(PC), title, adjust(글자 크기 %), faces: [{ url | local, weight, style }] }
-// - 게임에 든 폰트는 어느 테마 · 어느 언어에서나 고를 수 있다. null = 그 테마 · 언어의 기본 폰트
+// - 게임에 든 폰트는 어느 테마 · 어느 언어에서나 고를 수 있다. null = 그 테마 · 언어의 기본 폰트,
+//   { id: 'default', adjust } = 기본 폰트에 글자 크기만 바꾼 것 (언어를 바꾸면 기본 폰트와 함께 따라간다)
 // - 라이트 · 다크: --m-font 맨 앞에 끼운다. 이 폰트에 없는 글자는 Pretendard로 나온다
 // - 네온: 화면 곳곳이 'NeoDunggeunmo' 이름을 직접 쓰므로 같은 이름의 @font-face를 하나 더 넣는다. 없는 글자는 네오둥근모로 나온다
 // - 아이콘 글자는 언제나 우리 것(fonts/hemi-icons)이 먼저. 폰트마다 다른 글자 높이에 맞춘 파일을 여기서 고른다
@@ -36,6 +37,7 @@
     const cssText = s => String(s).replace(/["\\\n\r<>]/g, '');
     const clampAdjust = n => Math.max(50, Math.min(200, Math.round(Number(n) || 100)));
     function clean(f) {
+        if (f && f.id === 'default') return { id: 'default', source: 'builtin', title: '', author: '', adjust: clampAdjust(f.adjust), faces: [] };
         if (f && Object.hasOwn(BUILTIN, f.id)) return builtin(f.id, f.adjust);
         if (!f || typeof f !== 'object' || !f.id || !Array.isArray(f.faces)) return null;
         const faces = f.faces.slice(0, 24).map(x => {
@@ -53,7 +55,8 @@
         return Object.fromEntries(FAMILIES.map(k => [k, clean(raw[k])]));
     }
     // 폴더의 폰트는 지금 있는 파일로 (주소가 바뀌었을 수 있음). 지웠거나 구독을 끊었으면 기본 폰트로 보인다
-    function resolve(f) {
+    function resolve(f, family) {
+        if (f && f.id === 'default') return f.adjust === 100 ? null : builtin(defaultId(family), f.adjust);
         if (!f || f.source === 'system' || f.source === 'builtin') return f;
         const now = mods.find(m => m.id === f.id);
         return now ? { ...clean(now), adjust: f.adjust } : null;
@@ -97,7 +100,7 @@
     let applied = '';
     function apply() {
         const sel = read();
-        FAMILIES.forEach(k => { sel[k] = resolve(sel[k]); });
+        FAMILIES.forEach(k => { sel[k] = resolve(sel[k], k); });
         const text = css(sel);
         if (text === applied) return;
         applied = text;
@@ -119,11 +122,11 @@
         return true;
     }
     window.HemiFont = {
-        KEY, get: family => resolve(read()[family]), set, apply, css: f => { const c = clean(f); return c ? c.faces.map(x => rule('Hemi Preview ' + cssText(c.id).replace(/'/g, ''), x, x.weight, x.style, 100)).join('\n') : ''; },
+        KEY, get: family => resolve(read()[family], family), set, apply, css: f => { const c = clean(f); return c ? c.faces.map(x => rule('Hemi Preview ' + cssText(c.id).replace(/'/g, ''), x, x.weight, x.style, 100)).join('\n') : ''; },
         previewFamily: f => `'Hemi Preview ${cssText(f.id).replace(/'/g, '')}'`,
         list: () => mods.map(clean).filter(Boolean),
         // 그 테마의 글꼴을 다 읽었는지 — 테마를 바꾸기 전에 기다린다 (js/settings-page.js)
-        ready: family => (document.fonts && document.fonts.load ? Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 16px "${family === 'neon' ? 'NeoDunggeunmo' : resolve(read().modern) ? USER : 'Pretendard Variable'}"`, '가A1'))).catch(() => {}) : Promise.resolve()),
+        ready: family => (document.fonts && document.fonts.load ? Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 16px "${family === 'neon' ? 'NeoDunggeunmo' : resolve(read().modern, 'modern') ? USER : 'Pretendard Variable'}"`, '가A1'))).catch(() => {}) : Promise.resolve()),
         builtins: () => Object.keys(BUILTIN).map(id => builtin(id)), defaultId,
         setList: list => { mods = Array.isArray(list) ? list : []; apply(); },
     };

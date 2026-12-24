@@ -185,9 +185,11 @@ function renderFonts() {
     $id('fontPreview').style.setProperty('--fs', (cur ? cur.adjust : 100) / 100);
     $id('fontPreview').dataset.look = fontFamily === 'neon' ? 'tno' : (getThemeMode() === 'light' ? 'light' : 'dark');
     $id('fontPreviewName').textContent = fontTitle(now);
-    $id('fontAdjustGroup').hidden = !cur;
-    if (cur) { $id('fontAdjust').value = cur.adjust; $id('fontAdjustNum').textContent = cur.adjust + '%'; }
+    const size = cur ? cur.adjust : 100;
+    $id('fontAdjust').value = size; $id('fontAdjustNum').textContent = size + '%';
+    $id('fontAdjustReset').disabled = size === ownSize(now);
 }
+const ownSize = f => (HemiFont.builtins().find(x => x.id === f.id) || { adjust: 100 }).adjust; // 손대지 않았을 때의 크기
 function chooseFont(font) { HemiFont.set(fontFamily, font); renderFonts(); }
 $id('fontList').addEventListener('click', async e => {
     const del = e.target.closest('[data-del]'), pick = e.target.closest('[data-font]');
@@ -201,8 +203,9 @@ $id('fontList').addEventListener('click', async e => {
         fontMessage(r.failed ? 'settings.font.removeFailed' : 'settings.font.removed', { name: f.title }, r.failed);
     } else if (pick) {
         const id = pick.dataset.font, cur = HemiFont.get(fontFamily);
+        if (cur ? cur.id === id : id === HemiFont.defaultId(fontFamily)) return; // 이미 쓰는 폰트 — 맞춰 둔 글자 크기를 지우지 않는다
         if (id === HemiFont.defaultId(fontFamily)) chooseFont(null); // 기본 폰트 — 언어를 바꾸면 그 언어의 기본으로 따라간다
-        else if (!cur || cur.id !== id) chooseFont([...HemiFont.builtins(), ...HemiFont.list()].find(f => f.id === id));
+        else chooseFont([...HemiFont.builtins(), ...HemiFont.list()].find(f => f.id === id));
     }
 });
 function fontMessage(key, vars, bad) { const m = $id('fontFileMsg'); setKey(m, key, vars); m.classList.toggle('is-error', !!bad); }
@@ -216,7 +219,11 @@ async function importFont() {
     fontMessage(added ? (r.skipped ? 'settings.font.addedSome' : 'settings.font.added') : 'settings.font.addFailed', { name: added ? added.title : '', n: r.skipped }, !added);
 }
 function previewFontAdjust(v) { $id('fontAdjustNum').textContent = v + '%'; $id('fontPreview').style.setProperty('--fs', v / 100); }
-function commitFontAdjust(v) { const cur = HemiFont.get(fontFamily); if (cur) chooseFont({ ...cur, adjust: Number(v) }); }
+function commitFontAdjust(v) {
+    const cur = HemiFont.get(fontFamily), base = !cur || cur.id === HemiFont.defaultId(fontFamily);
+    chooseFont(base ? { id: 'default', adjust: Number(v) } : { ...cur, adjust: Number(v) });
+}
+function resetFontAdjust() { const cur = HemiFont.get(fontFamily); commitFontAdjust(cur ? ownSize(cur) : 100); }
 // PC에 깔린 폰트 — 브라우저 엔진의 목록 (queryLocalFonts). 굵기는 스타일 이름으로 정한다
 const STYLE_WEIGHT = [[/thin|hairline/i, 100], [/(extra|ultra) ?light/i, 200], [/(demi|semi) ?light/i, 350], [/light/i, 300], [/(semi|demi) ?bold/i, 600], [/(extra|ultra) ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700], [/medium/i, 500]];
 async function showSystemFonts() {
