@@ -148,15 +148,15 @@ const KEY = 'hemiParliamentSaveSlots';
         {
             const { ctx, p } = await open();
             const html = id => p.evaluate(i => document.getElementById(i).innerHTML, id);
-            const draw = { ideologyList: 'renderIdeologyList()', partyListHouse: "renderPartyList('house')", partyListSenate: "renderPartyList('senate')", coalitionList: 'renderCoalitions()', partyInfoList: 'renderPartyInfoList()', leaderList: 'renderLeaderList()' };
+            const draw = { ideologyList: 'renderIdeologyList()', partyListHouse: "renderPartyList('house')", partyListSenate: "renderPartyList('senate')", coalitionList: 'renderCoalitions()', partyInfoList: 'renderPartyInfoList()' };
             const fresh = async id => { const before = await html(id); await p.evaluate(code => (0, eval)(code), draw[id]); await frame(p); return before === await html(id); };
             await p.evaluate(() => { switchSubTab('nation', 'symbol'); parties[3].name = '바뀐당'; ideologies[0].name = '바뀐이념'; refreshUI(); });
             await frame(p);
             assert.equal((await html('partyInfoList')).includes('바뀐당'), false); // 안 보이는 동안은 그리지 않는다
             await p.evaluate(() => document.getElementById('subTabParty').click()); await frame(p);
             assert.ok((await html('partyInfoList')).includes('바뀐당')); assert.ok(await fresh('partyInfoList'));
-            await p.evaluate(() => document.getElementById('innerTabPartyLeader').click()); await frame(p);
-            assert.ok((await html('leaderList')).includes('바뀐당')); assert.ok(await fresh('leaderList'));
+            await p.evaluate(() => { HemiPartyFile.open(parties[3].id, 'people'); }); await frame(p);
+            assert.ok((await html('partyInfoList')).includes('updateLeaderField')); assert.ok(await fresh('partyInfoList'));
             await p.evaluate(() => switchSubTab('setup', 'ideology')); await frame(p);
             assert.ok((await html('ideologyList')).includes('바뀐이념')); assert.ok(await fresh('ideologyList'));
             await p.evaluate(() => switchSubTab('setup', 'settings')); await frame(p);
@@ -167,7 +167,7 @@ const KEY = 'hemiParliamentSaveSlots';
             await p.evaluate(() => switchSubTab('setup', 'coalition')); await frame(p);
             assert.ok(await fresh('coalitionList'));
             await ctx.close();
-            console.log('PASS: hidden party/leader/ideology/coalition lists are drawn when shown and match an immediate redraw');
+            console.log('PASS: hidden party/ideology/coalition lists are drawn when shown and match an immediate redraw');
         }
         assert.deepEqual(errors, []);
         console.log('PASS: no uncaught browser errors');

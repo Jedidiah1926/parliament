@@ -19,7 +19,7 @@
             tabs: ['contentParty', 'contentPartypol', 'contentIdeology'],
             fns: ['addParty', 'removeParty', 'updateParty', 'duplicateParty', 'updatePartyStatus', 'updatePartyColorText', 'updatePartyColorPicker', 'openPartyMergeDialog', 'executePartyMerge',
                 'mergePartiesInto', 'togglePartyMergeSource', 'togglePartyMergeFaction', 'addFaction', 'removeFaction', 'updateFaction', 'updateFactionById', 'updateFactionColorText', 'updateFactionColorPicker',
-                'duplicateFaction', 'splitFaction', 'moveFactionsToParty', 'toggleFactionHome', 'setPartyFactionElection', 'addIdeology', 'removeIdeology', 'updateIdeology', 'addSubIdeology', 'removeSubIdeology',
+                'duplicateFaction', 'splitFaction', 'moveFactionsToParty', 'toggleFactionHome', 'setPartyFactionElection', 'setPartyFactionView', 'addIdeology', 'removeIdeology', 'updateIdeology', 'addSubIdeology', 'removeSubIdeology',
                 'updateSubIdeology', 'moveIdeology', 'moveSubIdeology', 'moveParty', 'moveFaction', 'updateLeaderField', 'designatePartyLeaderFromListSeat', 'designatePartyLeaderFromIndependent',
                 'designatePartyLeaderFromDistrictSeat', 'autoSortParties', 'setIndependentEnabled', 'updateIndependent', 'addIndependentParty', 'addIndependentIdeology'],
         },
@@ -37,7 +37,7 @@
         government: {
             tabs: ['contentSystem', 'contentPresident', 'contentPm', 'contentCabinetmembers', 'contentCoalition'],
             fns: ['setGovType', 'setVetoHolder', 'setEmergencyHolder', 'toggleEmergencyActive', 'setRuling', 'setNoRuling', 'addCoalition', 'removeCoalition', 'updateCoalition', 'moveCoalition', 'toggleCoalitionMember',
-                'toggleCoalitionExternalSupport', 'updateCoalitionColorText', 'updateCoalitionColorPicker', 'updateIndCoalitionMembership', 'updatePresidentField', 'updatePmField', 'updatePmNomineeField', 'updateChairField',
+                'toggleCoalitionExternalSupport', 'setPartyCoalition', 'updateCoalitionColorText', 'updateCoalitionColorPicker', 'updateIndCoalitionMembership', 'updatePresidentField', 'updatePmField', 'updatePmNomineeField', 'updateChairField',
                 'addCabinetMember', 'removeCabinetMember', 'updateCabinetMember', 'updateCabinetRoleLabel', 'addDeputyPm', 'removeDeputyPm', 'updateDeputyPm', 'linkPresidentToMember', 'linkPmToMember', 'linkPmNomineeToMember',
                 'linkChairToMember', 'linkCabinetMemberToSeat', 'linkDeputyPmToSeat', 'unlinkPresident', 'unlinkPm', 'unlinkPmNominee', 'unlinkChair', 'unlinkCabinetMember', 'unlinkDeputyPm', 'appointSeatToPost', 'appointLinkToPost',
                 'unlinkPostFromSeat', 'setSplitDissolutionHolders', 'setConstructiveNoConfidence', 'setDissolutionScope', 'setMartialLawSuspendParliament', 'lockPmMajority', 'unlockPmMajority'],

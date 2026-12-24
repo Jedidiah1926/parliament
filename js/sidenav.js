@@ -12,6 +12,7 @@
     'use strict';
 
     const COLLAPSE_KEY = 'hemiSideNavCollapsed';
+    const MODE_KEY = 'hemiMenuMode'; // 'simple' 간단 · 'full' 전체
     const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups', OPEN_SUBS_KEY = 'hemiSideNavOpenSubs';
     const VIEWS = window.HemiSideViews = window.HemiSideViews || {};
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
@@ -67,6 +68,15 @@
         nation: [{ id: 'land', items: ['subTabRegions', 'subTabUnrecovered', 'subTabVassals'] }],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
+    // ── 메뉴 간단 / 전체 ── 간단은 아래 화면만 보인다. 숨길 뿐이라 기능 · 데이터 · 계산은 그대로고, 검색으로는 언제나 찾을 수 있다.
+    // 여기 없는 메인 탭(시나리오 · 도움말)은 간단에서도 그대로, 빈 목록이 된 묶음은 통째로 숨긴다. 튜토리얼 중에는 모두 보인다
+    const SIMPLE = {
+        setup: ['subTabParty', 'subTabSettings', 'subTabCoalition'], law: ['subTabBill', 'subTabVote'], election: ['elecSubTabProb'],
+        vote: ['subTabElecPresidential', 'subTabElecGeneral'], cabinet: ['subTabPresident', 'subTabPm', 'subTabCabinetmembers'],
+        nation: ['subTabSymbol', 'subTabTerritory', 'subTabNationSettings'], economy: [], world: [], court: [],
+    };
+    let simple = false;
+    const inTutorial = () => { const l = document.querySelector('.tut-layer'); return !!l && !l.hidden && l.style.display !== 'none'; };
     const LOCK_SVG = '<svg data-px="lock" class="mn-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>'
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
@@ -176,6 +186,7 @@
         const store = `${def.open ? 'shut' : 'dir'}:${key}/${def.id}`, label = i18n('sim.sidenav.dir.' + def.id);
         const wrap = document.createElement('div'), head = document.createElement('button'), kids = document.createElement('div');
         const d = { id: def.id, label, mem, wrap, head, on: false, solo: false, last: null };
+        const shown = m => !isHidden(m.src) && !m.off;
         wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) !== !!def.open ? '' : ' closed'); wrap.dataset.dir = def.id;
         head.type = 'button'; head.className = 'mn-item mn-sub-head'; head.title = label; head.dataset.tipWhen = 'collapsed';
         head.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-fold">' + CHEV + '</span>';
@@ -193,7 +204,7 @@
             slide(kids, !open, () => { wrap.classList.toggle('closed', !open); d.sync(); });
         };
         d.sync = () => {
-            const seen = mem.filter(m => !isHidden(m.src)), cur = seen.find(m => m.on), came = !!cur && !d.on;
+            const seen = mem.filter(shown), cur = seen.find(m => m.on), came = !!cur && !d.on;
             d.on = !!cur; if (cur) d.last = cur;
             wrap.style.display = seen.length ? '' : 'none'; wrap.classList.toggle('solo', d.solo);
             head.disabled = seen.every(m => m.src.disabled);
@@ -204,7 +215,7 @@
         };
         head.addEventListener('click', e => {
             if (e.target.closest('.mn-fold') || d.on) { d.set(d.closed()); return; }
-            const seen = mem.filter(m => !isHidden(m.src) && !m.src.disabled), to = seen.includes(d.last) ? d.last : seen[0];
+            const open = mem.filter(m => !isHidden(m.src) && !m.src.disabled), near = open.filter(shown), seen = near.length ? near : open, to = seen.includes(d.last) ? d.last : seen[0];
             if (to) to.el.click();
             d.set(true);
         });
@@ -260,6 +271,7 @@
                 <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
                 <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
             </div>
+            <div class="mn-mode" role="group" aria-label="${escapeHtmlText(i18n('sim.sidenav.mode'))}"><button type="button" data-mode="simple" title="${escapeHtmlText(i18n('sim.sidenav.modeSimpleTip'))}">${escapeHtmlText(i18n('sim.sidenav.modeSimple'))}</button><button type="button" data-mode="full">${escapeHtmlText(i18n('sim.sidenav.modeFull'))}</button></div>
             <div class="mn-groups" id="mnGroups"></div></div>`;
         document.body.insertBefore(nav, controls);
 
@@ -354,11 +366,25 @@
 
         setupSearch(nav, groups);
 
+        // 간단 / 전체 — 처음 설치한 사람은 간단, 이미 쓰던 사람은 보던 메뉴가 사라지지 않게 전체로 시작한다
+        const more = document.createElement('button');
+        more.type = 'button'; more.className = 'mn-more';
+        groupsEl.appendChild(more);
+        const setMode = m => { safeSet(MODE_KEY, m); sync(); };
+        const mode = () => { const m = safeGet(MODE_KEY); return m === 'simple' ? 'simple' : 'full'; };
+        if (!safeGet(MODE_KEY)) safeSet(MODE_KEY, safeGet(COLLAPSE_KEY) == null ? 'simple' : 'full');
+        nav.querySelectorAll('.mn-mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+        more.addEventListener('click', () => { setMode('full'); nav.querySelector('.mn-mode [data-mode="full"]').focus(); });
+        document.addEventListener('hemi-tutorial', () => scheduleSync());
+
         const nationSrc = document.getElementById('nationNameDisp');
         const nationDst = nav.querySelector('#mnNationName');
 
         function sync() {
-            let activeGroup = null, activeDir = '', activeItem = null, activeView = '';
+            let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
+            simple = mode() === 'simple' && !inTutorial();
+            nav.classList.toggle('mn-simple', simple);
+            nav.querySelectorAll('.mn-mode button').forEach(b => { const on = b.dataset.mode === mode(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
                 grp.head.querySelector('.mn-icon').textContent = icon;
@@ -366,9 +392,13 @@
                 grp.head.title = label;
                 const isActive = grp.mainBtn.classList.contains('active');
                 grp.g.classList.toggle('active', isActive);
-                grp.g.style.display = isHidden(grp.mainBtn) ? 'none' : '';
+                const gone = isHidden(grp.mainBtn);
+                // 보고 있는 화면은 간단 메뉴에 없어도 남겨 어디인지 알 수 있게 한다
+                grp.items.forEach(m => { m.off = simple && !!SIMPLE[grp.key] && !SIMPLE[grp.key].includes(m.src.id) && !(isActive && m.src.classList.contains('active')); if (m.off && !gone && !isHidden(m.src)) tuckedN++; });
+                // 간단 메뉴에서 보일 항목이 없는 묶음은 통째로 숨긴다 (항목이 원래 없는 묶음 · 지금 보는 묶음은 그대로)
+                grp.g.style.display = gone || (simple && !isActive && grp.items.length && grp.items.every(m => m.off || isHidden(m.src))) ? 'none' : '';
                 if (isActive) activeGroup = label;
-                grp.dirs.forEach(d => { d.solo = d.mem.filter(m => !isHidden(m.src)).length === 1; }); // 이름 · 경로가 이것을 보고 정해진다
+                grp.dirs.forEach(d => { d.solo = d.mem.filter(m => !isHidden(m.src) && !m.off).length === 1; }); // 이름 · 경로가 이것을 보고 정해진다
                 grp.items.forEach(m => {
                     const { el, src, f } = m;
                     const text = m.name && !m.dir.solo ? m.name : src.textContent.replace(/\s+/g, ' ').trim();
@@ -381,7 +411,7 @@
                         delete el.dataset.icon;
                     }
                     el.title = text;
-                    (f ? f.wrap : el).style.display = isHidden(src) ? 'none' : '';
+                    (f ? f.wrap : el).style.display = isHidden(src) || m.off ? 'none' : '';
                     el.disabled = src.disabled;
                     el.classList.toggle('danger', src.classList.contains('sub-tab-btn-danger'));
                     const on = isActive && src.classList.contains('active');
@@ -395,6 +425,8 @@
                 });
                 grp.dirs.forEach(d => d.sync());
             });
+            more.hidden = !simple || !tuckedN;
+            const moreText = i18n('sim.sidenav.more', { n: tuckedN }); if (more.textContent !== moreText) more.textContent = moreText;
             title.innerHTML = '';
             // 라이트/다크에서 사이드바를 접으면 머리의 국가명이 안 보이므로, 경로 맨 앞에 국가명을 붙인다 (CSS로 그때만 표시)
             const nationName = nationSrc ? nationSrc.textContent.trim() : '';

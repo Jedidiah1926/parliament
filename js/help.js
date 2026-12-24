@@ -37,8 +37,8 @@
                     btn: 'subTabParty', open: go('setup', 'party'),
                     desc: i18n('sim.help.6'),
                     inner: [
-                        [i18n('sim.contentParty.1'), i18n('sim.help.7')],
-                        [i18n('sim.contentParty.2'), i18n('sim.help.8')],
+                        [i18n('sim.help.partyList'), i18n('sim.help.7')],
+                        [i18n('sim.help.partyOne'), i18n('sim.help.8')],
                         [i18n('sim.contentParty.3'), i18n('sim.help.9')],
                     ],
                 },
@@ -411,6 +411,10 @@
                 {
                     path: i18n('sim.help.160'), title: i18n('sim.help.161'),
                     desc: i18n('sim.help.162'),
+                },
+                {
+                    path: i18n('sim.help.160'), title: i18n('sim.help.menuMode'),
+                    desc: i18n('sim.help.menuModeText'),
                 },
                 {
                     path: i18n('sim.help.160'), title: i18n('sim.help.163'),

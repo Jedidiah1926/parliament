@@ -814,7 +814,7 @@
     const origRefresh = window.refreshUI;
     window.refreshUI = function () { const r = origRefresh.apply(this, arguments); render(); return r; };
 
-    window.HemiPartyPolitics = { get state() { return D; }, rec, own, membersOf, sharesOf, blocs, runContest, autoSupport, applyWhip, leaveRisk, addMonths, autoElect, autoMonths, refresh: render };
+    window.HemiPartyPolitics = { get state() { return D; }, show(pid) { ui.pid = pid; ui.split = null; ui.q = ''; switchSubTab('setup', 'partypol'); }, rec, own, membersOf, sharesOf, blocs, runContest, autoSupport, applyWhip, leaveRisk, addMonths, autoElect, autoMonths, refresh: render };
 
     const css = document.createElement('style');
     css.textContent = `

@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
+    <link rel="stylesheet" href="css/party-file.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
     <link rel="stylesheet" href="css/icons.css">
@@ -376,7 +377,7 @@
                 <div class="sub-tab-container">
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','assembly')" id="subTabAssembly" data-i18n="sim.mainContentSetup.1">의장 · 표시</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','ideology')" id="subTabIdeology" data-i18n="sim.main.26">이념</button>
-                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party')" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
+                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party');switchPartyGroupInnerTab('info')" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','settings')" id="subTabSettings" data-i18n="sim.mainContentSetup.3">의석 · 원 구성</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','coalition')" id="subTabCoalition" data-i18n="sim.mainContentSetup.4">집권과 연정</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','members')" id="subTabMembers" data-i18n="sim.mainContentSetup.5">지역구 의원</button>
@@ -390,27 +391,20 @@
                 </div>
 
                 <!-- 정당 탭 (내부 탭: 정보/당수/로고) -->
+                <!-- 정당: 한 줄 목록과 정당 파일 (js/party-file.js) -->
                 <div id="contentParty" class="sub-tab-content active">
-                    <div class="sub-tab-container-3">
-                        <button class="sub-tab-btn-3 active" onclick="switchPartyGroupInnerTab('info')" id="innerTabPartyInfo" data-i18n="sim.contentParty.1">정보</button>
-                        <button class="sub-tab-btn-3" onclick="switchPartyGroupInnerTab('leader')" id="innerTabPartyLeader" data-i18n="sim.contentParty.2">당수</button>
-                        <button class="sub-tab-btn-3" onclick="switchPartyGroupInnerTab('logo')" id="innerTabPartyLogo" data-i18n="sim.contentParty.3">로고</button>
+                    <div id="partyListBar" class="pf-bar">
+                        <input type="search" id="partySearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="sim.partyFile.find" data-i18n-aria-label="sim.partyFile.find" placeholder="정당 찾기">
+                        <select id="partySort" data-i18n-aria-label="sim.partyFile.sort">
+                            <option value="seats" data-i18n="sim.partyFile.sortSeats">의석순</option>
+                            <option value="support" data-i18n="sim.partyFile.sortSupport">지지율순</option>
+                            <option value="name" data-i18n="sim.partyFile.sortName">이름순</option>
+                            <option value="order" data-i18n="sim.partyFile.sortOrder">자리 순서</option>
+                        </select>
+                        <button type="button" class="add-btn" onclick="addParty('house')" data-i18n="sim.partyFile.add">+ 정당</button>
                     </div>
-
-                    <div id="innerContentPartyInfo" class="sub-tab-content active">
-                        <div id="partyInfoList"></div>
-                        <button class="add-btn" onclick="addParty('house')" data-i18n="sim.contentParty.4">[+] 정당 추가</button>
-                        <button class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button>
-                    </div>
-
-                    <div id="innerContentPartyLeader" class="sub-tab-content">
-                        <div id="leaderList"></div>
-                    </div>
-
-                    <!-- 로고: 정당 · 파벌 로고 올리기 (의회 구성 카드의 로고는 보기만) -->
-                    <div id="innerContentPartyLogo" class="sub-tab-content">
-                        <div id="partyLogoList"></div>
-                    </div>
+                    <div id="partyInfoList"></div>
+                    <div id="partyListFoot"><button type="button" class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button></div>
                 </div>
 
                 <!-- 설정 탭 (내부 탭: 하원/상원/삼원) -->
@@ -2011,6 +2005,7 @@
     <script src="js/preview/campaigning.js"></script>
     <script src="js/preview/politicians.js"></script>
     <script src="js/preview/judiciary.js"></script>
+    <script src="js/party-file.js"></script>
     <script src="js/challenge.js"></script>
     <script src="js/time-mode.js"></script>
     <script src="js/campaign-clock.js"></script>

@@ -236,3 +236,16 @@ body.side-nav-collapsed .mn-group.active .mn-group-head {
 .mn-brand { display: none; }
 .mn-head { justify-content: flex-end; }
 
+
+/* ---- 메뉴 간단 / 전체 (js/sidenav.js SIMPLE) ---- */
+.mn-mode { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; margin: 0 6px 4px; border: 1px solid var(--tno-border); overflow: hidden; }
+.mn-mode button { min-width: 0; height: 28px; padding: 0 4px; background: transparent; border: 0; border-radius: 0; color: #888; font: inherit; font-size: .84rem; text-transform: none; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.mn-mode button:hover { color: #ccc; }
+.mn-mode button.active { background: var(--tno-neon); color: #000; }
+.mn-mode button:focus-visible, .mn-more:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: -2px; }
+.mn-more { flex: 0 0 auto; margin: 2px 0 0; padding: 7px 4px; background: transparent; border: 0; color: #888; font: inherit; font-size: .78rem; text-transform: none; text-align: center; cursor: pointer; }
+.mn-more:hover { color: #ccc; text-decoration: underline; }
+.mn-more[hidden] { display: none; }
+.side-nav.mn-simple :is(.mn-locked, .mn-group-locked) { display: none; } /* 잠긴 항목은 전체에서 */
+/* 접힌 사이드바에는 글자가 없으므로 단추도 숨긴다 (고른 메뉴는 그대로) */
+body.side-nav-collapsed :is(.mn-mode, .mn-more) { display: none; }

@@ -86,7 +86,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.equal(await p.getAttribute('#homeNewsHead', 'aria-expanded'), 'true');
         await p.click('#homeNewsHead'); await p.waitForTimeout(400); const shut = await h(); assert.ok(shut < 60 && full > 120, `${full} → ${shut}`);
         assert.equal(await p.getAttribute('#homeNewsHead', 'aria-expanded'), 'false'); await p.waitForFunction(() => getComputedStyle(document.getElementById('homeTrailerLink')).visibility === 'hidden', null, { timeout: 5000 });
-        await p.reload(); await p.waitForTimeout(400); assert.equal(await h(), shut); await p.click('#homeNewsHead'); await p.waitForTimeout(400); assert.equal(await h(), full); assert.ok(await p.isVisible('#homeTrailerLink'));
+        await p.reload(); await p.waitForTimeout(400); assert.equal(await h(), shut); await p.click('#homeNewsHead'); await p.waitForFunction(n => document.querySelector('.home-news').offsetHeight === n, full, { timeout: 5000 }); assert.ok(await p.isVisible('#homeTrailerLink'));
         await p.context().close();
     };
     await Promise.all([news(), days(), themes('tno')(), themes('light')(), themes('dark')(), toggle(), calm(), game()]);

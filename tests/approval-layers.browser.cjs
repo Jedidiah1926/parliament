@@ -10,7 +10,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     const p = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message));
     await p.route('https://fonts.g*/**', r => r.abort());
-    await p.addInitScript(() => { if (!sessionStorage.seen) { sessionStorage.seen = '1'; localStorage.setItem('hemiThemeMode', 'dark'); sessionStorage.setItem('hemiBootPresetId', 'builtin:germany'); } });
+    await p.addInitScript(() => { if (!sessionStorage.seen) { sessionStorage.seen = '1'; localStorage.setItem('hemiThemeMode', 'dark'); localStorage.setItem('hemiMenuMode', 'full'); sessionStorage.setItem('hemiBootPresetId', 'builtin:germany'); } });
     await p.goto(base + '/main.html');
     await p.waitForFunction(() => !!activeSlotId && !document.getElementById('hemiLoad'));
     const wait = ms => p.waitForTimeout(ms);

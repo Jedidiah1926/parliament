@@ -35,7 +35,12 @@
     function resetProgress() { T.basePartyIds = null; T.newPartyId = null; T.billBase = null; T.execClicked = false; T.probBase = null; T.cabinetBase = null; T.totalBase = null; T.dateBase = null; }
     const tutParty = () => partyList().find(p => p.id === T.newPartyId) || null;
     const tutPartyIdx = () => partyList().findIndex(p => p.id === T.newPartyId);
-    // 정당 › 정보 목록에서 새 정당의 이름 칸 / 구성 › 하원 목록에서 새 정당의 의석 칸
+    // 정당 파일 열기 (js/party-file.js) — 정당과 펼칠 묶음을 고른다
+    const partyFile = (pick, sec) => () => { const p = pick(); if (window.HemiPartyFile) { if (p) window.HemiPartyFile.open(p.id, sec); else window.HemiPartyFile.home(); } };
+    const partyHome = () => { if (window.HemiPartyFile) window.HemiPartyFile.home(); };
+    const partySort = k => () => { if (window.HemiPartyFile) window.HemiPartyFile.sort(k); };
+    const topParty = () => partyList().filter(p => p.status !== 'dissolved').reduce((a, b) => (!a || (b.seatsHouse || 0) > (a.seatsHouse || 0) ? b : a), null);
+    // 정당 파일에서 새 정당의 이름 칸 / 구성 › 하원 목록에서 새 정당의 의석 칸
     const nameInput = () => {
         const idx = tutPartyIdx();
         if (idx < 0) return null;
@@ -62,7 +67,7 @@
     };
     const leaderInput = () => {
         const p = majorityParty();
-        return p ? document.querySelector(`#leaderList input[onchange^="updateLeaderField(${p.id},'leaderName'"]`) : null;
+        return p ? document.querySelector(`#partyInfoList input[onchange^="updateLeaderField(${p.id},'leaderName'"]`) : null;
     };
     const houseTotal = () => { const t = document.getElementById('houseTotal'); return t ? (parseInt(t.value, 10) || 0) : 0; };
     const freeHouseSeats = () => houseTotal() - partyList().reduce((sum, p) => sum + (p.inHouse ? (p.seatsHouse || 0) : 0), 0);
@@ -192,10 +197,10 @@
             summary: i18n('tut.parties.2'),
             steps: [
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
+                    before: [go('setup', 'party'), partyHome],
                     enter: () => { if (!T.basePartyIds) T.basePartyIds = new Set(partyList().map(p => p.id)); },
-                    target: '#innerContentPartyInfo > button.add-btn[onclick^="addParty"]',
-                    allow: ['#innerContentPartyInfo > button.add-btn[onclick^="addParty"]'],
+                    target: () => { const b = document.querySelector('#partyListBar button[onclick^="addParty"]'); return b && b.offsetParent ? b : '#partyInfoList'; },
+                    allow: ['#partyListBar button[onclick^="addParty"]'],
                     title: i18n('tut.parties.3'),
                     text: i18n('tut.parties.4'),
                     task: () => {
@@ -207,9 +212,9 @@
                     done: i18n('tut.parties.5'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
+                    before: [go('setup', 'party'), partyFile(tutParty, 'base')],
                     target: () => nameInput(),
-                    allow: () => { const el = nameInput(); return el ? [el.closest('.card-item')] : []; },
+                    allow: () => { const el = nameInput(); return el ? [el.closest('.pf-sec')] : []; },
                     title: i18n('tut.parties.6'),
                     text: i18n('tut.parties.7'),
                     task: () => {
@@ -376,9 +381,9 @@
                     text: i18n('tut.cabinet.4'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'leader')],
+                    before: [go('setup', 'party'), partyFile(majorityParty, 'people')],
                     target: () => leaderInput(),
-                    allow: () => { const el = leaderInput(); return el ? [el.closest('.card-item')] : []; },
+                    allow: () => { const el = leaderInput(); return el ? [el.closest('.pf-sec')] : []; },
                     title: i18n('tut.cabinet.5'),
                     text: () => i18n('tut.cabinet.6', { name: majorityParty() ? ` "${majorityParty().name}"` : '' }),
                     task: () => {
@@ -466,8 +471,9 @@
                     text: i18n('tut.ideology.6'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
-                    target: () => document.querySelector('#innerContentPartyInfo button[onclick="autoSortParties()"]') || '#innerContentPartyInfo',
+                    before: [go('setup', 'party'), partyHome, partySort('order')],
+                    target: () => document.querySelector('#partyInfoList .pf-order') || '#partyInfoList',
+                    leave: partySort('seats'),
                     title: i18n('tut.ideology.7'),
                     text: i18n('tut.ideology.8'),
                 },
@@ -479,26 +485,26 @@
             summary: i18n('tut.partyAdv.2'),
             steps: [
                 {
-                    before: [closePanels, go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
+                    before: [closePanels, go('setup', 'party'), partyFile(topParty, 'base')],
                     target: '#partyInfoList',
                     title: i18n('tut.partyAdv.3'),
                     text: i18n('tut.partyAdv.4'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
-                    target: () => { const b = document.querySelector('#partyInfoList button[onclick^="addFaction"]'); return b ? (b.closest('.card-item') || b) : '#partyInfoList'; },
+                    before: [go('setup', 'party'), partyFile(topParty, 'factions')],
+                    target: () => document.querySelector('#partyInfoList [data-pf-sec="factions"]') || '#partyInfoList',
                     title: i18n('tut.partyAdv.5'),
                     text: i18n('tut.partyAdv.6'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'info')],
-                    target: () => document.querySelector('button[onclick="openPartyMergeDialog()"]') || '#innerContentPartyInfo',
+                    before: [go('setup', 'party'), partyHome],
+                    target: () => document.querySelector('button[onclick="openPartyMergeDialog()"]') || '#partyInfoList',
                     title: i18n('tut.partyAdv.7'),
                     text: i18n('tut.partyAdv.8'),
                 },
                 {
-                    before: [go('setup', 'party'), call('switchPartyGroupInnerTab', 'leader')],
-                    target: '#innerContentPartyLeader',
+                    before: [go('setup', 'party'), partyFile(topParty, 'people')],
+                    target: () => document.querySelector('#partyInfoList [data-pf-sec="people"]') || '#partyInfoList',
                     title: i18n('tut.partyAdv.9'),
                     text: i18n('tut.partyAdv.10'),
                 },
@@ -2396,6 +2402,7 @@
         resetProgress();
         active = true;
         layer.style.display = '';
+        document.dispatchEvent(new Event('hemi-tutorial')); // 간단 메뉴여도 튜토리얼 중에는 모든 항목을 보인다 (js/sidenav.js)
         q('.tut-skip').textContent = i18n('tut.ui.2');
         window.addEventListener('resize', schedulePlace);
         window.addEventListener('scroll', schedulePlace, true);
@@ -2417,6 +2424,7 @@
         leaveCurrent();
         active = false;
         layer.style.display = 'none';
+        document.dispatchEvent(new Event('hemi-tutorial'));
         clearInterval(tickId);
         window.removeEventListener('resize', schedulePlace);
         window.removeEventListener('scroll', schedulePlace, true);

@@ -31,8 +31,6 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             const look = (k, html) => { has[k] = String(html).includes(word); };
             renderCoalitions(); look('연정', document.getElementById('coalitionList').innerHTML);
             ['house', 'senate'].forEach(ch => renderPartyList(ch)); look('의석', document.getElementById('partyListHouse').innerHTML + document.getElementById('partyListSenate').innerHTML);
-            renderLeaderList(); look('당수', document.getElementById('leaderList').innerHTML);
-            renderPartyLogoList(); look('로고', document.getElementById('partyLogoList')?.innerHTML);
             renderFraudTab(); look('부정선거', document.getElementById('fraudPartyList').innerHTML);
             look('원외정당', renderExtraPartiesSection('house')); look('지지율 막대', buildProbBarHtml('house'));
             look('합당', mergeablePartyList().map(x => x.name)); look('당적', partySelectOptionsHtml(null)); look('정당 목록', document.getElementById('partyInfoList').innerHTML);
@@ -45,17 +43,18 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
 
         // 의회 › 정당 — 접힌 묶음, 펼치면 원래 이름
         await p.evaluate(() => { switchMainTab('setup'); switchSubTab('setup', 'party'); renderPartyInfoList(); });
-        const box = p.locator('#dissolvedPartyList .card-item');
+        const box = p.locator('#partyInfoList .pf-gone');
         assert.equal(await box.count(), 0);
-        await p.click('#dissolvedPartyToggle'); assert.equal(await box.count(), 2);
-        assert.deepEqual((await p.locator('.party-dissolved-name').allTextContents()).sort(), ['사라진당', '옛날당']);
-        await p.locator('.party-dissolved-name').first().click();
-        assert.ok(await p.locator('#dissolvedPartyList textarea').first().isVisible(), '한 줄을 누르면 카드가 펼쳐진다');
+        await p.click('[data-pf-group="gone"]'); assert.equal(await box.count(), 2);
+        assert.deepEqual((await box.locator('.pf-name').allTextContents()).sort(), ['사라진당', '옛날당']);
+        await box.first().click();
+        assert.ok(await p.locator('#partyInfoList textarea').isVisible(), '한 줄을 누르면 정당 파일이 열린다');
+        assert.ok(await p.locator('#partyInfoList [data-party-coalition]').count() === 0 && await p.locator('[data-pf-sec="politics"]').count() === 0);
 
         // 하원 목록에서 순서를 바꿔도 해산된 정당은 지워지지 않는다
         assert.ok(await p.evaluate(ids => { const n = parties.length; reorderGlobalPartiesForChamber('house', parties.filter(x => x.inHouse && x.status !== 'dissolved').map(x => x.id).reverse()); return parties.length === n && ids.every(id => parties.some(x => x.id === id)); }, ids));
         // 정당 목록에서 끌기 — 보이는 정당끼리만 자리를 바꾼다
-        await p.evaluate(() => { parties.forEach(x => { if (x.status !== 'dissolved') x._collapsed = true; }); renderPartyInfoList(); });
+        await p.evaluate(() => { HemiPartyFile.home(); HemiPartyFile.sort('order'); });
         const shown = () => p.evaluate(() => { const ind = parties.find(x => x.ideologyId === IND_IDEOLOGY_ID); return parties.filter(x => x !== ind && x.status !== 'dissolved').map(x => x.id); });
         const was = await shown(), at = await p.evaluate(ids => ids.map(id => parties.findIndex(x => x.id === id)), ids);
         const h = p.locator('#partyInfoList .drag-card-party .drag-handle'); await h.nth(0).scrollIntoViewIfNeeded();
@@ -67,7 +66,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // 되살리면 이름이 돌아오고 목록에도 다시 나온다
         await p.evaluate(id => updatePartyStatus(parties.findIndex(x => x.id === id), 'active'), ids[0]);
         assert.equal(await p.evaluate(id => parties.find(x => x.id === id).name, ids[0]), '옛날당');
-        assert.ok((await p.evaluate(() => { renderCoalitions(); return document.getElementById('coalitionList').innerHTML; })).includes('옛날당')); assert.equal(await p.locator('#dissolvedPartyList .card-item').count(), 1);
+        assert.ok((await p.evaluate(() => { renderCoalitions(); return document.getElementById('coalitionList').innerHTML; })).includes('옛날당')); assert.equal(await box.count(), 1);
         assert.deepEqual(errors, []);
         console.log('해산된 정당 테스트 통과');
     } finally { await browser.close(); }

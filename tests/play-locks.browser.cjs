@@ -20,7 +20,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const nameInput = () => p.locator('#partyInfoList input[onchange^="updateParty(0,\'name\'"]');
 
         // ---------- 잠금 없는 일반 게임 — 그대로 고칠 수 있다 ----------
-        await p.evaluate(() => switchSubTab('setup', 'party')); await settle();
+        await p.evaluate(() => { switchSubTab('setup', 'party'); HemiPartyFile.open(parties[0].id, 'base'); }); await settle();
         await nameInput().fill('자유롭게'); await nameInput().press('Tab'); await settle();
         assert.equal((await st()).name, '자유롭게');
         assert.equal(await p.locator('.hemi-lock-note').count(), 0);
@@ -37,6 +37,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.equal((await st()).name, before.name);
         assert.equal(await nameInput().inputValue(), before.name); // 화면도 원래 값으로
         assert.match(await p.locator('#kbdToast').innerText(), /정당 · 이념을 직접 수정할 수 없습니다/);
+        await p.evaluate(() => { HemiPartyFile.home(); HemiPartyFile.sort('order'); }); await settle();
         await p.locator('#contentParty button.add-btn').first().click(); await settle();
         assert.equal((await st()).count, before.count);
         const handle = p.locator('#partyInfoList .drag-handle').first();
@@ -114,7 +115,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.equal((await st()).color, '#123456');
         // 저장 → 복원 뒤에도 잠금
         await p.evaluate(() => setAppState(JSON.parse(JSON.stringify(getAppState())))); await settle(400);
-        await p.evaluate(() => switchSubTab('setup', 'party')); await settle();
+        await p.evaluate(() => { switchSubTab('setup', 'party'); HemiPartyFile.open(parties[0].id, 'base'); }); await settle();
         await nameInput().fill('또 몰래'); await nameInput().press('Tab'); await settle();
         assert.equal((await st()).name, '효과로 바뀜');
         console.log('PASS: undo cannot revert locked areas (other undo still works); locks survive save/restore');
@@ -122,7 +123,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         // ---------- 일부만 잠근 시나리오 ----------
         const d2 = T.starter('locks_some'); d2.playRules = { locks: { seats: true } };
         await p.evaluate(data => { const s = JSON.parse(JSON.stringify(getAppState())); delete s.campaign; setAppState(s); HemiCampaign.attach(data, 's1'); }, d2); await p.locator('.cp-overlay .cp-primary').click(); await settle(300);
-        await p.evaluate(() => switchSubTab('setup', 'party')); await settle();
+        await p.evaluate(() => { switchSubTab('setup', 'party'); HemiPartyFile.open(parties[0].id, 'base'); }); await settle();
         assert.equal(await p.locator('#contentParty > .hemi-lock-note').count(), 0);
         await nameInput().fill('정당은 풀림'); await nameInput().press('Tab'); await settle();
         assert.equal((await st()).name, '정당은 풀림');
