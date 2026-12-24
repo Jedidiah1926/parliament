@@ -44,6 +44,7 @@
       "lang/**/*",
       "icons/**/*",
       "!electron/smoketest.js",
+      "!node_modules/steamworks.js/dist/{linux64,osx}/**",
       "!README.md",
       "!package.json",
       "!package-lock.json"
