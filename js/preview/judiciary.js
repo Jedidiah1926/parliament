@@ -1,4 +1,4 @@
-// ===== 사법부 (1.7.8 미리보기) — 새 메뉴 "사법부": 최고 법원 · 헌법 재판 · 탄핵 =====
+// ===== 사법부 (1.7.8 미리보기) — 새 메뉴 "사법": 최고 법원 · 헌법 재판 · 탄핵 =====
 // 재판관마다 정부에 대한 태도(0 비판 ~ 100 우호)와 임기가 있다. 판단은 (독립성만큼) 사안의 무게를 따르고 (나머지는) 태도를 따른다. 재판관 의견은 직접 바꿀 수도 있다.
 /* global i18n, bills, parties, president, pm, cabinetMembers, updatePartyStatus, removeCabinetMember, renderPresidentSection, renderPmSection, renderCabinetDisplay, renderCabinetMembersList, effRoleLabel, lawBookEntries,
    showCustomAlert, showCustomConfirm, switchMainTab, switchSubTab, elecSwitchSub, refreshUI, simulate */
