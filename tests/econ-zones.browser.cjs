@@ -62,7 +62,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', near = (a, 
         const d = await p.evaluate(() => HemiEconZones.state.data); assert.ok(d.capital.infra > 50); assert.equal(d.riverbank.infra, 50); assert.ok(d.riverbank.gdp > 5000);
         assert.ok(await p.evaluate(() => HemiEconomy.budget().mand.zones > 1));
         await p.evaluate(() => { switchMainTab('economy'); switchSubTab('economy', 'fiscal'); }); await settle();
-        assert.match(await p.locator('#contentEcoFiscal').innerText(), /경제권 정책 · 투자 · 물류/);
+        assert.match(await p.locator('#contentEcoFiscal').textContent(), /경제권 정책 · 투자 · 물류/);
         await p.evaluate(() => switchSubTab('economy', 'region')); await settle(); assert.match(await p.locator('#contentEcoRegion').innerText(), /경제권 1개가 국가 경제에 반영됩니다/); await shot('region');
 
         // 지역구와 잇기 — 그 지역구에만 효과가 들어가고, 같은 지역구는 한 번만

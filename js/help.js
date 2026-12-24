@@ -391,10 +391,10 @@
             intro: i18n('sim.help.128'),
             tabs: [
                 { btn: 'subTabEcoOverview', open: go('economy', 'overview'), desc: i18n('sim.help.129') },
-                { btn: 'subTabEcoAnalysis', open: go('economy', 'analysis'), desc: i18n('sim.help.130') },
-                { btn: 'subTabEcoMonetary', open: go('economy', 'monetary'), desc: i18n('sim.help.131') },
                 { btn: 'subTabEcoFiscal', open: go('economy', 'fiscal'), desc: i18n('sim.help.132') },
+                { btn: 'subTabEcoMonetary', open: go('economy', 'monetary'), desc: i18n('sim.help.131') },
                 { btn: 'subTabEcoRegion', open: go('economy', 'region'), desc: i18n('sim.help.133') },
+                { btn: 'subTabEcoAnalysis', open: go('economy', 'analysis'), desc: i18n('sim.help.130') },
                 { btn: 'subTabEcoScenario', open: go('economy', 'scenario'), desc: i18n('sim.help.134') },
                 { btn: 'subTabEcoEvents', open: go('economy', 'events'), desc: i18n('sim.help.135') },
                 { btn: 'subTabEcoItems', open: go('economy', 'items'), desc: i18n('sim.help.136') },

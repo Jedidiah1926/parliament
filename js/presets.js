@@ -104,7 +104,7 @@
     const SCRIPT_BYTES = {
         'presets/germany.js': 1116950,
         'presets/japan.en.js': 3487970,
-        'presets/japan.js': 10430013,
+        'presets/japan.js': 10430014,
         'presets/korea.js': 6553570,
         'presets/korea2000.js': 1722818,
         'presets/korea2024.js': 6720779,

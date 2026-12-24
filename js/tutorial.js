@@ -752,6 +752,19 @@
                     done: i18n('tut.economy.7'),
                 },
                 {
+                    before: [go('economy', 'overview')],
+                    target: () => document.querySelector('#contentEcoOverview .econ-now') || '#contentEcoOverview',
+                    allow: ['#contentEcoOverview .econ-now'],
+                    title: i18n('tut.economy.25'),
+                    text: i18n('tut.economy.26'),
+                },
+                {
+                    before: [go('economy', 'overview')],
+                    target: () => document.querySelector('#contentEcoOverview .econ-direction') || '#contentEcoOverview',
+                    title: i18n('tut.economy.27'),
+                    text: i18n('tut.economy.28'),
+                },
+                {
                     before: [go('economy', 'overview'), showEco('overview')],
                     target: () => document.querySelector('#dispPanelEconomy .econ-toprow') || '#dispPanelEconomy',
                     title: i18n('tut.economy.8'),
