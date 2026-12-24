@@ -111,6 +111,10 @@
     const still = () => !!(reduceMotion && reduceMotion.matches);
 
     // ---- 애니메이션 ----
+    // 의석만 있을 때는 초당 30장으로 넉넉하다. 눈이 내릴 때는 화면이 바뀔 때마다(많아야 초당 120장쯤) 그린다 — 30장으로 묶으면 눈이 뚝뚝 끊겨 내려온다.
+    // 그래도 따라가지 못하는 컴퓨터에서는 들쭉날쭉한 것보다 고른 30장이 낫다
+    let lag = 0, slow = false;
+    const every = () => (overlay && !slow ? 0.008 : 1 / CFG.fps - 0.002);
     let last = 0, acc = 0, waveStart = -1, nextWave = 4, raf = 0, running = false;
     function step(t, dt) {
         // 새로 켜질 의석 고르기
@@ -157,7 +161,8 @@
         if (!running) return;
         const t = now / 1000;
         const dt = last ? Math.min(0.1, t - last) : 0;
-        if (!last || t - last >= 1 / CFG.fps - 0.002) {
+        if (overlay && !slow && dt) { lag = lag * 0.98 + dt * 0.02; if (lag > 0.024) slow = true; }
+        if (!last || t - last >= every()) {
             if (!still()) step(t, dt);
             draw(); last = t;
             if (overlay) overlay(ctx, { W, H, dpr }, t, dt);
@@ -172,7 +177,7 @@
     function start() {
         if (still()) { staticFrame(); if (!overlay) { running = false; return; } }
         if (running) return;
-        running = true; last = 0;
+        running = true; last = 0; lag = 0; slow = false;
         if (!raf) raf = requestAnimationFrame(frame);
     }
     function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -209,6 +214,6 @@
     if (!document.hidden) start(); else draw();
 
     window.HemiBackground = { start, stop, refresh: () => { layout(); refreshTheme(true); }, config: CFG,
-        get seats() { return seats; }, get dotR() { return dotR; }, get lightBg() { return theme.lightBg; },
+        get seats() { return seats; }, get dotR() { return dotR; }, get lightBg() { return theme.lightBg; }, get slow() { return slow; },
         setOverlay(fn) { overlay = fn; stop(); if (!document.hidden) start(); } };
 })();

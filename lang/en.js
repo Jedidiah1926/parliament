@@ -3384,6 +3384,7 @@ window.HemiLangPacks.en = {
   "sim.list.4": "Counts the base chamber's district results as an electoral college (winner per district) to decide the winner",
   "sim.load.apply": "Setting things up…",
   "sim.load.download": "Downloading the preset…",
+  "sim.load.home": "Returning to the main menu…",
   "sim.load.lang": "Switching language…",
   "sim.load.open": "Opening the game…",
   "sim.load.save": "Creating your save…",

@@ -16,10 +16,11 @@
     const inSeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 24) || (d.getMonth() === 0 && d.getDate() === 1);
     const pixel = () => document.documentElement.getAttribute('data-theme-family') !== 'modern';
     const color = () => bg.lightBg ? '#8ea6c4' : pixel() ? '#d9f4ff' : '#ffffff';
-    const snap = v => Math.round(v / PX) * PX;
+    const snap = v => Math.round(v * dpr) / dpr; // 모양은 픽셀이지만 움직임까지 칸에 맞추면 끊겨 보인다 — 화면의 점에만 맞춘다
 
     let on = false, W = 0, H = 0, dpr = 1, look = '', hidden = 0;
-    let seats = null, caps = [], flakes = [], pile = null, drawnAt = 0, dirty = false;
+    let seats = null, caps = [], flakes = [], pile = null, dirty = false;   // dirty: 쌓인 눈을 모두 다시 그려야 한다
+    const changed = new Set();                   // 방금 눈이 앉은 의석
 
     // ---- 눈송이 ----
     function newFlake(anyY) {
@@ -36,28 +37,38 @@
             return { l: b.left - o.left - pad, r: b.right - o.left + pad, t: b.top - o.top - pad, b: b.bottom - o.top + pad, w: b.width };
         }).filter(b => b.w);
     }
+    let boxes = [], boxKey = '', boxAt = 0;
     function drawPile() {
-        const boxes = textBoxes(), g = pile.getContext('2d'), r = bg.dotR, px = pixel();
-        hidden = 0;
+        const g = pile.getContext('2d');
+        hidden = 0; changed.clear();
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        seats.forEach((s, i) => { if (!drawCap(g, i)) hidden++; });
+    }
+    // 의석 하나의 눈 — 글자 뒤라서 비워 두면 false
+    function drawCap(g, i) {
+        const s = seats[i], c = caps[i], r = bg.dotR;
+        if (c < 0.12) return true;               // 너무 적으면 실선처럼 보이니 그리지 않는다
+        if (boxes.some(b => s.x > b.l && s.x < b.r && s.y > b.t && s.y < b.b)) return false;
         g.fillStyle = color(); g.globalAlpha = bg.lightBg ? 0.55 : 0.6;
-        seats.forEach((s, i) => {
-            const c = caps[i];
-            if (c < 0.12) return;                // 너무 적으면 실선처럼 보이니 그리지 않는다
-            if (boxes.some(b => s.x > b.l && s.x < b.r && s.y > b.t && s.y < b.b)) { hidden++; return; }
-            const a = 0.6 - c * 0.35, x0 = Math.cos(a) * r * 1.04, y0 = Math.sin(a) * r, h = r * (0.2 + c * 0.6);
-            if (px) {                            // 같은 둥근 모양을 작은 칸으로 찍는다
-                const q = Math.max(2, Math.round(r / 4)), tall = 0.75 * (r + h - y0), n = Math.max(2, Math.round(tall / q)), y = Math.round(s.y - y0);
-                for (let k = 0; k < n; k++) {
-                    const t = (k + 0.4) / n, half = Math.round(Math.sqrt(1 - t * t) * x0 / q - 0.5);
-                    g.fillRect(Math.round(s.x) - (half + 0.5) * q, y - (k + 1) * q, (half * 2 + 1) * q, q);
-                }
-                return;
+        const a = 0.6 - c * 0.35, x0 = Math.cos(a) * r * 1.04, y0 = Math.sin(a) * r, h = r * (0.2 + c * 0.6);
+        if (pixel()) {                           // 같은 둥근 모양을 작은 칸으로 찍는다
+            const q = Math.max(2, Math.round(r / 4)), tall = 0.75 * (r + h - y0), n = Math.max(2, Math.round(tall / q)), y = Math.round(s.y - y0);
+            for (let k = 0; k < n; k++) {
+                const t = (k + 0.4) / n, half = Math.round(Math.sqrt(1 - t * t) * x0 / q - 0.5);
+                g.fillRect(Math.round(s.x) - (half + 0.5) * q, y - (k + 1) * q, (half * 2 + 1) * q, q);
             }
-            g.beginPath(); g.moveTo(s.x - x0, s.y - y0);
-            g.bezierCurveTo(s.x - x0, s.y - r - h, s.x + x0, s.y - r - h, s.x + x0, s.y - y0);
-            g.quadraticCurveTo(s.x, s.y - y0 - r * 0.34, s.x - x0, s.y - y0); g.fill();   // 아랫선은 의석의 둥근 면을 따라
-        });
+            return true;
+        }
+        g.beginPath(); g.moveTo(s.x - x0, s.y - y0);
+        g.bezierCurveTo(s.x - x0, s.y - r - h, s.x + x0, s.y - r - h, s.x + x0, s.y - y0);
+        g.quadraticCurveTo(s.x, s.y - y0 - r * 0.34, s.x - x0, s.y - y0); g.fill();   // 아랫선은 의석의 둥근 면을 따라
+        return true;
+    }
+    // 눈이 앉은 의석만 다시 그린다 (의석 사이가 넓어 옆 의석의 눈은 지워지지 않는다)
+    function redrawCaps() {
+        const g = pile.getContext('2d'), r = bg.dotR; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        for (const i of changed) { const s = seats[i]; g.clearRect(s.x - r * 1.5, s.y - r * 2.1, r * 3, r * 2.6); drawCap(g, i); }
+        changed.clear();
     }
 
     // ---- 창 위에 쌓인 눈 ---- 창마다 작은 캔버스를 위쪽 모서리에 얹고, 더 쌓였을 때만 다시 그린다
@@ -77,7 +88,7 @@
     const limit = (d, i) => MOST * Math.sqrt(Math.min(1, (Math.min(i, d.h.length - 1 - i) + 0.5) * COL / 30));   // 양 끝은 둥글게
     function makeDrift(el) {
         const c = document.createElement('canvas'); c.className = 'hemi-drift'; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
-        return { el, c, x: -1, y: -1, w: 0, h: [], drop: [] };
+        return { el, c, x: -1, y: -1, w: 0, h: [], drop: [], stale: true, at: 0 };
     }
     function placeDrift(d) {
         const x = d.el.offsetLeft, y = d.el.offsetTop, w = d.el.offsetWidth;
@@ -92,7 +103,7 @@
         const cw = w + SIDE * 2, ch = TOP + DROP;
         d.c.width = Math.round(cw * dpr); d.c.height = Math.round(ch * dpr);
         d.c.style.cssText = `left:${x - SIDE}px;top:${y - TOP}px;width:${cw}px;height:${ch}px`;
-        dirty = true;
+        d.stale = true; d.at = 0;
     }
     function drawDrift(d) {
         const g = d.c.getContext('2d'), n = d.h.length, x0 = SIDE - 2;
@@ -116,7 +127,7 @@
         const at = Math.round((x - d.x + 2) / COL);
         for (let j = -4; j <= 4; j++) { const i = at + j; if (i >= 0 && i < d.h.length) d.h[i] += Math.max(0, limit(d, i) - d.h[i]) / MOST * 1.1 * (1 - Math.abs(j) / 5); }
         for (let i = 1; i < d.h.length; i++) { const k = d.h[i] - d.h[i - 1]; if (Math.abs(k) > 1.5) { const m = (Math.abs(k) - 1.5) / 2 * Math.sign(k); d.h[i] -= m; d.h[i - 1] = Math.min(limit(d, i - 1), d.h[i - 1] + m); } }   // 가파르면 흘러내린다
-        dirty = true;
+        d.stale = true;
     }
 
     // ---- 한 장면 ---- 반원 배경이 그린 다음에 불린다
@@ -127,7 +138,7 @@
             pile = document.createElement('canvas'); pile.width = Math.round(W * dpr); pile.height = Math.round(H * dpr);
             // 처음부터 바깥 줄에는 조금 쌓여 있다 — 안쪽 줄은 바깥 줄에 가려 덜 쌓인다
             const rows = seats.reduce((m, s) => Math.max(m, s.row), 1);
-            caps = seats.map(s => Math.min(1, level * 2 * Math.pow(s.row / rows, 1.5) * (0.6 + Math.random() * 0.8)));
+            changed.clear(); boxAt = 0; caps = seats.map(s => Math.min(1, level * 2 * Math.pow(s.row / rows, 1.5) * (0.6 + Math.random() * 0.8)));
             flakes = Array.from({ length: Math.round(Math.min(170, Math.max(45, W * H / 8500))) }, () => newFlake(true));
             dirty = true;
         }
@@ -148,22 +159,34 @@
             for (let k = 0; k < seats.length; k++) {
                 const s = seats[k], top = s.y - r;
                 if (y0 < top && f.y >= top && Math.abs(x - s.x) < r && Math.random() > caps[k] * 0.8 + 0.2) {
-                    caps[k] = Math.min(1, caps[k] + 0.14); dirty = true; flakes[n] = newFlake(false); return;
+                    caps[k] = Math.min(1, caps[k] + 0.14); changed.add(k); flakes[n] = newFlake(false); return;
                 }
             }
         });
     }
+    // 둥근 눈송이는 한 번 그려 두고 찍는다 (송이마다 원을 새로 그리는 것보다 가볍다)
+    let flakeArt = null;
+    function flakeImage() {
+        const c = document.createElement('canvas'); c.width = c.height = 20;
+        const g = c.getContext('2d'); g.fillStyle = color(); g.beginPath(); g.arc(10, 10, 8, 0, 6.2832); g.fill();
+        return c;
+    }
     function scene(ctx, size, t, dt) {
         sync(size); step(dt);
-        const v = color() + pixel(); if (v !== look) { look = v; dirty = true; drawnAt = 0; }
-        if (dirty && (!drawnAt || t - drawnAt > 0.4)) { drawPile(); drifts.forEach(d => { if (d.w) drawDrift(d); }); drawnAt = t; dirty = false; }
+        const v = color() + pixel(); if (v !== look) { look = v; dirty = true; flakeArt = null; drifts.forEach(d => { d.stale = true; d.at = 0; }); }
+        if (t - boxAt > 2) { boxAt = t; boxes = textBoxes(); const k = JSON.stringify(boxes); if (k !== boxKey) { boxKey = k; dirty = true; } }   // 글자 자리는 가끔만 잰다
+        if (dirty) { drawPile(); dirty = false; } else if (changed.size) redrawCaps();
+        // 창 위의 눈은 한 장면에 하나씩만 — 한꺼번에 그리면 그 순간 끊긴다
+        const d = drifts.find(d => d.w && d.stale && (!d.at || t - d.at > 0.4));
+        if (d) { drawDrift(d); d.at = t; d.stale = false; }
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(pile, 0, 0);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = color();
         const px = pixel(), dim = bg.lightBg ? 0.85 : 0.75;
+        if (!px && !flakeArt) flakeArt = flakeImage();
         for (const f of flakes) {
             const x = f.x + Math.sin(f.ph) * f.sway;
             ctx.globalAlpha = (0.3 + f.z * 0.7) * dim;
-            if (!px) { ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fill(); continue; }
+            if (!px) { const q = f.r * 1.25; ctx.drawImage(flakeArt, x - q, f.y - q, q * 2, q * 2); continue; }
             const X = snap(x), Y = snap(f.y);
             ctx.fillRect(X, Y, PX, PX);
             if (f.z > 0.62) { ctx.fillRect(X - PX, Y, PX, PX); ctx.fillRect(X + PX, Y, PX, PX); ctx.fillRect(X, Y - PX, PX, PX); ctx.fillRect(X, Y + PX, PX, PX); }
@@ -177,7 +200,7 @@
         if (want === on) return;
         on = want;
         drifts.forEach(d => d.c.remove()); drifts = [];
-        seats = null; caps = []; drawnAt = 0;
+        seats = null; caps = []; look = ''; boxAt = 0; boxKey = '';
         if (on) drifts = [...host.querySelectorAll('.home-menu, .home-news')].map(makeDrift);
         bg.setOverlay(on ? scene : null);
     }

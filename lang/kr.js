@@ -3374,6 +3374,7 @@ window.HemiLangPacks.kr = {
   "sim.list.4": "기준 원의 지역구 결과를 선거인단(지역구별 승자)으로 집계해 당선자를 정합니다",
   "sim.load.apply": "화면을 준비하는 중…",
   "sim.load.download": "프리셋을 받는 중…",
+  "sim.load.home": "메인 화면으로 돌아가는 중…",
   "sim.load.lang": "언어를 바꾸는 중…",
   "sim.load.open": "게임을 여는 중…",
   "sim.load.save": "세이브를 만드는 중…",
