@@ -3609,7 +3609,7 @@
                     <div class="bulk-party-dot" style="background:${d.color};"></div>
                     <span class="bulk-party-name" title="${d.partyName}">${d.partyName}</span>
                     ${voteButtonsHtml}
-                    <button class="bulk-vote-btn clr" onclick="applyPartyVote('${d.partyName}','none')">✕</button>
+                    <button data-ic class="bulk-vote-btn clr" onclick="applyPartyVote('${d.partyName}','none')">✕</button>
                 `;
                 container.appendChild(row);
 
@@ -3629,7 +3629,7 @@
                             <div class="bulk-party-dot" style="background:${f.color};width:7px;height:7px;"></div>
                             <span class="bulk-party-name" style="color:#888;font-size:0.82rem;" title="${f.name}">${f.name}</span>
                             ${fVoteButtonsHtml}
-                            <button class="bulk-vote-btn clr" onclick="applyFactionVote('${d.partyName}','${f.id}','none')">✕</button>
+                            <button data-ic class="bulk-vote-btn clr" onclick="applyFactionVote('${d.partyName}','${f.id}','none')">✕</button>
                         `;
                         container.appendChild(fRow);
                     });
@@ -4681,7 +4681,7 @@
             const posts = cabinetPostList();
             const held = posts.filter(x => sameSeatLink(x.post.linkedSeat, link));
             const esc = escapeHtmlText;
-            const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" onclick="unlinkPostFromSeat('${esc(x.id)}')">×</button></span>`).join(' ')}</div>` : '';
+            const heldHtml = held.length ? `<div class="seat-cab-held">${escapeHtmlText(i18n('sim.export.15'))} ${held.map(x => `<span class="seat-cab-chip">${esc(x.label)}<button data-ic type="button" title="${escapeHtmlText(i18n('sim.export.16'))}" onclick="unlinkPostFromSeat('${esc(x.id)}')">✕</button></span>`).join(' ')}</div>` : '';
             return `<div class="seat-cab" ${attrs}>${heldHtml}<select data-cab-link="${esc(seatLinkValue(link)).replace(/"/g, '&quot;')}" onchange="${appointCall}"><option value="">${escapeHtmlText(i18n('sim.export.20'))}</option></select></div>`;
         }
         // 내각 자리 목록은 누를 때 채운다 (fillMemberPicker와 같은 때) — 의원 카드마다 자리 수십 개를 미리 만들면 의원 탭이 느려진다
@@ -5273,7 +5273,7 @@
             let bootPresetId = null;
             let bootImportName = null;
             let bootImported = false;
-            let bootEmpty = false;
+            let bootEmpty = false, bootPending = false;
             try {
                 loadAutosavePreference();
                 let bootSlotId = null;
@@ -5290,7 +5290,7 @@
                     bootImportName = sessionStorage.getItem('hemiBootImportedName');
                     sessionStorage.removeItem('hemiBootImportedName');
                     if(sessionStorage.getItem('hemiBootImportPending')) {
-                        sessionStorage.removeItem('hemiBootImportPending');
+                        sessionStorage.removeItem('hemiBootImportPending'); bootPending = true;
                         // 큰 세이브는 IndexedDB에 맡겨져 있다 — 화면이 다 준비된 뒤 "파일 불러오기"와 같은 방법으로 새 탭에 연다
                         setTimeout(async () => {
                             try {
@@ -5325,6 +5325,8 @@
                 // 파일에서 불러온 세이브도 새 세이브로 (이름: 파일 이름 → 국가 이름 → "불러온 세이브")
                 else if(bootImported) createNamedSlotFromCurrentState(uniqueSaveName((bootImportName || '').trim() || document.getElementById('nationNameInput')?.value?.trim() || i18n('sim.run.1')));
                 else if(bootEmpty) {
+                    // 미리보기(티저)는 저장 공간이 따로라 처음에는 늘 비어 있다 — 막힌 화면 대신 세이브를 고르는 창으로
+                    if(IS_TEASER_MODE && !bootPending && window.HemiDev && HemiDev.canOpen()) { location.replace(HemiDev.pickUrl(TEASER_ID)); return; }
                     // 열 세이브가 하나도 없음 — 빈 화면(탭 바의 "+"로 시작)
                     setNoOpenTab(true);
                 }
@@ -5375,7 +5377,7 @@
             } finally { HemiLoad.done(); }
             try {
                 // 프리셋을 못 불러왔거나 세이브를 만들지 못했으면 빈 화면 (아무 세이브에도 저장하지 않음)
-                if(!activeSlotId) setNoOpenTab(true);
+                if(!activeSlotId && !unsavedPlay) setNoOpenTab(true);
                 if(autosaveEnabled) startAutosaveTimer();
                 renderSaveTabUI();
             } catch(e) { /* 자동저장 UI 갱신 실패는 앱 동작에 영향 없음 */ }
@@ -6087,6 +6089,7 @@
         // 저장값이 없으면(이전 버전) 기본 세션 + 모든 세이브가 열린 것으로 본다. 탭을 모두 닫으면 아래 화면은 빈다.
         const OPEN_TABS_KEY = 'hemiOpenSaveTabs';
         let noOpenTab = false;
+        let unsavedPlay = false; // 미리보기를 저장 없이 연 상태
         function currentTabId() { return activeSlotId; }
         function loadOpenTabs(slots = loadSaveMetas()) {
             const named = slots.filter(s => !s.isAutosave).sort((a,b) => new Date(a.createdAt||a.savedAt||0) - new Date(b.createdAt||b.savedAt||0));
@@ -6114,7 +6117,7 @@
             box.innerHTML = `<div class="empty-ws-box"><div class="empty-ws-title">${escapeHtmlText(full ? i18n('sim.emptyWs.fullTitle') : i18n('sim.emptyWs.title'))}</div>
                 <p>${escapeHtmlText(full ? i18n('sim.emptyWs.fullText') : i18n('sim.emptyWs.text'))}</p>
                 <div class="empty-ws-btns"><button type="button" class="empty-ws-btn" data-ws="saves">${escapeHtmlText(full ? i18n('sim.emptyWs.clean') : i18n('sim.emptyWs.open'))}</button><button type="button" class="empty-ws-btn" data-ws="home">${escapeHtmlText(i18n('sim.emptyWs.home'))}</button></div></div>`;
-            box.querySelector('[data-ws="saves"]').addEventListener('click', () => { location.href = full ? 'index.html#saves-continue' : 'index.html#saves'; });
+            box.querySelector('[data-ws="saves"]').addEventListener('click', () => { location.href = full ? 'index.html#saves-continue' : IS_TEASER_MODE ? HemiDev.pickUrl(TEASER_ID) : 'index.html#saves'; });
             box.querySelector('[data-ws="home"]').addEventListener('click', () => { location.href = 'index.html'; });
         }
         // 탭 닫기 — 지금 탭을 닫으면 오른쪽(없으면 왼쪽) 탭으로 옮겨 가고, 남은 탭이 없으면 빈 화면
@@ -6378,7 +6381,11 @@
             if(!localStorageAvailable || !name) return;
             if(!dataLang && typeof getLang === 'function' && getLang() === 'kr') dataLang = 'kr';
             if(loadSaveMetas().some(s => !s.isAutosave && s.name === name)) return; // 이미 있으면 조용히 건너뜀
-            if(!addSaveSlot(id, name, json || currentStateJSON())) { warnStorageFull(name); return; }
+            if(!addSaveSlot(id, name, json || currentStateJSON())) {
+                // 미리보기는 저장할 자리가 없어도 열어서 볼 수 있게 — 저장만 안 된다 (큰 지도 세이브 하나가 웹 저장 공간의 대부분을 쓴다)
+                if(IS_TEASER_MODE) { unsavedPlay = true; activeSlotId = null; setNoOpenTab(false); renderSaveTabUI(); showCustomAlert(i18n('sim.emptyWs.unsaved')); return; }
+                warnStorageFull(name); return;
+            }
             setActiveSlotId(id);
             markSavedBaseline();
             renderSaveTabUI();
@@ -6451,8 +6458,8 @@
                         <div style="color:#666;font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.7'))} ${when}${status ? ` · ${status}` : ''}</div>
                         <div style="color:#555;font-size:0.7rem;">${saveStorageUsageText()}</div>
                     </div>
-                    ${saveDirty && !autosaveEnabled ? `<button class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.8'))}" onclick="revertToLastSave()">↺</button>` : ''}
-                    <button class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameCurrentSave()">✎</button>
+                    ${saveDirty && !autosaveEnabled ? `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.8'))}" onclick="revertToLastSave()">↺</button>` : ''}
+                    <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameCurrentSave()">✎</button>
                     <button class="add-btn" style="width:auto;margin-top:0;padding:6px 12px;white-space:nowrap;" onclick="saveCurrentNow()" title="Ctrl+S">${escapeHtmlText(i18n('sim.saveList.10'))}</button>
                 </div>`;
         }
@@ -6518,8 +6525,8 @@
                         <div class="save-slot-name" data-slot-id="${s.id}" style="color:${s.isAutosave ? 'var(--tno-neon)' : '#ccc'};font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.isAutosave ? '🔄 ' : ''}${escapeHtmlText(s.name)}${cur ? ` <span style="color:var(--tno-gold);font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</div>
                         <div style="color:#555;font-size:0.7rem;">${s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR') : '-'}</div>
                     </div>
-                    ${s.isAutosave ? '' : `<button class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>`}
-                    ${s.isAutosave ? '' : `<button class="remove-btn" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">X</button>`}
+                    ${s.isAutosave ? '' : `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>`}
+                    ${s.isAutosave ? '' : `<button data-ic class="remove-btn" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button>`}
                 </div>`;
             }).join('');
         }
@@ -6590,7 +6597,7 @@
             const openIds = loadOpenTabs(all);
             const cur = noOpenTab ? null : currentTabId();
             const tabsHtml = openIds.map(id => {
-                const close = `<span class="save-tab-close" role="button" title="${escapeHtmlText(i18n('sim.tabBar.1'))}" onclick="event.stopPropagation();closeSaveTab('${id}')">×</span>`;
+                const close = `<span data-ic class="save-tab-close" role="button" title="${escapeHtmlText(i18n('sim.tabBar.1'))}" onclick="event.stopPropagation();closeSaveTab('${id}')">✕</span>`;
                 const n = all.find(s => s.id === id);
                 return `
                     <div class="save-tab${cur===id?' active':''}${cur===id && saveDirty?' dirty':''}" data-slot-id="${n.id}" onclick="switchToSaveTab('${n.id}')" ondblclick="startRenameSaveTab('${n.id}')" title="${escapeHtmlText(i18n('sim.tabBar.renameTip', { name: n.name }))}">
@@ -6599,13 +6606,13 @@
             }).join('');
             bar.innerHTML = `
                 <a class="save-tab-home" href="index.html" onclick="return goHomeScreen()" title="${escapeHtmlText(i18n('sim.tabBar.2'))}" aria-label="${escapeHtmlText(i18n('sim.tabBar.2'))}">
-                    <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <svg data-px="home" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M2.8 9.6 10 3.4l7.2 6.2"/><path d="M4.9 8v8.6h3.6v-4.7h3v4.7h3.6V8"/>
                     </svg>
                 </a>
                 <div class="save-tab-list">${tabsHtml}</div>
                 <div class="save-tab-new-wrap">
-                <div class="save-tab-new" id="saveTabNewBtn" onclick="showSaveTabNewMenu()" title="${escapeHtmlText(i18n('sim.tabBar.3'))}">+</div>
+                <div data-ic class="save-tab-new" id="saveTabNewBtn" onclick="showSaveTabNewMenu()" title="${escapeHtmlText(i18n('sim.tabBar.3'))}">➕</div>
                 <div class="save-tab-new-menu" id="saveTabNewMenu" style="display:none;">
                     <div class="save-tab-new-menu-item" onclick="pendingPresetId=null;showSaveTabNewInput();">${escapeHtmlText(i18n('sim.tabBar.7'))}</div>
                     <div class="save-tab-new-menu-item" onclick="showSaveTabPresetList()">${escapeHtmlText(i18n('sim.tabBar.8'))}</div>
@@ -6615,17 +6622,17 @@
                 <div class="save-tab-new-input-wrap" id="saveTabNewInputWrap" style="display:none;">
                     <input type="text" id="saveTabNewInput" maxlength="40" placeholder="${escapeHtmlText(i18n('sim.tabBar.4'))}"
                         onkeydown="if(event.key==='Enter'){confirmSaveTabNew();}else if(event.key==='Escape'){hideSaveTabNewInput();}">
-                    <button onclick="confirmSaveTabNew()">✓</button>
-                    <button onclick="hideSaveTabNewInput()">✕</button>
+                    <button data-ic onclick="confirmSaveTabNew()">✓</button>
+                    <button data-ic onclick="hideSaveTabNewInput()">✕</button>
                 </div>
                 </div>
                 <div class="save-tab-spacer"></div>
                 <button type="button" class="save-tab-save" id="saveTabSaveBtn" onclick="event.stopPropagation();toggleSavePanel()" title="${escapeHtmlText(i18n('sim.tabBar.5'))}" aria-haspopup="dialog">
-                    <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 4.5a1 1 0 0 1 1-1h9l3 3v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M6.5 3.5v4h6v-4M6 16.5v-5h8v5"/></svg>
+                    <svg data-px="save" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 4.5a1 1 0 0 1 1-1h9l3 3v9a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/><path d="M6.5 3.5v4h6v-4M6 16.5v-5h8v5"/></svg>
                     <span>${escapeHtmlText(i18n('sim.main.3'))}</span>
                 </button>
                 <button type="button" class="save-tab-save" id="saveTabSettingsBtn" onclick="event.stopPropagation();openSettingsPanel()" title="${escapeHtmlText(i18n('sim.tabBar.6'))}" aria-haspopup="dialog">
-                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+                    <svg data-px="gear" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
                     <span>${escapeHtmlText(i18n('sim.tabBar.10'))}</span>
                 </button>
             `;
@@ -7801,14 +7808,14 @@
                         <span style="color:#555;flex-shrink:0;">└</span>
                         <span class="drag-handle subideo-drag-handle" title="${escapeHtmlText(i18n('sim.party.1'))}">⋮⋮</span>
                         <input type="text" value="${sub.name}" style="flex:1;min-width:0;font-size:0.9rem;" onchange="updateSubIdeology(${ide.id}, ${sub.id}, this.value)">
-                        <button class="remove-btn" onclick="removeSubIdeology(${ide.id}, ${sub.id})">X</button>
+                        <button data-ic class="remove-btn" onclick="removeSubIdeology(${ide.id}, ${sub.id})">✕</button>
                     </div>`).join('')}</div>` : '';
                 div.innerHTML = `
                     <span class="drag-handle">⋮⋮</span>
                     <input type="text" value="${ide.name}" style="flex:1;min-width:0;${isInd && ide.disabled ? 'opacity:0.45;' : ''}" onchange="updateIdeology(${index}, 'name', this.value)">
                     ${isInd ? `<label class="ind-toggle" title="${escapeHtmlText(i18n('sim.party.2'))}" style="display:flex;align-items:center;gap:4px;font-size:0.8rem;color:#888;cursor:pointer;white-space:nowrap;"><input type="checkbox" ${ide.disabled ? '' : 'checked'} onchange="setIndependentEnabled(this.checked)"> ${escapeHtmlText(i18n('sim.party.3'))}</label>` : ''}
                     ${isInd ? '' : `<button class="dup-btn" title="${escapeHtmlText(i18n('sim.party.4'))}" onclick="addSubIdeology(${ide.id})">${escapeHtmlText(i18n('sim.party.5'))}</button>`}
-                    ${isInd ? '' : `<button class="remove-btn" onclick="removeIdeology(${index})">X</button>`}
+                    ${isInd ? '' : `<button data-ic class="remove-btn" onclick="removeIdeology(${index})">✕</button>`}
                     ${subsHtml}
                 `;
                 container.appendChild(div);
@@ -8160,7 +8167,7 @@
                                 <input type="text" class="hex-input" value="${coal.color}" onchange="updateCoalitionColorText(this,'${coal.id}')">
                                 <input type="color" value="${coal.color}" oninput="updateCoalitionColorPicker(this,'${coal.id}')">
                             </div>
-                            <button class="remove-btn" onclick="removeCoalition('${coal.id}')">X</button>
+                            <button data-ic class="remove-btn" onclick="removeCoalition('${coal.id}')">✕</button>
                         </div>
                     </div>
                     <!-- 대표당 + 집권 -->
@@ -9461,8 +9468,8 @@
                         <input type="text" value="${escapeHtmlText(f.abbr||'')}" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.faction.8'))}"
                             style="flex:1;min-width:0;font-size:0.85rem;text-align:center;color:#aaa;"
                             onchange="updateFaction(${pidArg},'${f.id}','abbr',this.value.trim())">
-                        <button class="dup-btn" title="${escapeHtmlText(i18n('sim.faction.9'))}" onclick="duplicateFaction(${pidArg},'${f.id}')">⧉</button>
-                        <button class="remove-btn" onclick="removeFaction(${pidArg},'${f.id}')">X</button>
+                        <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.faction.9'))}" onclick="duplicateFaction(${pidArg},'${f.id}')">⧉</button>
+                        <button data-ic class="remove-btn" onclick="removeFaction(${pidArg},'${f.id}')">✕</button>
                     </div>
                     <!-- 행2: 파벌명 -->
                     <input type="text" value="${escapeHtmlText(f.name)}" placeholder="${escapeHtmlText(i18n('sim.faction.10'))}" style="width:100%;box-sizing:border-box;font-size:0.95rem;margin-bottom:5px;"
@@ -9759,8 +9766,8 @@
                         <input type="text" value="${p.abbr||''}" onchange="updateParty(${idx},'abbr',this.value)" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.fraud.31'))}"
                             ${p.status==='dissolved'?'disabled':''}
                             style="flex:1;min-width:0;font-size:0.85rem;text-align:center;color:${p.status==='dissolved'?'var(--tno-alert)':'#aaa'};${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
-                        <button class="dup-btn" title="${escapeHtmlText(i18n('sim.fraud.32'))}" onclick="duplicateParty(${idx})">⧉</button>
-                        <button class="remove-btn" onclick="removeParty(${idx})">X</button>
+                        <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.fraud.32'))}" onclick="duplicateParty(${idx})">⧉</button>
+                        <button data-ic class="remove-btn" onclick="removeParty(${idx})">✕</button>
                     </div>
                     <!-- 행2: 당명 (항상 보임) -->
                     <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;">
@@ -9810,8 +9817,8 @@
                                 onclick="setPartyStatsPhotoMode(${idx},'leader')" style="padding:4px 6px;font-size:0.8rem;">${escapeHtmlText(i18n('sim.fraud.38'))}</button>
                             <button type="button" class="system-radio-btn ${(!p.hideStatsPhoto && p.showLogoInStats)?'active':''}"
                                 onclick="setPartyStatsPhotoMode(${idx},'logo')" style="padding:4px 6px;font-size:0.8rem;">${escapeHtmlText(i18n('sim.fraud.39'))}</button>
-                            <button type="button" class="system-radio-btn ${p.hideStatsPhoto?'active':''}"
-                                onclick="setPartyStatsPhotoMode(${idx},'none')" style="padding:4px 6px;font-size:0.8rem;flex:0.5;">X</button>
+                            <button data-ic type="button" class="system-radio-btn ${p.hideStatsPhoto?'active':''}"
+                                onclick="setPartyStatsPhotoMode(${idx},'none')" style="padding:4px 6px;font-size:0.8rem;flex:0.5;">✕</button>
                         </div>
                     </div>
                     <textarea placeholder="${escapeHtmlText(i18n('sim.fraud.40'))}"
@@ -12151,8 +12158,8 @@
             const ctl = document.createElement('div');
             ctl.className = 'map-zoom';
             ctl.title = i18n('sim.union.52');
-            ctl.innerHTML = `<button type="button" data-z="in" aria-label="${escapeHtmlText(i18n('sim.union.53'))}">+</button><span class="map-zoom-level">100%</span>`
-                + `<button type="button" data-z="out" aria-label="${escapeHtmlText(i18n('sim.union.54'))}">−</button><button type="button" data-z="reset" aria-label="${escapeHtmlText(i18n('sim.union.55'))}">⟲</button>`;
+            ctl.innerHTML = `<button data-ic type="button" data-z="in" aria-label="${escapeHtmlText(i18n('sim.union.53'))}">➕</button><span class="map-zoom-level">100%</span>`
+                + `<button data-ic type="button" data-z="out" aria-label="${escapeHtmlText(i18n('sim.union.54'))}">➖</button><button data-ic type="button" data-z="reset" aria-label="${escapeHtmlText(i18n('sim.union.55'))}">⟲</button>`;
             ctl.addEventListener('click', e => {
                 e.stopPropagation();
                 const z = e.target.closest('button')?.dataset.z;

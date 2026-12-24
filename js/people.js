@@ -369,7 +369,7 @@
             ${le ? `<div class="people-result"><b>${esc(i18n('sim.people.34'))}${esc(le.chamber)}${le.date ? ` · ${esc(le.date)}` : ''})</b>
                 ${le.elected.length ? `<div>${esc(i18n('sim.people.35'))} ${le.elected.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')}</div>` : ''}
                 ${le.lost.length ? `<div>${esc(i18n('sim.people.36'))} ${le.lost.map(x => `${esc((personById(x.personId) || {}).name || '?')} <span class="people-dim">(${esc(x.place)})</span>`).join(', ')} ${esc(i18n('sim.people.37'))}</div>` : ''}
-                <button type="button" class="people-x" data-act="clearres" title="${esc(i18n('sim.main.2'))}">✕</button></div>` : ''}
+                <button data-ic type="button" class="people-x" data-act="clearres" title="${esc(i18n('sim.main.2'))}">✕</button></div>` : ''}
             <div id="peopleList" class="people-list">${list.length ? shown.map(p => card(p, posMap.get(p.id) || [])).join('') + moreBtn(shown.length, list.length) : `<div class="people-empty">${S.people.length ? esc(i18n('sim.people.38')) : esc(i18n('sim.people.39'))}</div>`}</div>`;
         bind(box);
         bindMore(box, list, posMap);
@@ -413,8 +413,8 @@
                 <div class="people-main">
                     <input type="text" class="people-name" data-f="name" value="${esc(p.name)}" placeholder="${esc(i18n('sim.contentDate.11'))}">
                     <div class="people-sub"><i class="people-dot"></i>${esc(party ? party.name : esc(i18n('sim.people.43')))}${p.ideologyId != null && ideologyName(+p.ideologyId) ? ` · ${esc(ideologyName(+p.ideologyId))}` : ''}</div>
-                    <div class="people-chips">${pos.map(s => `<span class="people-chip">${KIND_ICON[s.kind] || '•'} ${esc(s.kind === 'district' || s.kind === 'list' || s.kind === 'independent' ? `${s.group} · ${s.label}` : s.label)}<button type="button" data-unassign="${esc(s.key)}" title="${esc(i18n('sim.people.44'))}">×</button></span>`).join('')}
-                        ${cands.map(c => `<span class="people-chip people-cand">🎯 ${esc(placeName(c.ch, c.key))} ${esc(i18n('sim.mainContentVote.6'))}<button type="button" data-uncand="${esc(c.ch)}|${esc(c.key)}" title="${esc(i18n('sim.people.45'))}">×</button></span>`).join('')}
+                    <div class="people-chips">${pos.map(s => `<span class="people-chip">${KIND_ICON[s.kind] || '•'} ${esc(s.kind === 'district' || s.kind === 'list' || s.kind === 'independent' ? `${s.group} · ${s.label}` : s.label)}<button data-ic type="button" data-unassign="${esc(s.key)}" title="${esc(i18n('sim.people.44'))}">✕</button></span>`).join('')}
+                        ${cands.map(c => `<span class="people-chip people-cand">🎯 ${esc(placeName(c.ch, c.key))} ${esc(i18n('sim.mainContentVote.6'))}<button data-ic type="button" data-uncand="${esc(c.ch)}|${esc(c.key)}" title="${esc(i18n('sim.people.45'))}">✕</button></span>`).join('')}
                         ${!pos.length && !cands.length ? `<span class="people-none">${esc(i18n('sim.people.32'))}</span>` : ''}</div>
                 </div>
                 <button type="button" class="people-more" data-act="toggle" title="${esc(i18n('sim.people.46'))}">${open ? '▴' : '▾'}</button>

@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="css/modern.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
+    <link rel="stylesheet" href="css/icons.css">
     <link rel="stylesheet" href="css/tutorial.css">
     <script src="js/modern-style-index.js"></script>
     <script src="js/presets.js"></script>
@@ -59,7 +60,7 @@
                 <span class="alert-text">ENCRYPTION ACTIVE</span>
             </div>
             <h1 class="home-title">Hemicycle</h1>
-            <div class="home-subtitle" data-i18n="home.subtitle">Give me liberty, or give me death! : 보이지 않는 손</div>
+            <div class="home-subtitle" data-i18n="home.subtitle">We the People : A House Divided</div>
             <div class="home-stage" data-i18n-title="home.stage.tip" title="지금은 공개 베타 테스트 기간이에요 — 기능과 세이브 형식이 바뀔 수 있어요">OPEN BETA TEST · OBT</div>
             <script>
                 // Steam 데모 빌드 (tools/build-demo.js)
@@ -108,31 +109,31 @@
 
         <nav class="home-menu" data-i18n-aria-label="home.menu" aria-label="메인 메뉴">
             <a href="#" class="home-menu-item home-menu-primary" onclick="openSaveSelectModal(); return false;">
-                <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+                <span class="home-menu-icon" aria-hidden="true"><svg data-px="play" viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
                 <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 시나리오</span></span>
                 <span class="home-menu-chev" aria-hidden="true">›</span>
             </a>
             <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정), 옆의 작은 버튼은 부가 기능(만들기 · 언어) -->
             <div class="home-menu-row">
                 <button type="button" class="home-menu-item" id="homeTutorialBtn" onclick="openTutorialModal()">
-                    <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="cap" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
                     <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.tutorial">튜토리얼</span><span class="home-menu-desc" data-i18n="home.menu.tutorialDesc">처음이라면 여기부터</span></span>
                     <span class="home-menu-chev" aria-hidden="true">›</span>
                 </button>
                 <a href="maker.html" class="home-lang-btn home-side-btn" id="homeMakerHub" data-i18n-title="home.menu.makerDesc" title="맵 · 시나리오 · 챌린지 제작물 만들기와 관리">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+                    <svg data-px="grid" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
                     <span class="home-lang-code" data-i18n="home.menu.maker">만들기</span>
                 </a>
             </div>
             <div class="home-menu-row">
                 <button type="button" class="home-menu-item" id="homeSettingsBtn" onclick="openSettingsPanel()">
-                    <span class="home-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="gear" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
                     <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.settings">설정</span><span class="home-menu-desc" data-i18n="home.menu.settingsDesc">화면 · 테마</span></span>
                     <span class="home-menu-chev" aria-hidden="true">›</span>
                 </button>
                 <!-- 언어 바로 바꾸기 (설정 > 언어와 같은 기능) -->
                 <button type="button" class="home-lang-btn" id="homeLangBtn" onclick="toggleHomeLangMenu(event)" data-i18n-title="home.lang" title="언어" aria-haspopup="true" aria-expanded="false">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
+                    <svg data-px="globe" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
                     <span class="home-lang-code" id="homeLangCode"></span>
                 </button>
                 <div class="home-lang-menu" id="homeLangMenu" style="display:none;" role="menu"></div>
@@ -213,8 +214,9 @@
             <div class="corner bottom-right"></div>
             <div class="save-select-head">
                 <span data-i18n="saveSelect.title">시작하기</span>
-                <button class="save-select-close" onclick="closeSaveSelectModal()">X</button>
+                <button data-ic class="save-select-close" onclick="closeSaveSelectModal()">✕</button>
             </div>
+            <div class="ss-first ss-preview" id="ssPreview" hidden></div>
             <!-- 탭: 새로 시작(프리셋 | 빈 세이브) · 이어하기(즐겨찾기 | 세이브) · 시나리오/챌린지. 튜토리얼은 아래 tutorialOverlay -->
             <div class="save-select-tabs" role="tablist">
                 <button class="save-select-tab" role="tab" data-ss-tab="new" onclick="switchSaveSelectTab('new')" data-i18n="saveSelect.tab.new">새로 시작</button>
@@ -275,7 +277,7 @@
             <div class="corner bottom-right"></div>
             <div class="save-select-head">
                 <span id="tutorialModalTitle" data-i18n="home.menu.tutorial">튜토리얼</span>
-                <button class="save-select-close" onclick="closeTutorialModal()">X</button>
+                <button data-ic class="save-select-close" onclick="closeTutorialModal()">✕</button>
             </div>
             <div class="save-select-panel">
                 <div class="tut-hero" id="tutHero"></div>
@@ -352,6 +354,11 @@
 
         // 미리보기(Teaser) 세이브 — 티저 화면은 저장 공간이 따로라(js/main.js LS_PREFIX "hemicycleTeaserV2-번호:") 여기서 보이지 않았다.
         // 개발자 모드가 켜져 있으면(티저 화면을 열 수 있을 때) 일반 세이브와 같은 카드로 섞어 보여 주고, 고르면 그 티저 화면에서 이어 한다.
+        // 미리보기의 세이브를 고르는 중 (index.html?teaser=74#saves — 개발자 모드에서만): 여기서 시작하는 것은 모두 그 티저 화면으로 간다
+        let previewTarget = null;
+        try { const tid = new URLSearchParams(location.search).get('teaser'); if(tid && window.HemiDev) previewTarget = HemiDev.target = HemiDev.teasers.find(t => t.id === tid) || null; } catch(e) {}
+        const gamePage = () => previewTarget ? previewTarget.file : 'main.html';
+        const targetSlots = () => previewTarget ? loadTeaserSlotsForMenu().filter(s => s.teaserId === previewTarget.id) : loadSaveSlotsForMenu();
         const TEASER_PREFIX = id => `hemicycleTeaserV2-${id}:`;
         const teaserOf = id => (window.HemiDev && HemiDev.anyOn() ? HemiDev.teasers.find(t => t.id === id) : null);
         // 본 게임에 들어가 화면을 없앤 미리보기(1.6.1 teaser61 · 1.6.2 teaser62 · 1.6.3 teaser63 · 1.6.4 teaser64 · 1.6.5 teaser65) — 그 저장 공간에 남은 세이브를 본 게임 세이브 목록으로 옮긴다
@@ -403,7 +410,7 @@
         function renderSaveSelectList() {
             const favBox = document.getElementById('saveFavList');
             const container = document.getElementById('saveSelectList');
-            const all = loadSaveSlotsForMenu().concat(loadTeaserSlotsForMenu());
+            const all = loadSaveSlotsForMenu().concat(previewTarget ? targetSlots() : loadTeaserSlotsForMenu());
             const fav = loadFavorites();
             const query = (document.getElementById('saveSearchInput')?.value || '').trim().toLowerCase();
             const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
@@ -460,7 +467,7 @@
         }
 
         // ===== 세이브 삭제 (휴지통) — 그냥 클릭은 확인창, Shift+클릭은 바로 삭제 =====
-        const TRASH_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.6a1 1 0 0 0 1 .9h5.6a1 1 0 0 0 1-.9l.7-10.6M8.5 8.5v5.5M11.5 8.5v5.5"/></svg>';
+        const TRASH_ICON = '<svg data-px="trash" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.6a1 1 0 0 0 1 .9h5.6a1 1 0 0 0 1-.9l.7-10.6M8.5 8.5v5.5M11.5 8.5v5.5"/></svg>';
         async function deleteSaveFromMenu(e, id, teaserId) {
             e.stopPropagation();
             if(teaserId) return deleteTeaserSave(e, id, teaserId);
@@ -580,9 +587,12 @@
             // 처음 열 때: 세이브가 있으면 이어하기, 없으면 새로 시작 (지난번에 고른 탭이 있으면 그 탭)
             let last = null;
             try { last = localStorage.getItem('hemiSaveSelectTab'); } catch(e) {}
+            const pv = document.getElementById('ssPreview');
+            pv.hidden = !previewTarget;
+            if(previewTarget) pv.innerHTML = `${escapeSaveName(i18n('saveSelect.preview', { title: previewTarget.title }))}<small>${escapeSaveName(i18n('saveSelect.preview.note'))}</small>`;
             const hasSaves = loadSaveSlotsForMenu().concat(loadTeaserSlotsForMenu()).length > 0;
             // 세이브도 없고 튜토리얼도 해 본 적 없으면 튜토리얼을 권한다
-            document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || HemiTutorial.catalog().some(l => l.done);
+            document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || !!previewTarget || HemiTutorial.catalog().some(l => l.done);
             switchSaveSelectTab(tab || (last === 'continue' && !hasSaves ? 'new' : last) || (hasSaves ? 'continue' : 'new'), true);
             document.getElementById('saveSelectOverlay').style.display = 'flex';
         }
@@ -677,21 +687,22 @@
 
         function closeSaveSelectModal() {
             document.getElementById('saveSelectOverlay').style.display = 'none';
+            if(previewTarget) { previewTarget = HemiDev.target = null; try { history.replaceState(null, '', 'index.html'); } catch(e) {} } // 창을 닫으면 본편으로
         }
 
-        function namedSlotCount() { return loadSaveSlotsForMenu().length; }
+        function namedSlotCount() { return targetSlots().length; }
 
         function startNewSave() {
             const input = document.getElementById('newSaveNameInput');
             const name = input.value.trim();
             if(!name) { alert(i18n('saveSelect.nameRequired')); return; }
-            if(loadSaveSlotsForMenu().some(s => s.name === name)) {
+            if(targetSlots().some(s => s.name === name)) {
                 alert(i18n('saveSelect.nameTaken', { name }));
                 return;
             }
             if(namedSlotCount() >= MAX_SAVE_SLOTS) { alert(i18n('saveSelect.maxSlots', { max: MAX_SAVE_SLOTS })); return; }
             try { sessionStorage.setItem('hemiBootNewSaveName', name); } catch(e) {}
-            location.href = 'main.html';
+            location.href = gamePage();
         }
 
         // 프리셋을 고르면 그 상태의 복사본을 새 세이브(프리셋 제목, 겹치면 번호 붙임)로 만들어 바로 시작 —
@@ -705,11 +716,18 @@
                 sessionStorage.setItem('hemiBootPresetId', preset.id);
                 sessionStorage.setItem('hemiBootNewSaveName', preset.title); // 영어 등에서는 세이브 이름도 번역
             } catch(e) {}
-            location.href = 'main.html';
+            location.href = gamePage();
         }
 
         // teaserId가 있으면 미리보기 세이브 — 그 티저 화면에서 연다
         function continueSave(id, teaserId) {
+            if(previewTarget && !teaserId) { // 본편 세이브를 미리보기로 — 복사본을 넘기고 원본은 그대로 둔다
+                const s = loadSaveSlotsForMenu().find(x => x.id === id);
+                if(!s || !s.state) return;
+                if(namedSlotCount() >= MAX_SAVE_SLOTS) { alert(i18n('saveSelect.maxSlots', { max: MAX_SAVE_SLOTS })); return; }
+                HemiDev.openCopy(previewTarget.file, s.name, JSON.stringify(s.state)).catch(() => alert(i18n('saveSelect.importTooBig')));
+                return;
+            }
             try { sessionStorage.setItem('hemiBootLoadSlotId', id); } catch(e) {}
             const t = teaserId && teaserOf(teaserId);
             location.href = t ? t.file : 'main.html';
@@ -750,7 +768,7 @@
                     return;
                 }
             }
-            location.href = 'main.html';
+            location.href = gamePage();
         }
 
         document.getElementById('saveSelectOverlay').addEventListener('click', (e) => {
@@ -784,7 +802,7 @@
             if(codeEl) codeEl.textContent = (cur === 'kr' ? 'KO' : cur.toUpperCase());
             menu.innerHTML = list.map(l => `
                 <button type="button" class="home-lang-item${l.code === cur ? ' active' : ''}" role="menuitemradio" aria-checked="${l.code === cur}" onclick="pickHomeLang('${l.code}')">
-                    <span>${l.name.replace(/[<>&]/g, '')}</span>${l.code === cur ? '<span class="home-lang-check">✓</span>' : ''}${l.installed ? `<span class="home-lang-remove" role="button" title="${escapeSaveName(i18n('home.lang.remove'))}" onclick="removeHomeLangPack(event, '${l.code}')">✕</span>` : ''}${l.external ? `<span class="home-lang-src">${i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods')}</span>` : ''}
+                    <span>${l.name.replace(/[<>&]/g, '')}</span>${l.code === cur ? '<span class="home-lang-check">✓</span>' : ''}${l.installed ? `<span data-ic class="home-lang-remove" role="button" title="${escapeSaveName(i18n('home.lang.remove'))}" onclick="removeHomeLangPack(event, '${l.code}')">✕</span>` : ''}${l.external ? `<span class="home-lang-src">${i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods')}</span>` : ''}
                 </button>`).join('') + `
                 <div class="home-lang-tools">
                     <button type="button" class="home-lang-more" onclick="document.getElementById('langPackFileInput').click()">${i18n('home.lang.import')}</button>

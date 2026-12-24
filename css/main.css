@@ -393,8 +393,8 @@
             font-family: inherit; font-size: 0.8rem; line-height: 1; padding: 5px 7px; white-space: nowrap;
         }
         .dib-btn:hover { color: var(--tno-neon); border-color: color-mix(in srgb, var(--tno-neon) 40%, transparent); }
-        .dib-play { letter-spacing: -2px; font-size: 0.72rem; }
-        .dib-settings { display: inline-flex; align-items: center; padding: 4px 6px; }
+        .dib-play { letter-spacing: -2px; font-size: 0.72rem; padding-right: 9px; } /* 마지막 글자의 자간(-2px)만큼 오른쪽을 넓혀 가운데로 */
+        .dib-settings { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; }
         .dib-word { font-size: 0.8rem; }
         .dib-next-type { border-color: var(--tno-border); color: #999; }
         .dib-next-type.is-extra { color: var(--tno-gold); border-color: color-mix(in srgb, var(--tno-gold) 50%, transparent); }

@@ -13,7 +13,7 @@
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
     const GROUP_TONES = { campaign: 'gold', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'danger' };
 
-    const WARN_ICON = '<span class="mn-item-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
+    const WARN_ICON = '<span class="mn-item-icon"><svg data-px="warning" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
         + '<path d="M10 2.8 18.2 17H1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
         + '<line x1="10" y1="8" x2="10" y2="12.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
         + '<circle cx="10" cy="14.6" r="1" fill="currentColor"/></svg></span>';
@@ -49,15 +49,23 @@
             { main: 'nation', id: 'subTabVassals', label: i18n('sim.sidenav.6'), ver: '1.6.8', after: 'subTabUnrecovered' },
         ],
     };
-    const LOCK_SVG = '<svg class="mn-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>'
+    const LOCK_SVG = '<svg data-px="lock" class="mn-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>'
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
-    function lockedInfo(label, ver) {
+    function lockedInfo(label, ver, tabId) {
         const page = /^1\.7\.[4-9]$/.test(ver) ? '7' + ver.slice(-1) : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser74 ~ teaser79)
         const msg = i18n('sim.sidenav.7', { label, ver });
         const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
         if (dev) {
-            const go = () => { location.href = `teaser${page}.html`; };
+            // 지금 세이브의 복사본을 들고 가서 누른 탭을 바로 연다 (본편 세이브는 떠나기 전에 저장)
+            const go = () => {
+                let text = '', name = '';
+                try { text = currentStateJSON(); name = (loadSaveMetas().find(s => s.id === activeSlotId) || {}).name || ''; } catch (e) { text = ''; }
+                confirmSaveBeforeLeaving(i18n('sim.panels.2'), () => {
+                    if (!text) { location.href = `teaser${page}.html`; return; }
+                    window.HemiDev.openCopy(`teaser${page}.html`, name, text, tabId).catch(() => { location.href = `teaser${page}.html`; });
+                });
+            };
             const q = i18n('sim.sidenav.8', { msg, ver });
             if (window.HemiUI && window.HemiUI.confirm) window.HemiUI.confirm(q).then(ok => { if (ok) go(); });
             else if (confirm(q)) go();
@@ -65,7 +73,7 @@
         }
         if (window.HemiUI && window.HemiUI.alert) window.HemiUI.alert(msg); else alert(msg);
     }
-    function lockedItem(label, ver) {
+    function lockedItem(label, ver, id) {
         const it = document.createElement('button');
         it.type = 'button';
         it.className = 'mn-item mn-locked';
@@ -74,7 +82,7 @@
         it.dataset.tipWhen = 'collapsed';
         it.innerHTML = `<span class="mn-dot" aria-hidden="true"></span><span class="mn-text">${LOCK_SVG}<span class="mn-locked-label"></span><span class="mn-lock-ver">${ver}</span></span>`;
         it.querySelector('.mn-locked-label').textContent = label;
-        it.addEventListener('click', () => lockedInfo(label, ver));
+        it.addEventListener('click', () => lockedInfo(label, ver, id));
         return it;
     }
 
@@ -142,11 +150,11 @@
                     <div class="mn-brand-sub" id="mnNationName"></div>
                 </div>
                 <button type="button" class="mn-collapse" id="mnCollapseBtn" title="${escapeHtmlText(i18n('sim.sidenav.11'))}" aria-label="${escapeHtmlText(i18n('sim.sidenav.11'))}">
-                    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <svg data-px="sidebar" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5" stroke="currentColor" stroke-width="1.5"/></svg>
                 </button>
             </div>
             <div class="mn-search" role="search">
-                <svg class="mn-search-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><line x1="12.6" y1="12.6" x2="17" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <svg data-px="search" class="mn-search-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><line x1="12.6" y1="12.6" x2="17" y2="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                 <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
                 <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
             </div>
@@ -173,7 +181,7 @@
             g.innerHTML = `
                 <button type="button" class="mn-group-head">
                     <span class="mn-icon"></span><span class="mn-label"></span>
-                    <svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <div class="mn-items"></div>`;
             const head = g.querySelector('.mn-group-head');
@@ -212,7 +220,7 @@
             g.dataset.tone = GROUP_TONES[fg.key] || 'info';
             g.innerHTML = `
                 <button type="button" class="mn-group-head" title="${escapeHtmlText(i18n('sim.sidenav.opensIn', { label: fg.label, ver: fg.ver }))}">
-                    <span class="mn-icon"></span><span class="mn-label"></span><span class="mn-lock-badge" title="${escapeHtmlText(i18n('sim.sidenav.14'))}">${LOCK_SVG}<span class="mn-lock-ver">${fg.ver}</span></span>${fg.items ? '<svg class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
+                    <span class="mn-icon"></span><span class="mn-label"></span><span class="mn-lock-badge" title="${escapeHtmlText(i18n('sim.sidenav.14'))}">${LOCK_SVG}<span class="mn-lock-ver">${fg.ver}</span></span>${fg.items ? '<svg data-px="chevron-up" class="mn-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
                 </button>
                 <div class="mn-items"></div>`;
             g.querySelector('.mn-icon').textContent = fg.icon;
@@ -223,7 +231,7 @@
                 if (!fg.items || e.target.closest('.mn-lock-badge')) { lockedInfo(fg.label, fg.ver); return; }
                 toggleGroup(g, fg.key);
             });
-            (fg.items || []).forEach(([id, label]) => { const it = lockedItem(label, fg.ver); it.dataset.lockedId = id; g.querySelector('.mn-items').appendChild(it); });
+            (fg.items || []).forEach(([id, label]) => { const it = lockedItem(label, fg.ver, id); it.dataset.lockedId = id; g.querySelector('.mn-items').appendChild(it); });
             const ref = groupsEl.querySelector(`:scope > .mn-group[data-main="${fg.after}"]`);
             placeAfter(groupsEl, g, ref);
         });
@@ -232,7 +240,7 @@
             const grp = groups.find(x => x.key === fi.main);
             if (!grp) return;
             const itemsEl = grp.g.querySelector('.mn-items');
-            const it = lockedItem(fi.label, fi.ver);
+            const it = lockedItem(fi.label, fi.ver, fi.id);
             it.dataset.lockedId = fi.id;
             const real = grp.items.find(x => x.src.id === fi.after);
             placeAfter(itemsEl, it, real ? real.el : itemsEl.querySelector(`[data-locked-id="${fi.after}"]`));

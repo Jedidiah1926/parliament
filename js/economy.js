@@ -1447,7 +1447,7 @@
                         : `<input type="number" data-rf="value" value="${rule.value ?? 0}" class="econ-num">`}
                     ${rule.mode !== 'fixed' && rule.mode !== 'schedule' ? `<input type="number" data-rf="period" value="${rule.period ?? 4}" min="1" class="econ-num" title="${esc(i18n('econ.rule.periodTip', { unit: UNIT_WORD[E.unit] }))}">${UNIT_WORD[E.unit]}` : ''}
                     <span class="econ-dim">${ruleLeft(rule, k) ? esc(i18n('econ.ui.213', { rule: spanLabel(ruleLeft(rule, k)) })) : esc(i18n('econ.ui.214'))}</span>
-                    <button type="button" class="econ-x" data-rdel title="${esc(i18n('econ.ui.215'))}">×</button></div>`).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.216'))}</div>`}
+                    <button data-ic type="button" class="econ-x" data-rdel title="${esc(i18n('econ.ui.215'))}">✕</button></div>`).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.216'))}</div>`}
                 <div class="econ-row"><select data-act="rvar">${RULE_VARS().map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join('')}</select><button type="button" class="econ-btn" data-act="radd">${esc(i18n('econ.ui.218'))}</button>
                     <button type="button" class="econ-btn" data-act="rrestart" title="${esc(i18n('econ.ui.217'))}">${esc(i18n('econ.ui.219'))}</button></div></div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.220'))}</div>
@@ -1520,7 +1520,7 @@
                             <select data-er="power" aria-label="${esc(i18n('econ.ui.257'))}">${EV_POWERS.map(([v, l]) => `<option value="${v}" ${v === (e.power ?? 1) ? 'selected' : ''}>${l}</option>`).join('')}</select></span>`
                             : `<span class="econ-dim">${ymText(ms)} ~ ${ymText(ms + e.dur - 1)} · ${(EV_POWERS.find(p => p[0] === (e.power ?? 1)) || [0, esc(i18n('econ.event.11'))])[1]}</span>`}
                         <span class="econ-dim econ-small econ-evfx">${esc(fxText(evFx(e), e.power ?? 1))}</span>
-                        <button type="button" class="econ-x" data-evdel title="${st === 'on' ? esc(i18n('econ.ui.262')) : esc(i18n('econ.ui.263'))}">×</button></div>`;
+                        <button data-ic type="button" class="econ-x" data-evdel title="${st === 'on' ? esc(i18n('econ.ui.262')) : esc(i18n('econ.ui.263'))}">✕</button></div>`;
                 }).join('') || `<div class="econ-dim">${esc(i18n('econ.ui.264'))}</div>`}
             </div>`;
         box.querySelectorAll('[data-evt]').forEach(b => { b.onclick = () => { f.type = b.dataset.evt; renderEvents(); }; });
@@ -1623,7 +1623,7 @@
             ${f('growth', esc(i18n('econ.ui.288')), d.side?.growth ?? 0, 'type="number" step="0.01"')}${f('infl', esc(i18n('econ.ui.289')), d.side?.infl ?? 0, 'type="number" step="0.01"')}</div>`;
         if (kind === 'asset') {
             const eff = Object.entries(d.effects || {});
-            const row = ([k, v]) => `<div class="econ-effrow"><select data-eff="k">${targets.filter(([tk]) => tk !== d.id).map(([tk, tl]) => opt(tk, k, tl)).join('')}</select><input type="number" data-eff="v" value="${esc(v)}" step="0.01" min="-1" max="1"><button type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">×</button></div>`;
+            const row = ([k, v]) => `<div class="econ-effrow"><select data-eff="k">${targets.filter(([tk]) => tk !== d.id).map(([tk, tl]) => opt(tk, k, tl)).join('')}</select><input type="number" data-eff="v" value="${esc(v)}" step="0.01" min="-1" max="1"><button data-ic type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">✕</button></div>`;
             body = `<div class="econ-dgrid">${f('name', esc(i18n('econ.ui.246')), d.name, 'type="text" maxlength="16"')}${f('decay', esc(i18n('econ.ui.291')), d.decay, 'type="number" step="0.01" min="0" max="0.5"')}</div>
                 <div class="econ-effs"><div class="econ-dim">${esc(i18n('econ.ui.292'))}</div>${eff.map(row).join('')}<template>${row([targets[0] ? targets[0][0] : '', 0.02])}</template>
                 <button type="button" class="econ-btn" data-eff-add>${esc(i18n('econ.ui.293'))}</button></div>`;
@@ -1655,7 +1655,7 @@
         const edited = isBuiltinDef(kind, d.id) && overrideOf(kind, d.id) ? `<span class="econ-dim econ-edited">${esc(i18n('econ.ui.297'))}</span>` : '';
         return `<div class="econ-def ${d.builtin ? 'builtin' : ''}" data-def-kind="${kind}" data-def-id="${esc(d.id)}" data-def-name="${esc(d.name)}">
             <div class="econ-def-h"><b>${esc(d.name)}</b>${edited}<span class="econ-dim">${desc}</span>
-                <span class="econ-def-acts"><button type="button" class="econ-x" data-def-edit title="${esc(i18n('econ.ui.298'))}">✎</button><button type="button" class="econ-x" data-def-del title="${esc(i18n('econ.ui.263'))}">×</button></span></div>
+                <span class="econ-def-acts"><button data-ic type="button" class="econ-x" data-def-edit title="${esc(i18n('econ.ui.298'))}">✎</button><button data-ic type="button" class="econ-x" data-def-del title="${esc(i18n('econ.ui.263'))}">✕</button></span></div>
             ${editing ? defEditForm(kind, d, assets, targets) : ''}</div>`;
     }
     function hiddenDefsHtml(kind) {
@@ -1718,7 +1718,7 @@
                         <label>${esc(i18n('econ.ui.324'))} <select data-a="item"><option value="">${esc(i18n('econ.ui.174'))}</option>${itemDefs().map(d => `<option value="${esc(d.id)}">${esc(d.name)}${d.asset ? esc((" " + i18n('econ.ui.325', { asset: (assets.find(a => a.id === d.asset)?.name || d.asset) }))) : ''}</option>`).join('')}</select></label>
                     </div>
                     <div class="econ-effs"><div class="econ-dim">${esc(i18n('econ.ui.292'))}</div>
-                        <template><div class="econ-effrow"><select data-eff="k">${targets.map(([tk, tl]) => `<option value="${esc(tk)}">${esc(tl)}</option>`).join('')}</select><input type="number" data-eff="v" value="0.02" step="0.01" min="-1" max="1"><button type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">×</button></div></template>
+                        <template><div class="econ-effrow"><select data-eff="k">${targets.map(([tk, tl]) => `<option value="${esc(tk)}">${esc(tl)}</option>`).join('')}</select><input type="number" data-eff="v" value="0.02" step="0.01" min="-1" max="1"><button data-ic type="button" class="econ-x" data-eff-del title="${esc(i18n('econ.ui.290'))}">✕</button></div></template>
                         <button type="button" class="econ-btn" data-eff-add>${esc(i18n('econ.ui.293'))}</button></div>
                     <button type="button" class="econ-btn econ-primary" data-act="add-asset">${esc(i18n('econ.ui.326'))}</button></details></div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.327'))}</div>
@@ -1806,7 +1806,7 @@
     (function addDisp() {
         const after = document.getElementById('dispTabRanking') || document.getElementById('dispTabTimeline') || document.getElementById('dispTabCabinet');
         if (!after) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabEconomy" data-tab="economy" onclick="switchDispTab('economy')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.1'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('economy')">×</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabEconomy" data-tab="economy" onclick="switchDispTab('economy')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.1'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('economy')">✕</span></button>`), after.nextSibling);
         const ref = document.getElementById('dispPanelRanking') || document.getElementById('dispPanelTimeline') || document.getElementById('dispPanelCabinet');
         if (!ref) return;
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelEconomy"><div class="chamber-box econ-dispbox econ-viz">
@@ -1817,7 +1817,7 @@
         const after = document.getElementById('dispTabEconomy');
         const ref = document.getElementById('dispPanelEconomy');
         if (!after || !ref) return;
-        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabTagprefs" data-tab="tagprefs" onclick="switchDispTab('tagprefs')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.2'))}</span><span class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('tagprefs')">×</span></button>`), after.nextSibling);
+        after.parentElement.insertBefore(el(`<button class="disp-tab-btn" id="dispTabTagprefs" data-tab="tagprefs" onclick="switchDispTab('tagprefs')" style="display:none;"><span class="disp-tab-label">${esc(i18n('econ.disp.2'))}</span><span data-ic class="disp-tab-close" onclick="event.stopPropagation();closeDispTab('tagprefs')">✕</span></button>`), after.nextSibling);
         ref.parentElement.insertBefore(el(`<div class="disp-panel" id="dispPanelTagprefs"><div class="chamber-box econ-dispbox econ-viz"><div id="econTagPrefs"></div></div></div>`), ref.nextSibling);
     })();
     function showTagPrefs() {
@@ -1837,7 +1837,7 @@
             ${plist.map(p => { const pr = partyPrefs(p), own = E.tagPrefs[p.id] || {}; return `<tr data-pid="${esc(p.id)}"><td class="econ-tp-name"><i class="econ-pdot" style="background:${esc(p.color)}"></i>${esc(p.name)}</td>${TAGS.map(t => {
                 const v = pr[t], set = own[t] != null;
                 return `<td style="background:${prefColor(v)}"><input type="number" step="0.1" min="-2" max="2" data-tag="${esc(t)}" value="${set ? own[t] : ''}" placeholder="${v.toFixed(1)}" class="econ-tagin${set ? ' set' : ''}"></td>`;
-            }).join('')}<td>${Object.keys(own).length ? `<button type="button" class="econ-x" data-tp-reset title="${esc(i18n('econ.disp.4'))}">↺</button>` : ''}</td></tr>`; }).join('')}
+            }).join('')}<td>${Object.keys(own).length ? `<button data-ic type="button" class="econ-x" data-tp-reset title="${esc(i18n('econ.disp.4'))}">↺</button>` : ''}</td></tr>`; }).join('')}
             </tbody></table></div>`;
         box.querySelectorAll('tr[data-pid] .econ-tagin').forEach(inp => inp.addEventListener('change', () => {
             const pid = inp.closest('tr').dataset.pid, t = inp.dataset.tag, raw = inp.value.trim();

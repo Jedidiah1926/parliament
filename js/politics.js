@@ -118,7 +118,7 @@
                 return `<div class="jg-card${ok ? ' jg-ok' : ''}" data-id="${esc(g.id)}">
                     <div class="jg-row"><input type="text" data-f="name" value="${esc(g.name)}" maxlength="40" placeholder="${esc(i18n('sim.politics.17'))}">
                         ${chs.length > 1 ? `<select data-f="chamber">${chs.map(c => `<option value="${c}" ${c === g.chamber ? 'selected' : ''}>${esc(chName(c))}</option>`).join('')}</select>` : ''}
-                        <button type="button" class="jg-btn" data-act="del" title="${esc(i18n('sim.politics.18'))}">✕</button></div>
+                        <button data-ic type="button" class="jg-btn" data-act="del" title="${esc(i18n('sim.politics.18'))}">✕</button></div>
                     <div class="jg-parties">${cand.map(p => `<label class="jg-party${used(g, p.id) ? ' jg-off' : ''}"><input type="checkbox" data-p="${esc(p.id)}" ${g.partyIds.includes(String(p.id)) ? 'checked' : ''} ${used(g, p.id) ? 'disabled' : ''}>${dot(p.color)}${esc(p.name)} <span class="jg-dim">${seatsIn(p, g.chamber)}${esc(i18n('sim.party.11'))}</span></label>`).join('') || `<span class="jg-dim">${esc(i18n('sim.politics.19'))}</span>`}</div>
                     <div class="jg-status">${ms.length < 2 ? esc(i18n('sim.vassals.93')) : ok
                         ? i18n('sim.politics.20', { groupName: esc(groupName(g)), seats, v: Math.max(1, min) })

@@ -73,7 +73,7 @@ html[data-theme-family="modern"] .hemi-mp-name { color: var(--m-text, #18181b); 
         overlay.innerHTML = `<div class="hemi-mp" role="dialog" aria-modal="true" aria-labelledby="hemiMpTitle">
             <div class="hemi-mp-head"><div><div class="hemi-mp-title" id="hemiMpTitle">${esc(t(i18n('sim.contentTerritory.12')))}</div>
                 <div class="hemi-mp-sub">${esc(t(i18n('sim.mappresets.1')))}</div></div>
-                <button type="button" class="hemi-mp-x" aria-label="${esc(t(i18n('sim.main.2')))}">×</button></div>
+                <button data-ic type="button" class="hemi-mp-x" aria-label="${esc(t(i18n('sim.main.2')))}">✕</button></div>
             <div class="hemi-mp-grid"><div class="hemi-mp-msg">${esc(t(i18n('sim.mappresets.2')))}</div></div>
             <div class="hemi-mp-foot">${esc(t(i18n('sim.mappresets.3')))}</div></div>`;
         overlay.addEventListener('click', e => { if (e.target === overlay) close(); });

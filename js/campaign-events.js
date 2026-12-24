@@ -12,7 +12,7 @@
         const img=typeof ev.image==='string'&&/^(data:image\/|https?:\/\/|[\w./-]+\.(png|jpe?g|webp|gif|svg)$)/i.test(ev.image)?ev.image:'';
         const ov=document.createElement('div');ov.className='sm-overlay'+(sup?' sm-super-ov':'')+(narrative?' sm-narrative-ov':'');
         ov.innerHTML=`<article class="sm-event ${sup?'sm-super':''} ${narrative?'sm-narrative':''}" role="dialog" aria-modal="true" aria-labelledby="smEvTitle">
-        ${options.preview?`<button type="button" class="ce-preview-close" aria-label="${esc(i18n('sim.campaignEvents.1'))}">×</button><div class="ce-preview-note">${esc(i18n('sim.campaignEvents.2'))}</div>`:''}
+        ${options.preview?`<button data-ic type="button" class="ce-preview-close" aria-label="${esc(i18n('sim.campaignEvents.1'))}">✕</button><div class="ce-preview-note">${esc(i18n('sim.campaignEvents.2'))}</div>`:''}
         ${!narrative&&img?`<img class="sm-ev-img" src="${esc(img)}" alt="">`:''}
         ${!narrative?`<div class="sm-ev-mod">${esc(ev.kicker||options.modName||i18n('sim.campaignEvents.3'))}</div>`:''}
         <h1 class="sm-ev-title" id="smEvTitle">${esc(fill(ev.title||ev.id||i18n('sim.scriptmods.5')))}</h1>

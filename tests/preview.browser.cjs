@@ -51,7 +51,23 @@ const LESSONS = { civil: '1.7.4', localgov: '1.7.5', compact: '1.7.6', campaigni
         }
         assert.equal(await p.evaluate(() => HemiTutorial.state().mode), 'complete', id); await ctx.close();
     };
-    const link = async () => { const { ctx, p } = await open(true); await boot(p, 'main.html'); assert.equal(await p.evaluate(() => typeof window.HemiPreview), 'undefined'); await p.locator('#sideNav [data-locked-id="subTabLocalgov"]').evaluate(e => e.click()); await p.locator('.hemi-dialog-overlay button').first().click(); await p.waitForURL(/teaser75/); await ctx.close(); };
+    const link = async () => { const { ctx, p } = await open(true); await boot(p, 'main.html'); assert.equal(await p.evaluate(() => typeof window.HemiPreview), 'undefined'); await p.locator('#sideNav [data-locked-id="subTabLocalgov"]').evaluate(e => e.click()); await p.locator('.hemi-dialog-overlay button').first().click(); await p.waitForURL(/teaser75/); await ready(p); await p.waitForFunction(() => document.getElementById('subTabLocalgov').classList.contains('active')); assert.deepEqual(await p.evaluate(() => [loadSaveMetas().length, parties.length > 3]), [1, true]); await ctx.close(); };
+    // 처음 들어가는 사람 — 미리보기에는 세이브가 없다. 빈 화면에 막히지 않고 세이브를 고르는 창이 뜨며, 고르면 그 미리보기에서 시작한다
+    const ready = p => p.waitForFunction(() => typeof activeSlotId !== 'undefined' && (activeSlotId || unsavedPlay) && !document.getElementById('hemiLoad'), null, { timeout: 60000 });
+    const fresh = async () => {
+        const { ctx, p } = await open(true); await p.goto(base + '/settings.html#etc'); await p.locator('#devTeaserList a').first().click(); await p.waitForURL(/index\.html\?teaser=74/); assert.match(await p.locator('#ssPreview').innerText(), /1\.7\.4/);
+        await p.locator('#presetSelectList button').first().click(); await p.waitForURL(/teaser74/); await ready(p); assert.ok(await p.evaluate(() => parties.length > 3 && !!HemiPreview.mods.civil));
+        await p.goto(base + '/settings.html#etc'); assert.equal(await p.locator('#devTeaserList a').first().getAttribute('href'), 'teaser74.html');
+        // 창을 닫으면 본편으로 돌아온다
+        await p.goto(base + '/teaser79.html'); await p.waitForURL(/teaser=79/); await p.locator('#saveSelectOverlay .save-select-close').click(); await p.evaluate(() => openSaveSelectModal('new')); assert.ok(await p.locator('#ssPreview').isHidden()); assert.doesNotMatch(p.url(), /teaser/); await ctx.close();
+    };
+    // 지도가 든 큰 본편 세이브도 복사본으로 열리고(저장할 자리가 없으면 저장 없이) 원본은 그대로
+    const bigCopy = async () => {
+        const { ctx, p } = await open(true); await p.goto(base + '/index.html'); const id = await p.evaluate(async () => (await HemiPresets.list()).filter(x => !x.comingSoon).sort((a, b) => HemiPresets.sizeOf(b) - HemiPresets.sizeOf(a))[0].id);
+        await p.evaluate(id => sessionStorage.setItem('hemiBootPresetId', id), id); await p.goto(base + '/main.html'); await ready(p); const was = await p.evaluate(() => { saveActiveNow(); return [activeSlotId, parties.length, currentStateJSON().length]; }); assert.ok(was[2] > 3e6, '큰 세이브 ' + was[2]);
+        await p.goto(base + '/teaser78.html'); await p.waitForURL(/teaser=78/); await p.evaluate(() => switchSaveSelectTab('continue')); await p.locator('.save-card-main').first().click(); await p.waitForURL(/teaser78/); await ready(p); assert.equal(await p.evaluate(() => parties.length), was[1]); assert.ok(await p.evaluate(() => !document.body.classList.contains('no-open-tab') && !!HemiPreview.mods.court)); await p.evaluate(() => advanceNationDate(1));
+        await p.goto(base + '/main.html'); await ready(p); assert.deepEqual(await p.evaluate(() => [activeSlotId, parties.length, loadSaveMetas().length]), [was[0], was[1], 1]); await ctx.close();
+    };
     // 시나리오 · 챌린지 편집기 — 개발자 모드에서만 다음 업데이트의 조건 · 효과를 고를 수 있고, 시험 플레이는 그 기능이 있는 미리보기로 간다
     const editorsOff = async () => {
         const { ctx, p } = await open(false); await p.goto(base + '/challenge.html'); await p.waitForFunction(() => !!window.HemiChallengeEditor); await p.locator('[data-add="goals"]').click(); assert.equal(await p.locator('optgroup').count(), 0); assert.equal(await p.evaluate(() => typeof window.HemiPreviewRules), 'undefined');
@@ -76,7 +92,7 @@ const LESSONS = { civil: '1.7.4', localgov: '1.7.5', compact: '1.7.6', campaigni
         await p.evaluate(() => { HemiPreviewRules.list('cond').forEach(k => HemiPreview.ruleFns.cond[k](HemiPreviewRules.defaults(k, 'cond'))); HemiPreviewRules.list('eff').forEach(k => HemiPreview.ruleFns.eff[k](HemiPreviewRules.defaults(k, 'eff'))); }); await ctx.close();
     };
     try {
-        const jobs = [off, editorsOff, challenge, scenario, link, ...pages.map(n => () => page(n)), ...Object.keys(LESSONS).map(id => () => lesson(id))]; const bad = [];
+        const jobs = [off, fresh, bigCopy, editorsOff, challenge, scenario, link, ...pages.map(n => () => page(n)), ...Object.keys(LESSONS).map(id => () => lesson(id))]; const bad = [];
         await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()().catch(e => bad.push(e.stack)); })); assert.deepEqual([...bad, ...errors], []); console.log('미리보기 통과');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

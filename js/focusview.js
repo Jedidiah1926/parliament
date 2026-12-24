@@ -99,7 +99,7 @@
         const illustration = !st || st.layout !== 'classic';
         const art = f.art || {};
         const vars = `--hf-art-scale:${num(art.scale, 100, 50, 200) / 100};--hf-art-x:${num(art.x, 0, -120, 120)}px;--hf-art-y:${num(art.y, 0, -120, 120)}px`;
-        return `${illustration ? `<span class="hf-artwork" style="${vars}">` : ''}<span class="hf-icon">${iconHtml(f)}${status === 'done' ? '<span class="hf-check">✔</span>' : ''}${status === 'blocked' ? '<span class="hf-x">✕</span>' : ''}</span>${illustration ? '</span>' : ''}
+        return `${illustration ? `<span class="hf-artwork" style="${vars}">` : ''}<span class="hf-icon">${iconHtml(f)}${status === 'done' ? '<span class="hf-check">✔</span>' : ''}${status === 'blocked' ? '<span data-ic class="hf-x">✕</span>' : ''}</span>${illustration ? '</span>' : ''}
             <span class="hf-plate"><span class="hf-title">${esc(f.title || f.id)}</span></span>
             <span class="hf-days">${esc(ctx.daysText || '')}</span>
             ${ctx.current ? `<span class="hf-bar"><i style="width:${Math.max(0, Math.min(100, ctx.progress || 0))}%"></i></span>` : ''}`;

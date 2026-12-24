@@ -2275,7 +2275,7 @@
     // 목차: 전체 진행 막대 · "이어서 하기" · 기본/심화 탭 · 과정 카드 (심화는 폴더로 묶고, 한 번에 하나만 펼친다)
     const NEW_MARK = `<span class="tut-new" role="img" aria-label="${esc(i18n('tut.ui.35'))}"></span>`;
     const newBadge = (l, done) => (isNewLesson(l) && !done ? NEW_MARK : '');
-    const FOLDER_ICON = '<svg class="tut-folder-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    const FOLDER_ICON = '<svg data-px="folder" class="tut-folder-icon" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4.2l1.8 2h8A1.5 1.5 0 0 1 18.500 5v8A1.500 1.500 0 0 1 17 14.500H3A1.500 1.500 0 0 1 1.500 13Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
     let menuFolder; // 펼친 폴더 id (null이면 모두 접음, 처음에는 이어서 할 과정이 든 폴더)
     let menuTab = null; // 'basic' | 'detail' — 목차를 다시 열어도 보던 탭 유지
     function showMenu() {

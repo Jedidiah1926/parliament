@@ -169,7 +169,7 @@
         let pick = null;
         if (window.EyeDropper) {
             pick = make('button', 'hemi-pop-drop'); pick.type = 'button'; pick.setAttribute('aria-label', tr('common.color.pick', 'Pick from screen'));
-            pick.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9 4.5 11.5 7M10 5.5 4 11.5 3 13l1.5-1 6-6zM9.8 3.8l1.7-1.7a1.7 1.7 0 0 1 2.4 2.4l-1.7 1.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+            pick.innerHTML = '<svg data-px="dropper" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M9 4.5 11.5 7M10 5.5 4 11.5 3 13l1.5-1 6-6zM9.8 3.8l1.7-1.7a1.7 1.7 0 0 1 2.4 2.4l-1.7 1.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
             line.appendChild(pick);
         }
         const swatches = make('div', 'hemi-pop-swatches');

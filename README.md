@@ -41,7 +41,7 @@ Hemicycle(구 DATANET Parliament Simulation)은 **브라우저**(GitHub Pages)�
 - **튜토리얼**: 기본·심화 과정을 골라 배웁니다. 메인 메뉴에서 바로 엽니다.
 - **만들기** (`maker.html`): 맵·시나리오·챌린지를 한 목록에서 검색하거나 종류별로 모아 보고, 새로 만들기·편집 이어하기·확인 후 삭제할 수 있습니다. 기존 시나리오·챌린지 저장소를 그대로 읽으므로 다시 불러올 필요가 없습니다.
 - **맵 프로젝트**: 지도를 열거나 편집하면 앱의 IndexedDB에 자동 저장됩니다. 프로젝트 이름과 저장 상태는 맵 메이커 상단에 표시되며, **저장**(Ctrl+S)으로 즉시 저장할 수 있습니다. 도형 나누기·합치기, SVG 변환, 이름·약칭·의석·인구와 불러온 `.hemimap`의 다른 원·권역 정보도 보존합니다. 그림은 추적 후의 SVG로 저장하며, 원본 그림을 다시 추적하려면 원본 파일을 열어야 합니다.
-- **맵 메이커 조작**: 파일을 끌어다 놓아 열기 · 휠로 확대 · 끌어서 이동 · 클릭으로 고르기 · Shift+끌기로 여러 곳 고르기. 고르면 지도 아래에 합치기 · 나누기 · 삭제(Delete)가 나오고, Ctrl+Z / Ctrl+Shift+Z로 되돌리고 다시 합니다(파일을 새로 연 것도 되돌림).
+- **맵 메이커 조작**: 파일을 끌어다 놓아 열기 · 휠로 확대 · 휠클릭으로 끌어서 이동 · 클릭으로 고르기 · 끌어서 여러 곳 고르기. 휠이 없으면 왼쪽 아래의 손 도구(H, 또는 Space를 누른 채)로 끌어서 이동하고, 터치는 두 손가락으로 확대 · 이동. 고르면 지도 아래에 합치기 · 나누기 · 삭제(Delete)가 나오고, Ctrl+Z / Ctrl+Shift+Z로 되돌리고 다시 합니다(파일을 새로 연 것도 되돌림).
 - **새 지도로 비우기 / 새로 만들기**는 새 작업을 시작하며 기존 저장 프로젝트를 삭제하지 않습니다. 제작물을 삭제해도 이미 만들어진 플레이 세이브와 내보낸 파일은 남습니다. 프로젝트 목록은 앱의 로컬 저장소이므로 외부 보관에는 각 메이커의 파일 내보내기를 사용하세요.
 
 ---
@@ -339,7 +339,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 - **나눔스퀘어 네오** — 설정 › 폰트에서 고를 수 있는 글꼴 (네이버, SIL OFL 1.1, `fonts/nanumsquareneo/`에 함께 배포)
 - **프리젠테이션 (Freesentation)** — 설정 › 폰트에서 고를 수 있는 글꼴 (피티앤, SIL OFL 1.1, `fonts/freesentation/`에 함께 배포)
 - **VT323** — 영문 모노스페이스 폰트 (Google Fonts)
-- **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다 (`fonts/hemi-icons/`)
+- **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다. 네온 테마는 네오둥근모 눈금에 맞춘 픽셀 그림(`tools/pixel_icons.py`가 옮기고 `tools/icons-pixel.txt`에 직접 찍은 것이 먼저)을 쓰며, 아이콘 하나만 든 단추에는 `data-ic`를 붙여 가운데에 둡니다(`css/icons.css`) (`fonts/hemi-icons/`)
 
 ---
 

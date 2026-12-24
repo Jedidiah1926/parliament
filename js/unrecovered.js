@@ -337,7 +337,7 @@
                     <button type="button" class="teaser-btn teaser-unify-one">${esc(i18n('sim.unrecovered.21'))}</button>
                     <button type="button" class="teaser-btn teaser-del">${esc(i18n('common.delete'))}</button>
                 </div>
-                ${keys.length ? `<div class="teaser-chips">${keys.slice(0, LIMIT).map(k => `<span class="teaser-chip" data-key="${esc(k)}">${esc(nameOf(k))}<button type="button" title="${esc(i18n('sim.unrecovered.22'))}">×</button></span>`).join('')}${keys.length > LIMIT ? `<span class="teaser-dim teaser-small">${esc(i18n('sim.common.morePlaces', { count: keys.length - LIMIT }))}</span>` : ''}</div>` : `<div class="teaser-dim teaser-small">${esc(i18n('sim.unrecovered.24'))}</div>`}
+                ${keys.length ? `<div class="teaser-chips">${keys.slice(0, LIMIT).map(k => `<span class="teaser-chip" data-key="${esc(k)}">${esc(nameOf(k))}<button data-ic type="button" title="${esc(i18n('sim.unrecovered.22'))}">✕</button></span>`).join('')}${keys.length > LIMIT ? `<span class="teaser-dim teaser-small">${esc(i18n('sim.common.morePlaces', { count: keys.length - LIMIT }))}</span>` : ''}</div>` : `<div class="teaser-dim teaser-small">${esc(i18n('sim.unrecovered.24'))}</div>`}
             </div>`;
         }).join('');
         const sel = typeof selectedDistrictKey !== 'undefined' ? selectedDistrictKey : null;
