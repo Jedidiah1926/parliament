@@ -36,6 +36,7 @@
     <script src="lang/kr.js"></script><!-- 한국어 팩 — 여기 적어 두면 브라우저가 다른 파일과 함께 미리 받는다 (js/lang.js보다 앞) -->
     <script src="js/lang.js"></script>
     <script src="js/uimode.js"></script>
+    <script src="js/snow.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/theme.js"></script>
@@ -187,6 +188,10 @@
                         <div class="set-row">
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.exec">실행 버튼 보이기</div><div class="set-desc" data-i18n="settings.display.execHint">편집 패널 아래의 "PROTOCOL EXECUTE" 버튼입니다. 의석 화면은 저절로 다시 그려지고, 입력 칸 밖에서 Enter를 눌러도 다시 그립니다</div></div>
                             <div class="set-ctl"><button type="button" class="set-switch" id="execSwitch" role="switch" aria-checked="false" onclick="selectExecButton(!getExecButton())"><i></i></button></div>
+                        </div>
+                        <div class="set-row">
+                            <div class="set-text"><div class="set-name" data-i18n="settings.display.snow">연말의 눈</div><div class="set-desc" data-i18n="settings.display.snowHint">12월 24일부터 1월 1일까지 메인 화면에 눈이 내립니다</div></div>
+                            <div class="set-ctl"><button type="button" class="set-switch" id="snowSwitch" role="switch" aria-checked="false" onclick="selectSnow(!getSnow())"><i></i></button></div>
                         </div>
                     </div>
                     </div>

@@ -1,0 +1,191 @@
+// ===== Hemicycle — 메인 화면에 내리는 눈 (12월 24일 ~ 1월 1일) =====
+// 반원 배경(js/hemi-bg.js)의 캔버스에 이어 그린다. 의석 위와 메뉴 · 소식 창 위에 조금씩 쌓인다.
+//  - 네온은 각진 픽셀 눈, 라이트 · 다크는 둥근 눈. 밝은 바탕에서는 흰 눈이 안 보이니 옅은 푸른 회색
+//  - 날짜는 이 컴퓨터의 날짜로 본다. 끄고 켜는 것은 설정 › 진행 · 연출 (settings.html도 이 파일을 읽어 getSnow · setSnow만 쓴다)
+//  - 화면이 안 보일 때는 배경과 함께 멈춘다. 게임 화면에서는 읽지 않는다
+(function () {
+    'use strict';
+    const PX = 3;                                // 픽셀 눈의 한 칸
+    const bg = window.HemiBackground, host = document.querySelector('.home');
+
+    // 고른 적이 없으면 켜짐. 시스템에서 '동작 줄이기'를 켠 사람에게는 꺼짐
+    window.getSnow = () => { let v = null; try { v = localStorage.getItem('hemiSnow'); } catch (e) {} return v ? v === 'on' : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+    window.setSnow = on => { try { localStorage.setItem('hemiSnow', on ? 'on' : 'off'); } catch (e) {} };
+    if (!bg || !host) return;
+
+    const inSeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 24) || (d.getMonth() === 0 && d.getDate() === 1);
+    const pixel = () => document.documentElement.getAttribute('data-theme-family') !== 'modern';
+    const color = () => bg.lightBg ? '#8ea6c4' : pixel() ? '#d9f4ff' : '#ffffff';
+    const snap = v => Math.round(v / PX) * PX;
+
+    let on = false, W = 0, H = 0, dpr = 1, look = '', hidden = 0;
+    let seats = null, caps = [], flakes = [], pile = null, drawnAt = 0, dirty = false;
+
+    // ---- 눈송이 ----
+    function newFlake(anyY) {
+        const z = Math.random();                 // 0 먼 눈 ~ 1 가까운 눈
+        return { x: Math.random() * (W + 80) - 40, y: anyY ? Math.random() * H : -10, z, r: 1.4 + z * 2, vy: 24 + z * 34, sway: 6 + Math.random() * 12, ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 0.7 };
+    }
+
+    // ---- 의석에 쌓인 눈 ----
+    // 제목 · 버전 정보처럼 바탕 없이 놓인 글자의 자리 — 그 뒤의 의석에는 눈을 그리지 않는다 (글자가 안 읽힌다)
+    function textBoxes() {
+        const o = host.getBoundingClientRect(), range = document.createRange(), pad = bg.dotR * 1.6;
+        return [...host.querySelectorAll('.home-title, .home-subtitle, .home-stage, .home-brand .status-line, .home-meta > div')].map(el => {
+            range.selectNodeContents(el); const b = range.getBoundingClientRect();
+            return { l: b.left - o.left - pad, r: b.right - o.left + pad, t: b.top - o.top - pad, b: b.bottom - o.top + pad, w: b.width };
+        }).filter(b => b.w);
+    }
+    function drawPile() {
+        const boxes = textBoxes(), g = pile.getContext('2d'), r = bg.dotR, px = pixel();
+        hidden = 0;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        g.fillStyle = color(); g.globalAlpha = bg.lightBg ? 0.55 : 0.6;
+        seats.forEach((s, i) => {
+            const c = caps[i];
+            if (c < 0.12) return;                // 너무 적으면 실선처럼 보이니 그리지 않는다
+            if (boxes.some(b => s.x > b.l && s.x < b.r && s.y > b.t && s.y < b.b)) { hidden++; return; }
+            const a = 0.6 - c * 0.35, x0 = Math.cos(a) * r * 1.04, y0 = Math.sin(a) * r, h = r * (0.2 + c * 0.6);
+            if (px) {                            // 같은 둥근 모양을 작은 칸으로 찍는다
+                const q = Math.max(2, Math.round(r / 4)), tall = 0.75 * (r + h - y0), n = Math.max(2, Math.round(tall / q)), y = Math.round(s.y - y0);
+                for (let k = 0; k < n; k++) {
+                    const t = (k + 0.4) / n, half = Math.round(Math.sqrt(1 - t * t) * x0 / q - 0.5);
+                    g.fillRect(Math.round(s.x) - (half + 0.5) * q, y - (k + 1) * q, (half * 2 + 1) * q, q);
+                }
+                return;
+            }
+            g.beginPath(); g.moveTo(s.x - x0, s.y - y0);
+            g.bezierCurveTo(s.x - x0, s.y - r - h, s.x + x0, s.y - r - h, s.x + x0, s.y - y0);
+            g.quadraticCurveTo(s.x, s.y - y0 - r * 0.34, s.x - x0, s.y - y0); g.fill();   // 아랫선은 의석의 둥근 면을 따라
+        });
+    }
+
+    // ---- 창 위에 쌓인 눈 ---- 창마다 작은 캔버스를 위쪽 모서리에 얹고, 더 쌓였을 때만 다시 그린다
+    const COL = 3, SIDE = 6, TOP = 36, DROP = 10, MOST = 28;   // 칸 너비 · 양옆 여유 · 위로 · 모서리 아래로 · 가장 높이
+    let drifts = [];
+    // 완만하게 오르내리는 줄 (0 ~ 1)
+    function wavy(n, step) {
+        const pts = Array.from({ length: Math.ceil(n / step) + 2 }, Math.random);
+        return Array.from({ length: n }, (_, i) => { const t = i / step, k = Math.floor(t), f = (1 - Math.cos((t - k) * Math.PI)) / 2; return pts[k] * (1 - f) + pts[k + 1] * f; });
+    }
+    // 둥근 눈 더미가 이어진 줄 (0 ~ 1)
+    function mounds(n) {
+        const out = [];
+        while (out.length < n) { const len = 9 + Math.floor(Math.random() * 15), tall = 0.45 + Math.random() * 0.55; for (let k = 0; k < len; k++) { const u = (k + 0.5) / len * 2 - 1; out.push(tall * (1 - u * u)); } }
+        return out.slice(0, n).map((v, i, a) => ((a[i - 2] ?? v) + 2 * (a[i - 1] ?? v) + 3 * v + 2 * (a[i + 1] ?? v) + (a[i + 2] ?? v)) / 9);
+    }
+    const limit = (d, i) => MOST * Math.sqrt(Math.min(1, (Math.min(i, d.h.length - 1 - i) + 0.5) * COL / 30));   // 양 끝은 둥글게
+    function makeDrift(el) {
+        const c = document.createElement('canvas'); c.className = 'hemi-drift'; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
+        return { el, c, x: -1, y: -1, w: 0, h: [], drop: [] };
+    }
+    function placeDrift(d) {
+        const x = d.el.offsetLeft, y = d.el.offsetTop, w = d.el.offsetWidth;
+        if (x === d.x && y === d.y && w === d.w && d.dpr === dpr) return;
+        if (w !== d.w) {
+            const n = Math.max(1, Math.round((w + 4) / COL)), a = wavy(n, 40), b = mounds(n), base = d.h.length ? d.h.reduce((p, q) => p + q, 0) / d.h.length : 14;
+            d.h = a.map((v, i) => base * (0.5 + v * 0.4 + b[i] * 0.55));
+            d.drop = mounds(n).map(v => 1 + v * 4);
+            d.h = d.h.map((v, i) => Math.min(v, limit(d, i)));
+        }
+        d.x = x; d.y = y; d.w = w; d.dpr = dpr;
+        const cw = w + SIDE * 2, ch = TOP + DROP;
+        d.c.width = Math.round(cw * dpr); d.c.height = Math.round(ch * dpr);
+        d.c.style.cssText = `left:${x - SIDE}px;top:${y - TOP}px;width:${cw}px;height:${ch}px`;
+        dirty = true;
+    }
+    function drawDrift(d) {
+        const g = d.c.getContext('2d'), n = d.h.length, x0 = SIDE - 2;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, d.w + SIDE * 2, TOP + DROP);
+        if (pixel()) {
+            const top = d.h.map(v => Math.round(v / PX)), low = d.drop.map(v => Math.round(v / PX));
+            for (let i = 0; i < n; i++) {
+                if (top[i] + low[i] <= 0) continue;
+                g.fillStyle = '#9dbccb'; g.fillRect(x0 + i * COL, TOP - top[i] * PX, COL, (top[i] + low[i]) * PX);
+                g.fillStyle = '#e2f7ff'; g.fillRect(x0 + i * COL, TOP - top[i] * PX, COL, PX * Math.min(2, Math.max(1, top[i])));
+            }
+            return;
+        }
+        const fill = g.createLinearGradient(0, TOP - MOST * 0.8, 0, TOP + 5);
+        (bg.lightBg ? ['#bfd0e4', '#e9f0f7'] : ['#ffffff', '#b3c0ce']).forEach((c, i) => fill.addColorStop(i, c));
+        const line = (ys, back) => { for (let k = 0; k < n; k++) { const i = back ? n - 1 - k : k, j = back ? Math.max(0, i - 1) : Math.min(n - 1, i + 1); g.quadraticCurveTo(x0 + (i + 0.5) * COL, ys[i], x0 + ((i + j) / 2 + 0.5) * COL, (ys[i] + ys[j]) / 2); } };
+        g.fillStyle = fill; g.beginPath(); g.moveTo(x0, TOP + 1);
+        line(d.h.map(v => TOP - v), false); line(d.drop.map(v => TOP + v), true); g.closePath(); g.fill();
+    }
+    function land(d, x) {                        // 한 송이가 내려앉은 자리와 그 둘레가 조금 높아진다
+        const at = Math.round((x - d.x + 2) / COL);
+        for (let j = -4; j <= 4; j++) { const i = at + j; if (i >= 0 && i < d.h.length) d.h[i] += Math.max(0, limit(d, i) - d.h[i]) / MOST * 1.1 * (1 - Math.abs(j) / 5); }
+        for (let i = 1; i < d.h.length; i++) { const k = d.h[i] - d.h[i - 1]; if (Math.abs(k) > 1.5) { const m = (Math.abs(k) - 1.5) / 2 * Math.sign(k); d.h[i] -= m; d.h[i - 1] = Math.min(limit(d, i - 1), d.h[i - 1] + m); } }   // 가파르면 흘러내린다
+        dirty = true;
+    }
+
+    // ---- 한 장면 ---- 반원 배경이 그린 다음에 불린다
+    function sync(size) {
+        if (seats !== bg.seats || W !== size.W || H !== size.H || dpr !== size.dpr) {
+            const level = caps.length ? caps.reduce((a, c) => a + c, 0) / caps.length : 0.16;
+            W = size.W; H = size.H; dpr = size.dpr; seats = bg.seats;
+            pile = document.createElement('canvas'); pile.width = Math.round(W * dpr); pile.height = Math.round(H * dpr);
+            // 처음부터 바깥 줄에는 조금 쌓여 있다 — 안쪽 줄은 바깥 줄에 가려 덜 쌓인다
+            const rows = seats.reduce((m, s) => Math.max(m, s.row), 1);
+            caps = seats.map(s => Math.min(1, level * 2 * Math.pow(s.row / rows, 1.5) * (0.6 + Math.random() * 0.8)));
+            flakes = Array.from({ length: Math.round(Math.min(170, Math.max(45, W * H / 8500))) }, () => newFlake(true));
+            dirty = true;
+        }
+        drifts.forEach(placeDrift);
+    }
+    function step(dt) {
+        const r = bg.dotR;
+        flakes.forEach((f, n) => {
+            const y0 = f.y;
+            f.y += f.vy * dt; f.ph += f.sp * dt; f.x += 5 * dt;
+            if (f.y > H + 10) { flakes[n] = newFlake(false); return; }
+            const x = f.x + Math.sin(f.ph) * f.sway;
+            for (const d of drifts) {            // 셋에 하나쯤은 창 위에 앉고, 나머지는 창 뒤로 지나간다
+                if (x < d.x || x > d.x + d.w) continue;
+                const top = d.y - (d.h[Math.round((x - d.x) / COL)] || 0);
+                if (y0 < top && f.y >= top && Math.random() < 0.35) { land(d, x); flakes[n] = newFlake(false); return; }
+            }
+            for (let k = 0; k < seats.length; k++) {
+                const s = seats[k], top = s.y - r;
+                if (y0 < top && f.y >= top && Math.abs(x - s.x) < r && Math.random() > caps[k] * 0.8 + 0.2) {
+                    caps[k] = Math.min(1, caps[k] + 0.14); dirty = true; flakes[n] = newFlake(false); return;
+                }
+            }
+        });
+    }
+    function scene(ctx, size, t, dt) {
+        sync(size); step(dt);
+        const v = color() + pixel(); if (v !== look) { look = v; dirty = true; drawnAt = 0; }
+        if (dirty && (!drawnAt || t - drawnAt > 0.4)) { drawPile(); drifts.forEach(d => { if (d.w) drawDrift(d); }); drawnAt = t; dirty = false; }
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(pile, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = color();
+        const px = pixel(), dim = bg.lightBg ? 0.85 : 0.75;
+        for (const f of flakes) {
+            const x = f.x + Math.sin(f.ph) * f.sway;
+            ctx.globalAlpha = (0.3 + f.z * 0.7) * dim;
+            if (!px) { ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832); ctx.fill(); continue; }
+            const X = snap(x), Y = snap(f.y);
+            ctx.fillRect(X, Y, PX, PX);
+            if (f.z > 0.62) { ctx.fillRect(X - PX, Y, PX, PX); ctx.fillRect(X + PX, Y, PX, PX); ctx.fillRect(X, Y - PX, PX, PX); ctx.fillRect(X, Y + PX, PX, PX); }
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // ---- 켜고 끄기 ----
+    function refresh() {
+        const want = inSeason() && getSnow();
+        if (want === on) return;
+        on = want;
+        drifts.forEach(d => d.c.remove()); drifts = [];
+        seats = null; caps = []; drawnAt = 0;
+        if (on) drifts = [...host.querySelectorAll('.home-menu, .home-news')].map(makeDrift);
+        bg.setOverlay(on ? scene : null);
+    }
+    window.addEventListener('storage', e => { if (e.key === 'hemiSnow' || e.key === null) refresh(); });   // 설정 창에서 바꾸면 바로
+    setInterval(refresh, 60000);                 // 켜 둔 채 날짜가 바뀔 때
+    refresh();
+    window.HemiSnow = {
+        refresh, inSeason, get on() { return on; }, get hidden() { return hidden; }, get flakes() { return flakes.length; },
+        get seatSnow() { return caps.reduce((a, c) => a + c, 0); }, get driftSnow() { return drifts.map(d => d.h.reduce((a, c) => a + c, 0)); }
+    };
+})();

@@ -11,7 +11,7 @@
     // ---- 함께 쓰는 글자 ----
     add('pv.c', {
         noDate: ['날짜 없음', 'No date'], nation: ['전국', 'Nationwide'], remove: ['지우기', 'Remove'], noParty: ['무소속 · 없음', 'None'], badDate: ['날짜를 2026-05-01처럼 적어 주세요.', 'Enter the date like 2026-05-01.'],
-        noMap: ['지도가 없어요. 국가 › 지역에서 지도를 올리면 여기에 색이 칠해집니다.', 'There is no map yet. Add one under Nation › Regions and it will be coloured here.'],
+        noMap: ['지도가 없어요. 국가 › 지역구 지도에서 지도를 올리면 여기에 색이 칠해집니다.', 'There is no map yet. Add one under Nation › District map and it will be coloured here.'],
         billMade: ['법안을 냈습니다: {title}', 'Bill submitted: {title}'], save: ['저장', 'Save'], cancel: ['취소', 'Cancel'], add: ['추가', 'Add'], note: ['메모', 'Note'], date: ['날짜', 'Date'], party: ['정당', 'Party'], person: ['사람', 'Person'], result: ['결과', 'Result'], all: ['전체', 'All'],
         png: ['이미지로 저장', 'Save as image'], html: ['문서로 저장', 'Save as document'], csv: ['표로 저장 (CSV)', 'Save as table (CSV)'], openDisp: ['시각 화면에서 보기', 'Show on the display'], vote: ['표결하러 가기', 'Go to the vote'],
     });

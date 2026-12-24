@@ -100,11 +100,15 @@
                 const th = Math.PI - Math.PI * j / (n - 1);
                 const x = cx + r * Math.cos(th), y = cy - r * Math.sin(th);
                 if (y < -dotR * 3 || y > H + dotR * 3 || x < -dotR * 3 || x > W + dotR * 3) continue;
-                seats.push({ x, y, th, lit: 0, target: 0, until: 0 });
+                seats.push({ x, y, th, row: i, lit: 0, target: 0, until: 0 });
             }
         }
         buildSprite(dotR);
     }
+
+    // 위에 이어 그리는 것 (연말의 눈, js/snow.js) — 캔버스를 하나 더 두면 화면을 합치는 비용이 두 배가 된다
+    let overlay = null;
+    const still = () => !!(reduceMotion && reduceMotion.matches);
 
     // ---- 애니메이션 ----
     let last = 0, acc = 0, waveStart = -1, nextWave = 4, raf = 0, running = false;
@@ -154,7 +158,9 @@
         const t = now / 1000;
         const dt = last ? Math.min(0.1, t - last) : 0;
         if (!last || t - last >= 1 / CFG.fps - 0.002) {
-            step(t, dt); draw(); last = t;
+            if (!still()) step(t, dt);
+            draw(); last = t;
+            if (overlay) overlay(ctx, { W, H, dpr }, t, dt);
         }
         raf = requestAnimationFrame(frame);
     }
@@ -164,7 +170,7 @@
         draw();
     }
     function start() {
-        if (reduceMotion && reduceMotion.matches) { running = false; staticFrame(); return; }
+        if (still()) { staticFrame(); if (!overlay) { running = false; return; } }
         if (running) return;
         running = true; last = 0;
         if (!raf) raf = requestAnimationFrame(frame);
@@ -202,5 +208,7 @@
     layout();
     if (!document.hidden) start(); else draw();
 
-    window.HemiBackground = { start, stop, refresh: () => { layout(); refreshTheme(true); }, config: CFG };
+    window.HemiBackground = { start, stop, refresh: () => { layout(); refreshTheme(true); }, config: CFG,
+        get seats() { return seats; }, get dotR() { return dotR; }, get lightBg() { return theme.lightBg; },
+        setOverlay(fn) { overlay = fn; stop(); if (!document.hidden) start(); } };
 })();
