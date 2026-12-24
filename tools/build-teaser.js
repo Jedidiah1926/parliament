@@ -21,7 +21,7 @@ const TEASERS = [
     // 1.7.9부터 — js/preview/ 아래 파일 (아래 STEPS). 뒤 버전의 화면은 앞 버전까지 모두 담는다
 ];
 const STEPS = [
-    ['79', '1.7.9 역사', ['js/preview/rules.js', 'js/preview/annals.js']],
+    ['79', '1.7.9 역사 · 연결', ['js/preview/rules.js', 'js/preview/annals.js', 'js/preview/links.js']],
 ];
 STEPS.forEach(([id, note], i) => TEASERS.push({ id, file: `teaser${id}.html`, title: `Teaser 1.7.${id[1]}`, note, lang: 'lang/preview.js', script: STEPS.slice(0, i + 1).flatMap(s => s[2]) }));
 if (!/<script src="js\/devmode\.js"><\/script>/.test(fs.readFileSync(path.join(root, 'main.html'), 'utf8'))) throw new Error('main.html: js/devmode.js 스크립트를 찾지 못했습니다 (티저 잠금)');

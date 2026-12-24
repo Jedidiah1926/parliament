@@ -1916,6 +1916,40 @@
                 },
             ],
         },
+        {
+            id: 'links', locked: '1.7.9',
+            title: i18n('tut.links.1'),
+            summary: i18n('tut.links.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('links', 'now')],
+                    target: '#contentLinks',
+                    allow: ['#contentLinks'],
+                    title: i18n('tut.links.3'),
+                    text: i18n('tut.links.4'),
+                    task: () => !!document.querySelector('#dispPanelPvLinks.active'),
+                    done: i18n('tut.links.5'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'now')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.6'),
+                    text: i18n('tut.links.7'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'spread')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.8'),
+                    text: i18n('tut.links.9'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'all')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.10'),
+                    text: i18n('tut.links.11'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
@@ -1927,7 +1961,7 @@
         { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {

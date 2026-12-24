@@ -69,7 +69,7 @@
         list().forEach(({ a, u }) => {
             const b = u.budget; b.debt = Math.max(0, Math.round((b.debt - balance(u) / HemiCalendar.months() * m + b.debt * .02 / HemiCalendar.months() * m) * 100) / 100); extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
             const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * .3; u.head.fav = r1(clamp(u.head.fav + (want - u.head.fav) * Math.min(1, .06 * m) + (Math.random() - .5) * 2));
-            if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id }); } if (b.debt < 60) u.warned = false;
+            if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id, how: 'debt' }); } if (b.debt < 60) u.warned = false;
         });
         if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m);
     }
@@ -78,7 +78,7 @@
     function central(id, act) {
         const u = U(id), name = nameOf(id), run = () => {
             u.status = { suspend: 'suspended', dissolve: 'dissolved', restore: 'normal' }[act]; if (act === 'dissolve') u.comp = {};
-            M.log('central', L('l_' + act, { area: name }), '', { area: id });
+            M.log('central', L('l_' + act, { area: name }), '', { area: id, how: act });
             if (act !== 'restore') { P.addAppr(D().sys === 'federal' ? -3 : -1.5); u.head.fav = clamp(u.head.fav + 6); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
             M.done(); refreshUI();
         };

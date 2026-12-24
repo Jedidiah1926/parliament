@@ -34,6 +34,7 @@
         items: [
             // 1.7.9 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다
             { main: 'nation', id: 'subTabAnnals', label: i18n('sim.sidenav.pv.annals'), ver: '1.7.9', after: 'subTabPoliticians' },
+            { main: 'nation', id: 'subTabLinks', label: i18n('sim.sidenav.pv.links'), ver: '1.7.9', after: 'subTabAnnals' },
             { main: 'setup', id: 'subTabTimeline', label: i18n('sim.history.196'), ver: '1.6.5', after: 'subTabList' },
             { main: 'setup', id: 'subTabWikibox', label: i18n('sim.history.198'), ver: '1.6.5', after: 'subTabTimeline' },
             { main: 'law', id: 'subTabSiege', label: i18n('sim.siege.54'), ver: '1.6.4', after: 'subTabVote' },
