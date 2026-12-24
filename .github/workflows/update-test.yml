@@ -1,48 +1,84 @@
-# 자동 업데이트 시험 — 이전 Release를 여러 위치에 설치하고 켜서, 최신 Release로 스스로 올라가는지 본다
+# 자동 업데이트 시험 — 지금 코드로 만든 설치 프로그램을 "새 버전"으로 내주고, 최근 Release를 여러 위치에 깔아 켠 뒤
+# 아무것도 누르지 않아도 그 자리에서 새 버전으로 바뀌고 다시 켜지는지 Windows에서 확인한다 (Release는 건드리지 않음)
 name: Update test (Windows)
+
 on:
+  workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/update-test.yml']
+    paths: ['.github/workflows/update-test.yml', 'tools/installer.nsh', 'electron/updater.js']
+
+permissions:
+  contents: read
+
+env:
+  NEW: 1.7.3-obt.999
+
 jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm version $env:NEW --no-git-tag-version
+      - run: npx electron-builder --win nsis --x64 --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feed
+          retention-days: 1
+          path: |
+            dist/*.exe
+            dist/latest*.yml
+            dist/*.blockmap
+
   update:
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { id: c-user, args: '/S /currentuser', dir: '' }
-          - { id: d-user, args: '/S /currentuser', dir: 'D:\Games\Hemicycle' }
-          - { id: d-all, args: '/S /allusers', dir: 'D:\Games\Hemicycle' }
-          - { id: d-space, args: '/S /currentuser', dir: 'D:\My Games\Hemicycle' }
+          - { id: C-user, mode: /currentuser, dir: '' }
+          - { id: D-user, mode: /currentuser, dir: 'D:\Games\Hemicycle' }
+          - { id: D-space, mode: /currentuser, dir: 'D:\My Games\Hemicycle' }
+          - { id: D-all, mode: /allusers, dir: 'D:\Games\Hemicycle' }
+          # D에 "모든 사용자", C에 "나만" — 두 벌 깔린 컴퓨터에서 D쪽을 켠 경우
+          - { id: D-all-and-C, mode: /allusers, dir: 'D:\Games\Hemicycle', also: true }
     steps:
+      - uses: actions/download-artifact@v4
+        with: { name: feed, path: feed }
       - shell: pwsh
         run: |
-          $from = 'v1.7.3-obt.9'; $v = $from.Substring(1); New-Item -ItemType Directory shots | Out-Null
-          Get-Volume | Format-Table | Out-String | Write-Host
-          Invoke-WebRequest "https://github.com/Jedidiah1926/parliament/releases/download/$from/Hemicycle-Setup-$v.exe" -OutFile setup.exe
-          $a = '${{ matrix.args }}'; if ('${{ matrix.dir }}') { $a += ' /D=${{ matrix.dir }}' }
-          $p = Start-Process .\setup.exe -ArgumentList $a -PassThru -Wait; "setup exit $($p.ExitCode)"
-          $reg = { Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Hemicycle*' } | Select-Object DisplayName, DisplayVersion, UninstallString, PSPath | Format-List | Out-String }
-          & $reg
-          $dir = '${{ matrix.dir }}'; if (-not $dir) { $dir = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Directory | Where-Object { Test-Path "$($_.FullName)\Hemicycle.exe" } | Select-Object -First 1).FullName }
-          "dir $dir"; Get-ChildItem $dir | Select-Object Name, Length | Format-Table | Out-String | Write-Host
-          Start-Process "$dir\Hemicycle.exe" -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $ver = { if (Test-Path "$dir\Hemicycle.exe") { (Get-Item "$dir\Hemicycle.exe").VersionInfo.ProductVersion } else { 'none' } }
-          $prev = ''
-          for ($i = 0; $i -lt 36; $i++) {
-            Start-Sleep 5
-            $w = (Get-Process | Where-Object { $_.MainWindowTitle -or $_.Name -like '*emicycle*' -or $_.Name -like '*nstall*' } | ForEach-Object { "$($_.Name)[$($_.MainWindowTitle)]" } | Sort-Object -Unique) -join ' | '
-            $line = "exe $(& $ver) :: $w"
-            if ($line -ne $prev) { "$($i*5)s $line"; $prev = $line
-              try { $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size); $bmp.Save("$PWD\shots\$($i*5).png") } catch { "shot: $_" } }
+          $from = (Invoke-RestMethod 'https://api.github.com/repos/Jedidiah1926/parliament/releases?per_page=1')[0].tag_name.Substring(1)
+          Invoke-WebRequest "https://github.com/Jedidiah1926/parliament/releases/download/v$from/Hemicycle-Setup-$from.exe" -OutFile setup.exe
+          Start-Process python -ArgumentList '-m http.server 8099 --bind 127.0.0.1 -d feed' -WindowStyle Hidden
+          $key = 'Software\507c1dcd-bf08-58f0-9211-77dae1645bff'
+          $local = "$env:LOCALAPPDATA\Programs\Hemicycle"
+          $dir = '${{ matrix.dir }}'; $root = if ('${{ matrix.mode }}' -eq '/allusers') { 'HKLM:' } else { 'HKCU:' }
+          function Point($d) { Set-Content "$d\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: hemicycle-updater" }
+          function Ver($d) { if (Test-Path "$d\Hemicycle.exe") { npx --yes @electron/asar@3 extract-file "$d\resources\app.asar" package.json | Out-Null; $v = (Get-Content package.json | ConvertFrom-Json).version; Remove-Item package.json; $v } else { 'none' } }
+          function Regs { foreach ($r in 'HKCU:', 'HKLM:') { $l = (Get-ItemProperty "$r\$key" -ErrorAction SilentlyContinue).InstallLocation; if ($l) { "  $r $l" } } }
+          # 고른 폴더는 예전에 깔았던 자리로 적어 두는 방식으로 정한다 (공백이 든 경로도 되도록)
+          if ($dir) { New-Item "$root\$key" -Force | Out-Null; Set-ItemProperty "$root\$key" InstallLocation $dir } else { $dir = $local }
+          Start-Process .\setup.exe -ArgumentList '/S ${{ matrix.mode }}' -Wait; Point $dir
+          if ('${{ matrix.also }}') { Start-Process .\setup.exe -ArgumentList '/S /currentuser' -Wait; Point $local }
+          "installed $from at $dir -> $(Ver $dir)"; Regs
+          $rounds = if ('${{ matrix.also }}') { 2 } else { 1 }
+          for ($n = 1; $n -le $rounds; $n++) {
+            "== start $n"; Start-Process "$dir\Hemicycle.exe"; $prev = ''; $seen = $false; $done = $false
+            for ($i = 0; $i -lt 60 -and -not $done; $i++) {
+              Start-Sleep 3
+              $ps = Get-Process | Where-Object { $_.Name -like 'Hemicycle*' }
+              $line = ($ps | ForEach-Object { "$($_.Name) [$($_.MainWindowTitle)] $($_.Path)" } | Sort-Object -Unique) -join ' | '
+              if ($line -ne $prev) { "$($i*3)s $line"; $prev = $line }
+              if ($ps | Where-Object { $_.Name -like 'Hemicycle-Setup*' }) { $seen = $true }
+              elseif ($seen -and ($ps | Where-Object { $_.Name -eq 'Hemicycle' -and $_.MainWindowTitle })) { $done = $true }
+            }
+            "installer seen $seen, app back $done"; Get-Process Hemicycle -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
           }
-          '--- out'; Get-Content out.txt -Tail 60; '--- err'; Get-Content err.txt -Tail 40
-          & $reg
-          Get-ChildItem "$env:LOCALAPPDATA" -Directory -Filter '*updater*' | ForEach-Object { Get-ChildItem $_.FullName -Recurse | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200 }
-          "RESULT ${{ matrix.id }} $(& $ver)"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: 'shots-${{ matrix.id }}', path: shots }
+          Regs; $v = Ver $dir; "RESULT ${{ matrix.id }}: $dir is $v (C per-user: $(Ver $local)), app back: $done"
+          if ($v -ne $env:NEW -or -not $done) { exit 1 }

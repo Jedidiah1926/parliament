@@ -64,6 +64,7 @@
       "uninstallerIcon": "icons/icon.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "include": "tools/installer.nsh",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },
