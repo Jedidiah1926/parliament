@@ -197,6 +197,16 @@
         showBrief();
         try { if (typeof window.saveActiveNow === 'function') window.saveActiveNow(true); } catch (e) { /* 저장은 자동저장에 맡김 */ }
     }
+    // 진행은 그대로 두고 챌린지 내용만 새것으로 — 만드는 중에 바로 시험해 볼 때. 이미 끝난 판은 다시 이어 간다
+    function update(d) {
+        if (!SC || !d || d.format !== FORMAT) return false;
+        const data = JSON.parse(JSON.stringify(d)); delete data.start;
+        const ids = new Set((data.goals || []).map(g => g.id));
+        SC.data = data; SC.status = 'playing'; SC.result = null;
+        Object.keys(SC.done).forEach(id => { if (!ids.has(id)) delete SC.done[id]; });
+        bindMod(); render();
+        return true;
+    }
     if (pendingRaw || pendingStash) {
         const origCreate = window.createNamedSlotFromCurrentState;
         if (typeof origCreate === 'function') window.createNamedSlotFromCurrentState = function () {
@@ -207,7 +217,7 @@
         };
     }
 
-    window.HemiChallenge = { get state() { return SC; }, check: () => check(false), attach, showBrief, showResult, FORMAT };
+    window.HemiChallenge = { get state() { return SC; }, check: () => check(false), attach, update, showBrief, showResult, FORMAT };
 
     const css = document.createElement('style');
     css.textContent = `

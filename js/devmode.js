@@ -92,12 +92,15 @@
 
     // 미리보기 조건 · 효과를 쓴 이야기라면 필요한 버전 (js/preview/rules.js를 읽은 화면에서만 안다. 본편에 있는 조건 · 효과에는 ver가 없다)
     function usedVer(data) {
-        const R = window.HemiFeatureRules; let ver = ''; if (!R) return ver;
+        const R = window.HemiFeatureRules; let ver = data && Array.isArray(data.scripts) && data.scripts.some(s => s && s.code && !s.off) ? '1.7.9' : ''; if (!R) return ver; // 스크립트는 1.7.9부터
         const walk = x => { if (!x || typeof x !== 'object') return; Object.entries(x).forEach(([k, v]) => { if (!Array.isArray(x)) [['cond', R.COND], ['eff', R.EFF]].forEach(([kind, t]) => { if (Object.prototype.hasOwnProperty.call(t, k) && t[k].ver && !R.check(k, v, kind) && t[k].ver > ver) ver = t[k].ver; }); if (k !== 'state') walk(v); }); };
         walk(data); return ver;
     }
     // 시나리오 · 챌린지 편집기와 메인 화면 (<script src="js/devmode.js" data-rules>) — 개발자 모드가 켜져 있을 때만 미리보기 조건 · 효과 표를 이어서 읽는다
     if (document.currentScript && document.currentScript.hasAttribute('data-rules') && isOn()) document.write('<script src="lang/preview.js"><\/script><script src="js/preview/rules.js"><\/script>');
+
+    // 만들기 화면들 (data-studio) — 새 메이커로 가는 단추
+    if (document.currentScript && document.currentScript.hasAttribute('data-studio') && isOn()) document.write((document.currentScript.hasAttribute('data-rules') ? '' : '<script src="lang/preview.js"><\/script>') + '<script src="js/preview/entry.js"><\/script>');
 
     window.HemiDev = { isOn, anyOn, access, canOpen, unlock, lock, demo: DEMO, debug, hiddenGov,
         // 열 수 있는 티저 (개발자 모드면 전부)
