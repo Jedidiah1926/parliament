@@ -339,7 +339,7 @@ npx electron-builder --config electron-builder.demo.js --win dir   # → dist-de
 - **나눔스퀘어 네오** — 설정 › 폰트에서 고를 수 있는 글꼴 (네이버, SIL OFL 1.1, `fonts/nanumsquareneo/`에 함께 배포)
 - **프리젠테이션 (Freesentation)** — 설정 › 폰트에서 고를 수 있는 글꼴 (피티앤, SIL OFL 1.1, `fonts/freesentation/`에 함께 배포)
 - **VT323** — 영문 모노스페이스 폰트 (Google Fonts)
-- **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다. 네온 테마는 네오둥근모 눈금에 맞춘 픽셀 그림(`tools/pixel_icons.py`가 옮기고 `tools/icons-pixel.txt`에 직접 찍은 것이 먼저)을 쓰며, 아이콘 하나만 든 단추에는 `data-ic`를 붙여 가운데에 둡니다(`css/icons.css`) (`fonts/hemi-icons/`)
+- **Hemicycle Icons** — 이모지 자리에 나오는 게임 아이콘. `tools/icons.txt`에 그림을 적고 `python3 tools/build-icons.py`로 만듭니다. 네온 테마는 네오둥근모 눈금에 맞춘 픽셀 그림(`tools/pixel_icons.py`가 옮기고 `tools/icons-pixel.txt`에 직접 찍은 것이 먼저)을 쓰며, 같은 그림을 높이만 달리한 파일을 함께 만들어 두어 어느 폰트를 골라도 글자와 높이가 맞고(`js/fonts.js`), 아이콘 하나만 든 단추에는 `data-ic`를 붙여 가운데에 둡니다(`css/icons.css`) (`fonts/hemi-icons/`)
 
 ---
 
