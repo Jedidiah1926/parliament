@@ -742,16 +742,33 @@
         exchange(); layer = 'migrant';
     }
     function swapOut() { if (layer !== 'migrant') return; exchange(); layer = 'citizen'; }
+    // 이민자 화면을 보는 중에도 시민 값으로 해야 하는 일 (기사 효과 · 기록 · 날짜 넘기기) — 끝나면 보던 화면의 값으로 되돌린다
+    function asCitizen(fn) {
+        if (layer !== 'migrant') return fn();
+        swapOut();
+        try { return fn(); } finally { swapIn(); }
+    }
+    // 다른 파일이 덧씌운 것까지 모두 시민 값으로 돌도록 맨 바깥에서 감싼다
+    window.addEventListener('load', () => {
+        const adv = window.advanceNationDate;
+        if (typeof adv === 'function') window.advanceNationDate = function () {
+            const was = layer, r = asCitizen(() => adv.apply(this, arguments));
+            if (was === 'migrant' && layer === 'migrant') { if (elecActiveSub() === 'mprob') elecRenderList(); else tendencyRenderMaps(); }
+            return r;
+        };
+    });
     // 여론 하위 탭을 바꿀 때 js/main.js elecSwitchSub가 부른다
-    window.HemiOpinionLayer = function (want) {
+    // 국정 지지율(js/news.js)은 바꿔 끼울 데이터가 없어 안내만 — 시민 값인 채로 둔다
+    const LAYER_TITLES = { mtendency: 'sim.mainContentElection.4', mprob: 'sim.mainContentElection.5', mapproval: 'sim.news.apprMig' };
+    window.HemiOpinionLayer = function (want, sub) {
         if (want === 'migrant' && S.opinion.split) swapIn(); else swapOut();
         const b = document.getElementById('elecLayerBanner');
         if (!b) return;
-        if (want !== 'migrant') { b.style.display = 'none'; return; }
+        if (!LAYER_TITLES[sub]) { b.style.display = 'none'; return; }
         b.style.display = '';
         b.className = 'opinion-layer-banner' + (S.opinion.split ? '' : ' synced');
         b.innerHTML = S.opinion.split
-            ? `<b>${esc(i18n('sim.mainContentElection.4'))}</b> ${esc(i18n('sim.people.67'))}`
+            ? `<b>${esc(i18n(LAYER_TITLES[sub]))}</b> ${esc(i18n('sim.people.67'))}`
             : `<b>${esc(i18n('sim.people.68'))}</b> ${esc(i18n('sim.people.69'))}`;
     };
     // 여론 밖으로 나가면 시민 성향으로 되돌린다 (선거 · 지도 등 다른 화면은 늘 시민 성향을 본다)
@@ -764,6 +781,7 @@
         // 켜든 끄든 지금 시민 성향에서 출발 — 끄면 그대로 동기화, 켜면 거기서부터 따로 고친다
         S.opinion.migrant = citizenSnapshot();
         S.opinion.split = !!on;
+        if (window.HemiNews) window.HemiNews.syncMigrants();
         renderOverview();
     }
     const fmtP = v => (Math.round(v * 10) / 10).toFixed(1);
@@ -789,6 +807,11 @@
             return `<div class="op-ch">${esc(chName(ch))}</div>
                 <table class="op-table"><thead><tr><th>${esc(i18n('sim.mainContentSetup.2'))}</th><th>${esc(i18n('sim.people.57'))}</th><th>${esc(i18n('sim.people.71'))}</th><th>${esc(i18n('sim.people.72'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
         }).join('');
+        const NW = window.HemiNews, appr = NW ? NW.targets().map(tg => {
+            const [c, m, all] = ['citizen', 'migrant', ''].map(w => NW.approval(tg.key, w));
+            return `<tr><td>${esc(tg.label)}</td><td>${fmtP(c)}%</td><td class="${m !== c ? 'op-diff' : 'op-same'}">${fmtP(m)}%</td><td>${fmtP(all)}%</td></tr>`;
+        }).join('') : '';
+        const apprTable = appr && `<div class="op-ch">${esc(i18n('sim.news.11'))}</div><table class="op-table"><thead><tr><th></th><th>${esc(i18n('sim.people.57'))}</th><th>${esc(i18n('sim.people.71'))}</th><th>${esc(i18n('sim.people.72'))}</th></tr></thead><tbody>${appr}</tbody></table>`;
         box.innerHTML = `
             <div class="op-card">
                 <label class="op-toggle"><input type="checkbox" data-op="split" ${split ? 'checked' : ''}> ${esc(i18n('sim.people.73'))}</label>
@@ -801,7 +824,7 @@
                 <div class="people-dim">${esc(i18n('sim.people.64'))} ${on.length ? on.join(' · ') : esc(i18n('sim.contentVote.16'))}</div>
                 <div class="people-row"><button type="button" class="people-btn" data-op="territory">${esc(i18n('sim.people.77'))}</button><button type="button" class="people-btn" data-op="method">${esc(i18n('sim.people.78'))}</button></div>
             </div>
-            <div class="op-card"><div class="op-title">${esc(i18n('sim.people.79'))}</div>${tables}</div>`;
+            <div class="op-card"><div class="op-title">${esc(i18n('sim.people.79'))}</div>${tables}${apprTable}</div>`;
         box.querySelector('[data-op="split"]').onchange = e => setSplit(e.target.checked);
         box.querySelector('[data-op="territory"]').onclick = () => switchSubTab('nation', 'territory');
         box.querySelector('[data-op="method"]').onclick = () => switchSubTab('vote', 'elecSettings');
@@ -834,7 +857,7 @@
     window.addEventListener('load', () => setTimeout(renderMigrantCard, 0));
 
     window.HemiPeople = { get people() { return S.people; }, get candidates() { return S.candidates; }, get lastElection() { return S.lastElection; }, seats, assign, unassign, importFromSeats, positionsOf,
-        get citizens() { return S.citizens; }, get migrantVote() { return S.migrantVote; }, get opinion() { return S.opinion; }, setCitizens, totals, setSplit, swapOut };
+        get citizens() { return S.citizens; }, get migrantVote() { return S.migrantVote; }, get opinion() { return S.opinion; }, setCitizens, totals, setSplit, swapOut, asCitizen };
 
     const css = document.createElement('style');
     css.textContent = `
@@ -904,6 +927,7 @@
         .op-table th:first-child, .op-table td:first-child { text-align: left; }
         .op-table .op-diff { color: var(--tno-gold); }
         html[data-theme-family="modern"] .opinion-layer-banner { border-radius: var(--m-radius-sm, 8px); color: #92400e; border-color: #f59e0b; background: #fffbeb; }
+        html[data-theme-mode="dark"] .opinion-layer-banner { color: var(--m-gold); border-color: color-mix(in srgb, var(--m-gold) 45%, var(--m-border)); background: color-mix(in srgb, var(--m-gold) 9%, var(--m-surface)); }
         html[data-theme-family="modern"] .opinion-layer-banner.synced { color: var(--m-text-3, #71717a); border-color: var(--m-border-strong); background: transparent; }
         html[data-theme-family="modern"] .op-card { border: 1px solid var(--m-border); border-radius: var(--m-radius, 10px); background: var(--m-surface); }
         html[data-theme-family="modern"] .op-toggle { color: var(--m-text); font-weight: 600; }

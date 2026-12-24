@@ -2,7 +2,8 @@
 // - 여론 › 기사: 기사 작성 · 수정 · 삭제 · 발행. 제목 · 부제 · 본문 · 날짜 · 언론사 · 기자 · 대표 사진 · 유형,
 //   정당 · 정치인 · 정부 · 법안 연결, 발행할 때 지지율 효과(정당 지지율 · 국정 지지율)와 영향 범위(전국 · 권역 · 지역구).
 //   발행하면 효과가 한 번 들어가고, 발행을 취소하면 들어간 만큼 정확히 되돌린다.
-// - 여론 › 국정 지지율: 대통령 · 총리(또는 집단지도체제 의장) · 내각 지지율, 날짜별 기록,
+// - 여론 › 시민 여론 · 이민자 여론 › 국정 지지율: 대통령 · 총리(또는 집단지도체제 의장) · 내각 지지율을 시민 · 이민자로 따로 (여론 › 종합의
+//   "따로 정하기"를 끄면 같은 값). 신문 · 그래프 · 여론조사 · 조건이 보는 값은 둘을 인구로 합친 전체 지지율(head). 날짜별 기록,
 //   자동 여론 변동(켜기 · 끄기 — 끄면 지금처럼 손으로만): 경제지표 · 기준값 회귀 · 여당 지지율 연동 · 총선 뒤 허니문.
 // - 오른쪽 시각 화면 "여론 · 기사": 신문 1면(발행한 기사)과 여론 추이 그래프(정당 지지율 · 국정 지지율 · 기사 시점), 사진으로 저장.
 // - 언론사 · 여론조사 (1.7.2, js/media.js — window.HemiMedia): 등록한 언론사의 기사는 그 언론사의 영향력 · 선호도만큼 효과가 달라지고(a.adj),
@@ -35,7 +36,9 @@
         return {
             articles: [],
             approval: { president: 50, pm: 50, chair: 50, cabinet: 50 },
-            history: [], // [{ key, label, probs: { partyId: 하원 지지율 }, appr: { ... } }]
+            // approval은 시민, approvalMig는 이민자
+            approvalMig: { president: 50, pm: 50, chair: 50, cabinet: 50 },
+            history: [], // [{ key, label, probs: { partyId: 하원 지지율 }, appr: 전체 국정 지지율, by: { cit, mig } — 시민과 이민자가 다를 때만 }]
             auto: { on: false, econ: 1, decay: 3, base: 45, couple: 30, honeymoon: 8 },
             seq: 0,
         };
@@ -56,13 +59,36 @@
         const f = fresh();
         N = src && typeof src === 'object' ? { ...f, ...JSON.parse(JSON.stringify(src)) } : f;
         N.approval = { ...f.approval, ...(N.approval || {}) };
+        N.approvalMig = { ...N.approval, ...((src && src.approvalMig) || {}) }; // 나누기 전의 세이브는 시민과 같은 값에서
         N.auto = { ...f.auto, ...(N.auto || {}) };
         if (!Array.isArray(N.articles)) N.articles = [];
         if (!Array.isArray(N.history)) N.history = [];
         ui.editing = null;
         refresh();
+        if (typeof window.HemiOpinionOverview === 'function' && document.getElementById('elecSubOverview')?.classList.contains('active')) window.HemiOpinionOverview();
         return r;
     };
+    // ---- 국정 지지율: 시민 · 이민자 · 전체 ----
+    const people = () => window.HemiPeople || null;
+    // 이민자 성향 · 지지율 화면을 보는 동안에는 지지율 변수에 이민자 값이 들어가 있다 — 시민 값을 읽고 쓰는 일은 이 안에서
+    const asCitizen = fn => (people() && people().asCitizen ? people().asCitizen(fn) : fn());
+    const split = () => !people() || people().opinion.split;
+    const cit = k => Number(N.approval[k]) || 0;
+    const mig = k => (split() ? Number(N.approvalMig[k]) || 0 : cit(k));
+    function head(k) { // 전체: 시민 · 이민자 수로 합친 값
+        const c = cit(k), m = mig(k);
+        if (c === m || !people()) return c;
+        const t = people().totals('house');
+        return t.cit + t.mig > 0 ? r1((t.cit * c + t.mig * m) / (t.cit + t.mig)) : c;
+    }
+    const setCit = (k, v) => { N.approval[k] = r1(clamp(Number(v) || 0)); if (!split()) N.approvalMig[k] = N.approval[k]; };
+    const setMig = (k, v) => { if (!split()) { setCit(k, v); return; } N.approvalMig[k] = r1(clamp(Number(v) || 0)); };
+    // 기사 · 사건 · 허니문처럼 나라 전체에 미치는 변화 — 시민과 이민자에 똑같이. 실제로 움직인 폭을 돌려준다
+    function shift(k, dc, dm = dc) {
+        const c = cit(k), m = mig(k), two = split();
+        setCit(k, c + dc); if (two) setMig(k, m + dm);
+        return { d: cit(k) - c, m: mig(k) - m };
+    }
 
     // ---------------------------------------------------------------
     // 날짜 · 정당 · 정부
@@ -110,8 +136,9 @@
         const t = today();
         const last = N.history[N.history.length - 1];
         const key = t ? t.key : (last ? last.key + 1 : 1);
-        const e = { key, label: t ? labelOf(key) : i18n('sim.news.7', { history: N.history.length + 1 }), probs: {}, appr: { ...N.approval } };
-        realParties().forEach(p => { e.probs[p.id] = r1(probOf(p)); });
+        const keys = Object.keys(N.approval), e = { key, label: t ? labelOf(key) : i18n('sim.news.7', { history: N.history.length + 1 }), probs: {}, appr: Object.fromEntries(keys.map(k => [k, head(k)])) };
+        if (keys.some(k => cit(k) !== mig(k))) e.by = { cit: Object.fromEntries(keys.map(k => [k, cit(k)])), mig: Object.fromEntries(keys.map(k => [k, mig(k)])) };
+        asCitizen(() => realParties().forEach(p => { e.probs[p.id] = r1(probOf(p)); }));
         const i = N.history.findIndex(h => h.key === key);
         if (i >= 0) N.history[i] = e; else { N.history.push(e); N.history.sort((a, b) => a.key - b.key); }
         if (N.history.length > 3000) N.history.splice(0, N.history.length - 3000);
@@ -144,9 +171,8 @@
         if (!delta) return;
         if (ef.target === 'approval') {
             const w = ef.which || 'cabinet';
-            const before = Number(N.approval[w]) || 0, after = clamp(before + delta);
-            N.approval[w] = r1(after);
-            log.push({ k: 'appr', w, d: N.approval[w] - before });
+            if (!(w in N.approval)) return;
+            log.push({ k: 'appr', w, ...shift(w, delta) });
             return;
         }
         const p = partyById(ef.partyId);
@@ -172,7 +198,7 @@
         });
     }
     function revert(l) {
-        if (l.k === 'appr') { N.approval[l.w] = r1(clamp((Number(N.approval[l.w]) || 0) - l.d)); return; }
+        if (l.k === 'appr') { shift(l.w, -l.d, -(l.m ?? l.d)); return; }
         if (l.k === 'prob') { const cur = elecStore?.[l.ch]?.[l.pid]; if (cur) cur.prob = r1(clamp((Number(cur.prob) || 0) - l.d)); return; }
         if (l.k === 'tend') { const row = districtSvgTendency?.[l.key]?.[l.ch]; if (row && l.pid in row) row[l.pid] = r1(clamp((Number(row[l.pid]) || 0) - l.d)); }
     }
@@ -183,7 +209,7 @@
         const md = media(), stop = md && !force ? md.gate(a) : '';
         if (stop) { if (!quiet) showCustomAlert(stop); refresh(); return false; }
         const log = [], eff = md ? md.adjust(a) : (a.effects || []);
-        eff.forEach(ef => applyEffect(ef, a.scope, log));
+        asCitizen(() => eff.forEach(ef => applyEffect(ef, a.scope, log)));
         if (md && JSON.stringify(eff) !== JSON.stringify(a.effects || [])) a.adj = eff; else delete a.adj;
         delete a.censored;
         a.applied = log;
@@ -196,7 +222,7 @@
     }
     function unpublish(a) {
         if (!a || a.status !== 'published') return;
-        (a.applied || []).slice().reverse().forEach(revert);
+        asCitizen(() => (a.applied || []).slice().reverse().forEach(revert));
         a.applied = [];
         delete a.adj;
         a.status = 'draft';
@@ -226,8 +252,8 @@
         }
         const before = Number(N.approval.cabinet) || 0;
         targets().forEach(t => {
-            const v = Number(N.approval[t.key]) || 0;
-            N.approval[t.key] = r1(clamp(v + de + ((Number(A.base) || 0) - v) * (Number(A.decay) || 0) / 100));
+            const to = v => de + ((Number(A.base) || 0) - v) * (Number(A.decay) || 0) / 100;
+            shift(t.key, to(cit(t.key)), to(mig(t.key)));
         });
         // 여당 지지율 연동 — 내각 지지율이 움직인 만큼(비율) 집권 세력 정당들의 지지율이 지지율 비례로 따라 움직임
         const dc = (Number(N.approval.cabinet) || 0) - before;
@@ -250,7 +276,7 @@
             if (N.auto.on && b && a.key > b.key) {
                 const months = Math.min(240, Math.floor((dayNum(a.key) - dayNum(b.key)) / 30.44 + (N.auto._carry || 0)));
                 N.auto._carry = ((dayNum(a.key) - dayNum(b.key)) / 30.44 + (N.auto._carry || 0)) - months;
-                for (let i = 0; i < months; i++) autoMonth();
+                asCitizen(() => { for (let i = 0; i < months; i++) autoMonth(); });
             }
             snapshot();
             afterChange();
@@ -262,7 +288,7 @@
     if (typeof origApply === 'function') window.elecApplyToParliament = function () {
         const r = origApply.apply(this, arguments);
         setTimeout(() => {
-            if (N.auto.on && Number(N.auto.honeymoon)) targets().forEach(t => { N.approval[t.key] = r1(clamp((Number(N.approval[t.key]) || 0) + Number(N.auto.honeymoon))); });
+            if (N.auto.on && Number(N.auto.honeymoon)) targets().forEach(t => shift(t.key, Number(N.auto.honeymoon)));
             snapshot();
             refresh();
         }, 0);
@@ -277,12 +303,14 @@
         const bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
         if (!bar) return;
         bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabArticles" onclick="elecSwitchSub('articles')">${esc(i18n('sim.news.10'))}</button>`));
-        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabApproval" onclick="elecSwitchSub('approval')">${esc(i18n('sim.news.11'))}</button>`));
+        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabApproval" onclick="elecSwitchSub('approval')">${esc(i18n('sim.news.apprCit'))}</button>`));
+        bar.appendChild(el(`<button class="sub-tab-btn" id="elecSubTabMapproval" onclick="elecSwitchSub('mapproval')">${esc(i18n('sim.news.apprMig'))}</button>`));
         wrap.appendChild(el(`<div id="elecSubArticles" class="sub-tab-content"></div>`));
         wrap.appendChild(el(`<div id="elecSubApproval" class="sub-tab-content"></div>`));
+        wrap.appendChild(el(`<div id="elecSubMapproval" class="sub-tab-content"></div>`));
     })();
     // 하위 탭 → 그리는 함수. 언론사 · 여론조사(js/media.js)는 HemiNews.addSub로 더한다
-    const SUBS = { articles: () => renderArticles(), approval: () => renderApproval() };
+    const SUBS = { articles: () => renderArticles(), approval: () => renderApproval(false), mapproval: () => renderApproval(true) };
     const MY_SUBS = Object.keys(SUBS);
     function addSub(key, label, render, view) {
         const wrap = document.getElementById('mainContentElection'), bar = wrap && wrap.querySelector(':scope > .sub-tab-container');
@@ -300,6 +328,7 @@
             MY_SUBS.forEach(s => { document.getElementById('elecSubTab' + cap(s))?.classList.remove('active'); document.getElementById('elecSub' + cap(s))?.classList.remove('active'); });
             return origSwitch.apply(this, arguments);
         }
+        if (typeof window.HemiOpinionLayer === 'function') window.HemiOpinionLayer('citizen', sub); // 이민자 화면에서 바로 넘어와도 시민 값으로 되돌린다
         document.querySelectorAll('#mainContentElection > .sub-tab-container .sub-tab-btn').forEach(b => b.classList.toggle('active', b.id === 'elecSubTab' + cap(sub)));
         document.querySelectorAll('#mainContentElection > .sub-tab-content').forEach(c => c.classList.toggle('active', c.id === 'elecSub' + cap(sub)));
         // 지역구 · 성향 지도가 남아 있으면 의석 화면으로, 그리고 오른쪽에 여론 · 기사 화면
@@ -307,7 +336,7 @@
             const act = document.querySelector('.disp-tab-btn.active')?.dataset.tab;
             if (act === 'district' || act === 'tendency' || act === 'region') switchDispTab('house');
         } catch (e) { /* 화면 없음 */ }
-        if (sub === 'approval') ui.view = 'trend';
+        if (sub === 'approval' || sub === 'mapproval') ui.view = 'trend';
         if (sub === 'articles' && ui.view !== 'trend') ui.view = 'paper';
         if (SUB_VIEW[sub]) ui.view = SUB_VIEW[sub];
         renderLeft();
@@ -610,29 +639,31 @@
     // ---------------------------------------------------------------
     // 왼쪽: 국정 지지율
     // ---------------------------------------------------------------
-    function renderApproval() {
-        const host = document.getElementById('elecSubApproval');
+    function renderApproval(migrant) {
+        const host = document.getElementById(migrant ? 'elecSubMapproval' : 'elecSubApproval');
         if (!host) return;
+        const val = migrant ? mig : cit, put = migrant ? setMig : setCit;
+        const all = k => (cit(k) === mig(k) ? '' : esc(i18n('sim.news.apprAll', { all: head(k).toFixed(1), cit: cit(k).toFixed(1), mig: mig(k).toFixed(1) })));
         const tg = targets(), A = N.auto;
         const last = N.history[N.history.length - 1];
         const hasEcon = !!econ();
         host.innerHTML = `<div class="nw-wrap">
-            <div class="nw-intro">${esc(i18n('sim.news.73'))}</div>
+            <div class="nw-intro">${esc(i18n(migrant ? 'sim.news.apprMigIntro' : 'sim.news.73'))}</div>
             ${tg.map(t => {
-                const v = Number(N.approval[t.key]) || 0;
-                const prev = last && last.appr ? Number(last.appr[t.key]) : null;
+                const v = val(t.key), was = last && ((last.by && last.by[migrant ? 'mig' : 'cit']) || last.appr);
+                const prev = was ? Number(was[t.key]) : null;
                 const d = prev != null ? r1(v - prev) : 0;
                 return `<div class="nw-appr" data-appr="${t.key}">
                     <div class="nw-appr-head"><b>${esc(t.label)}</b>${t.name ? `<span class="nw-dim">${esc(t.name)}</span>` : ''}<span class="nw-grow"></span>
                         <span class="nw-appr-v">${v.toFixed(1)}%</span>${d ? `<span class="nw-delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}</div>
                     <div class="nw-row"><input type="range" min="0" max="100" step="0.5" value="${v}" class="nw-grow" data-range><input class="nw-in nw-num" type="number" min="0" max="100" step="0.1" value="${v}" data-num></div>
                     <div class="nw-meter"><i style="width:${v}%"></i></div>
+                    <div class="nw-dim nw-appr-all">${all(t.key)}</div>
                 </div>`;
             }).join('')}
             <div class="nw-row"><button type="button" class="nw-btn" data-rec>${esc(i18n('sim.news.74'))}</button><button type="button" class="nw-btn" data-trend>${esc(i18n('sim.news.75'))}</button>
                 <span class="nw-dim"><span>${esc(i18n('sim.legis.99'))}</span> ${N.history.length}</span>${N.history.length ? `<button type="button" class="nw-btn nw-danger" data-clear>${esc(i18n('sim.news.76'))}</button>` : ''}</div>
-
-            <div class="nw-sec">${esc(i18n('sim.news.77'))}</div>
+            ${migrant ? '' : `<div class="nw-sec">${esc(i18n('sim.news.77'))}</div>
             <label class="nw-check nw-switch"><input type="checkbox" data-auto ${A.on ? 'checked' : ''}> ${esc(i18n('sim.news.78'))}</label>
             <div class="nw-rules ${A.on ? '' : 'off'}">
                 <div class="nw-rule"><span>${esc(i18n('sim.news.79'))}</span><input class="nw-in nw-num" type="number" min="0" max="3" step="0.1" data-rule="econ" value="${A.econ}"><span class="nw-dim">${hasEcon ? esc(i18n('sim.news.80')) : esc(i18n('sim.news.81'))}</span></div>
@@ -640,15 +671,16 @@
                 <div class="nw-rule"><span>${esc(i18n('sim.news.84'))}</span><input class="nw-in nw-num" type="number" min="0" max="100" step="5" data-rule="couple" value="${A.couple}"><span class="nw-dim">${esc(i18n('sim.news.85'))}</span></div>
                 <div class="nw-rule"><span>${esc(i18n('sim.news.86'))}</span><input class="nw-in nw-num" type="number" min="0" max="30" step="1" data-rule="honeymoon" value="${A.honeymoon}"><span class="nw-dim">${esc(i18n('sim.news.87'))}</span></div>
                 <div class="nw-dim nw-small">${esc(i18n('sim.news.88'))}</div>
-            </div>
+            </div>`}
         </div>`;
         host.querySelectorAll('[data-appr]').forEach(box => {
             const k = box.dataset.appr, rg = box.querySelector('[data-range]'), nu = box.querySelector('[data-num]');
             const set = (v, done) => {
-                N.approval[k] = r1(clamp(Number(v) || 0));
-                rg.value = N.approval[k]; nu.value = N.approval[k];
-                box.querySelector('.nw-appr-v').textContent = N.approval[k].toFixed(1) + '%';
-                box.querySelector('.nw-meter i').style.width = N.approval[k] + '%';
+                put(k, v); const now = val(k);
+                rg.value = now; nu.value = now;
+                box.querySelector('.nw-appr-v').textContent = now.toFixed(1) + '%';
+                box.querySelector('.nw-meter i').style.width = now + '%';
+                box.querySelector('.nw-appr-all').innerHTML = all(k);
                 if (done) { snapshot(); if (dispActive()) renderDisp(); }
             };
             rg.oninput = () => set(rg.value, false); rg.onchange = () => set(rg.value, true);
@@ -657,7 +689,8 @@
         host.querySelector('[data-rec]').onclick = () => { snapshot(); toast(i18n('sim.news.89')); refresh(); };
         host.querySelector('[data-trend]').onclick = () => { ui.view = 'trend'; showDisp(); };
         host.querySelector('[data-clear]')?.addEventListener('click', () => showCustomConfirm(i18n('sim.news.90'), () => { N.history = []; refresh(); }));
-        host.querySelector('[data-auto]').onchange = e => { N.auto.on = e.target.checked; renderApproval(); };
+        if (migrant) return;
+        host.querySelector('[data-auto]').onchange = e => { N.auto.on = e.target.checked; renderApproval(false); };
         host.querySelectorAll('[data-rule]').forEach(inp => { inp.onchange = () => { N.auto[inp.dataset.rule] = Number(inp.value) || 0; }; });
     }
 
@@ -713,7 +746,7 @@
         const lead = list.find(a => a.photo) || list[0];
         const rest = list.filter(a => a !== lead).slice(0, 12);
         const snippet = (s, n) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
-        const appr = targets().map(tg => `<span><span>${esc(tg.label)}</span> <b>${(Number(N.approval[tg.key]) || 0).toFixed(1)}%</b></span>`).join('');
+        const appr = targets().map(tg => `<span><span>${esc(tg.label)}</span> <b>${head(tg.key).toFixed(1)}%</b></span>`).join('');
         return `<div class="nw-paper">
             <div class="nw-mast"><div class="nw-mast-name">${esc(mast)}</div><div class="nw-mast-date"><span>${esc(t ? labelOf(t.key) : '')}</span> · <span>${esc(i18n('sim.news.99'))}</span> ${list.length}</div><div class="nw-mast-appr"><span>${esc(i18n('sim.news.11'))}</span> ${appr}</div></div>
             <article class="nw-lead" data-read="${esc(lead.id)}">
@@ -739,6 +772,9 @@
         const series = [
             ...top.map(p => ({ id: 'p:' + p.id, name: p.name, color: p.color || '#888', dash: false, vals: H.map(h => (h.probs && h.probs[p.id] != null ? Number(h.probs[p.id]) : null)) })),
             ...targets().map((t, i) => ({ id: 'a:' + t.key, name: i18n('sim.news.100', { label: t.label }), color: ['#ffd166', '#f78c6b', '#c0c0c0'][i] || '#ccc', dash: true, vals: H.map(h => (h.appr && h.appr[t.key] != null ? Number(h.appr[t.key]) : null)) })),
+            // 시민과 이민자가 달랐던 적이 있으면 따로 볼 수 있는 선도
+            ...(H.some(h => h.by) ? targets().flatMap((t, i) => [['cit', 'sim.people.57', ['#ffe3a1', '#ffbfa8', '#e4e4e4'][i]], ['mig', 'sim.people.71', ['#b8860b', '#b5523a', '#7f8790'][i]]].map(([by, who, color]) => ({
+                id: `a:${t.key}:${by}`, name: `${i18n('sim.news.100', { label: t.label })} (${i18n(who)})`, color: color || '#ccc', dash: true, vals: H.map(h => { const o = (h.by && h.by[by]) || h.appr; return o && o[t.key] != null ? Number(o[t.key]) : null; }) }))) : []),
         ];
         if (!trendSel) trendSel = new Set([...top.slice(0, 6).map(p => 'p:' + p.id), 'a:cabinet', ...targets().filter(t => t.key !== 'cabinet').slice(0, 1).map(t => 'a:' + t.key)]);
         return { H, series };
@@ -866,7 +902,7 @@
         g.fillStyle = pal.text; g.font = `bold 34px ${pal.font}`; g.textAlign = 'center';
         g.fillText(ui.outlet || (nation ? `${nation} ${tr(i18n('sim.news.92'))}` : tr(i18n('sim.news.97'))), W / 2, 62);
         g.font = `14px ${pal.font}`; g.fillStyle = pal.dim;
-        g.fillText(`${t ? tr(labelOf(t.key)) : ''} · ${tr(i18n('sim.news.99'))} ${list.length} · ${tr(i18n('sim.news.11'))} ${targets().map(tg => `${tr(tg.label)} ${(Number(N.approval[tg.key]) || 0).toFixed(1)}%`).join(' · ')}`, W / 2, 92);
+        g.fillText(`${t ? tr(labelOf(t.key)) : ''} · ${tr(i18n('sim.news.99'))} ${list.length} · ${tr(i18n('sim.news.11'))} ${targets().map(tg => `${tr(tg.label)} ${head(tg.key).toFixed(1)}%`).join(' · ')}`, W / 2, 92);
         g.textAlign = 'left';
         g.strokeStyle = pal.text; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, 110); g.lineTo(W - pad, 110); g.stroke();
         let y = 130;
@@ -887,9 +923,10 @@
     // ---------------------------------------------------------------
     window.HemiNews = {
         get state() { return N; },
-        approval: k => (k in N.approval ? Number(N.approval[k]) || 0 : null),
-        setApproval(k, v) { if (!(k in N.approval)) return; N.approval[k] = r1(clamp(Number(v) || 0)); snapshot(); refresh(); },
-        addApproval(k, v) { if (!(k in N.approval)) return; N.approval[k] = r1(clamp((Number(N.approval[k]) || 0) + (Number(v) || 0))); snapshot(); refresh(); },
+        approval: (k, who) => (k in N.approval ? (who === 'citizen' ? cit : who === 'migrant' ? mig : head)(k) : null), // who를 안 적으면 전체
+        setApproval(k, v) { if (!(k in N.approval)) return; setCit(k, v); setMig(k, v); snapshot(); refresh(); },
+        addApproval(k, v) { if (!(k in N.approval)) return; shift(k, Number(v) || 0); snapshot(); refresh(); },
+        syncMigrants() { N.approvalMig = { ...N.approval }; }, // "시민 / 이민자 따로 정하기"를 켜고 끌 때 — 시민과 같은 값에서 (js/people.js)
         // 스크립트 모드 "article" 효과 — { title, subtitle, body, outlet, reporter, type, effects:[{ party|approval, add }] }
         publishNew(o, partyRef) {
             if (!o || typeof o !== 'object') return null;

@@ -43,10 +43,10 @@
                 'unlinkPostFromSeat', 'setSplitDissolutionHolders', 'setConstructiveNoConfidence', 'setDissolutionScope', 'setMartialLawSuspendParliament', 'lockPmMajority', 'unlockPmMajority'],
         },
         opinion: {
-            tabs: ['elecSubProb', 'elecSubTendency', 'elecSubApproval'],
+            tabs: ['elecSubProb', 'elecSubTendency', 'elecSubApproval', 'elecSubMapproval'],
             fns: ['elecSetProb', 'elecSetErr', 'tendencySetStrength', 'regionSetTendency', 'districtSvgSetTendency', 'regionClearDistrictTendencies', 'peopleSetCitizens'],
             // 국정 지지율 화면은 js/news.js 안의 처리 — 바꾸는 칸을 꺼 둔다
-            controls: ['#elecSubApproval [data-appr] input', '#elecSubApproval [data-auto]', '#elecSubApproval [data-rule]', '#elecSubApproval [data-clear]'],
+            controls: ['#elecSubApproval [data-appr] input', '#elecSubMapproval [data-appr] input', '#elecSubMapproval [data-clear]', '#elecSubApproval [data-auto]', '#elecSubApproval [data-rule]', '#elecSubApproval [data-clear]'],
         },
         economy: {
             tabs: ['contentEcoScenario', 'contentEcoEvents', 'contentEcoItems'],
@@ -130,7 +130,7 @@
         seats: s => ({ seats: ((s.parliament && s.parliament.parties) || []).map(p => pick(p, ['id', ...SEAT_FIELDS])), listMembers: s.parliament && s.parliament.listMembers, district: s.election && s.election.district && s.election.district.members }),
         elections: s => ({ systemType: s.config && s.config.systemType, el: pick(s.election, ['presElectionMode', 'presElectionChamberBasis', 'electionKind', 'regionSystem']), district: s.election && s.election.district && { ...s.election.district, members: undefined } }),
         government: s => ({ cfg: pick(s.config, ['govType', 'vetoHolder', 'emergencyPowers', 'president', 'pm', 'deputyPms', 'collectiveChair', 'cabinetMembers', 'cabinetRoleLabels', 'pmNominee', 'splitDissolutionHolders', 'constructiveNoConfidence', 'pmMajorityLocked', 'pmDirectElectionEnabled']), coalitions: s.parliament && s.parliament.coalitions, ruling: ((s.parliament && s.parliament.parties) || []).map(p => [p.id, !!p.isRuling]) }),
-        opinion: s => ({ prob: s.election && s.election.elecStore, tendency: s.election && s.election.tendency, approval: s.news && s.news.approval, auto: s.news && s.news.auto }),
+        opinion: s => ({ prob: s.election && s.election.elecStore, tendency: s.election && s.election.tendency, approval: s.news && [s.news.approval, s.news.approvalMig], auto: s.news && s.news.auto }),
         economy: s => ({ economy: pick(s.economy, ['defs', 'rules', 'ruleStart', 'thresholds', 'sched', 'preset']) }), // 편집 화면이 고치는 정의 · 규칙 · 예정 사건 (흐름 기록 hist는 날짜가 가면 바뀌므로 빼고)
     };
     function undoEvent() {
