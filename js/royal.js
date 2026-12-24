@@ -500,7 +500,7 @@
                             </div>
                             <input type="text" value="${esc(c.title)}" data-cf="title" placeholder="${esc(i18n('sim.royal.127'))}">
                             <div class="royal-chips">${(c.partyIds || []).map(pid => { const p = partyById(pid); return p ? `<span class="royal-chip" style="--pc:${esc(p.color)}">${esc(p.abbr || p.name)}<button data-ic type="button" data-unback="${esc(pid)}" title="${esc(i18n('sim.royal.128'))}">✕</button></span>` : ''; }).join('')}
-                                <select data-cf="back" class="royal-back"><option value="">${esc(i18n('sim.royal.129'))}</option>${parties.filter(p => !isInd(p) && !(c.partyIds || []).map(String).includes(String(p.id))).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+                                <select data-cf="back" class="royal-back"><option value="">${esc(i18n('sim.royal.129'))}</option>${livingParties().filter(p => !isInd(p) && !(c.partyIds || []).map(String).includes(String(p.id))).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
                             </div>
                         </div>
                     </div>`;

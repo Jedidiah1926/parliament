@@ -123,7 +123,7 @@
         // 대통령/총리/국무위원의 당적 선택 <select> 옵션 — 무소속 가상 정당은 목록에서 제외하고
         // 빈 값("")을 기본 "무소속"으로 취급한다 (의석에 영향 없는 표시 전용 소속이므로)
         function partySelectOptionsHtml(selectedId) {
-            const real = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+            const real = livingParties([selectedId]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
             return `<option value="">${escapeHtmlText(i18n('sim.core.4'))}</option>` + real.map(p =>
                 `<option value="${p.id}" ${String(p.id) === String(selectedId) ? 'selected' : ''}>${p.name}</option>`
             ).join('');
@@ -2329,6 +2329,7 @@
 
         // 원외정당 접기/펼치기 상태 (실제 정당 목록은 parties에서 의석 0인 것을 그때그때 걸러냄)
         let extraPartiesCollapsed = true;
+        let dissolvedPartiesCollapsed = true; // 의회 › 정당 목록 맨 아래 "해산된 정당" 묶음
 
         let currentTab = 'house';
 
@@ -7857,10 +7858,11 @@
             simulate(); refreshUI();
         }
 
+        function partyCardCollapsed(p) { return p._collapsed ?? (p.status === 'dissolved'); } // 해산된 정당은 한 줄로 접혀 있는 게 기본
         function togglePartyCollapse(pid) {
             const p = parties.find(x=>x.id===pid);
             if(!p) return;
-            p._collapsed = !p._collapsed;
+            p._collapsed = !partyCardCollapsed(p);
             renderPartyInfoList();
         }
 
@@ -7935,7 +7937,7 @@
             const inKey = inKeyFor(type);
 
             const visibleParties = parties.map((p,idx)=>({...p,originalIdx:idx}))
-                .filter(p => p[inKey]);
+                .filter(p => p[inKey] && (p.status !== 'dissolved' || p[seatKeyFor(type)] > 0));
 
             if(visibleParties.length === 0) {
                 container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.7'))}</div>`;
@@ -8012,11 +8014,11 @@
         // 의회>설정 하원/상원/삼원 리스트는 전체 정당 중 필터링된 부분집합만 보여주므로,
         // 화면상 순서를 전역 parties 배열에 정확히 반영하는 전용 드래그 유틸리티
         function reorderGlobalPartiesForChamber(type, newOrderIds) {
-            const inKey = inKeyFor(type);
+            const shown = new Set(newOrderIds); // 목록에 없는 정당(그 원에 없거나 해산됨)은 제자리에
             let insertAt = -1;
             const remaining = [];
             parties.forEach(p => {
-                if(p[inKey]) {
+                if(shown.has(p.id)) {
                     if(insertAt === -1) insertAt = remaining.length;
                 } else {
                     remaining.push(p);
@@ -8155,7 +8157,8 @@
                 div.style.borderLeftColor = coal.color;
                 // "무소속" 정당은 여러 무소속 의원을 뭉뚱그린 가상 정당이라 연정 체크박스 목록에서는 제외 —
                 // 개별 무소속 의원 배정은 아래 memberIndRows/extIndRows(무소속 탭 관리)로만 표시한다.
-                const nonIndParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+                // 해산된 정당은 빼되, 예전 세이브에서 이미 들어 있던 것은 체크를 풀 수 있게 남긴다
+                const nonIndParties = livingParties([...coal.members, ...(coal.externalSupporters || [])]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
                 const memberParties = nonIndParties.filter(p=>coal.members.includes(p.id));
                 let memberChecks = nonIndParties.map(p=>{
                     const hasFactions = (p.factions||[]).length > 0;
@@ -8267,7 +8270,7 @@
             singleHeader.style.cssText = 'margin-top:20px;border-top:1px dashed #444;color:#666;padding-top:8px;';
             singleHeader.innerText = i18n('sim.party.24');
             container.appendChild(singleHeader);
-            parties.forEach(p => {
+            parties.filter(p => p.status !== 'dissolved' || p.isRuling).forEach(p => {
                 const div = document.createElement('div');
                 div.className = `ruling-selector ${p.isRuling?'active':''}`;
                 div.onclick = () => setRuling('party', p.id);
@@ -8322,6 +8325,7 @@
             const bgToggle = (cur, pid, fid) => `<span class="system-radio-group logo-bg-toggle" title="${escapeHtmlText(i18n('sim.party.26'))}" style="margin:0;display:inline-flex;align-items:center;"><span style="font-size:0.72rem;color:#777;padding:0 4px;">${escapeHtmlText(i18n('sim.party.27'))}</span>
                 ${[['party', escapeHtmlText(i18n('sim.party.28'))], ['white', escapeHtmlText(i18n('sim.party.29'))], ['none', escapeHtmlText(i18n('sim.party.30'))]].map(([k, t]) => `<button type="button" class="system-radio-btn ${(cur === 'white' || cur === 'none' ? cur : 'party') === k ? 'active' : ''}" style="font-size:0.72rem;padding:2px 8px;white-space:nowrap;flex:none;" onclick="setLogoBg(${idArg(pid)},${idArg(fid)},'${k}')">${t}</button>`).join('')}</span>`;
             container.innerHTML = parties.map((p, idx) => {
+                if(p.status === 'dissolved') return '';
                 const factions = (p.factions || []).map(f => {
                     const fc = f.usePartyColor ? p.color : f.color;
                     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#060810;border:1px solid #1e2030;border-left:3px solid ${fc};">
@@ -8832,7 +8836,7 @@
         let partyMergeFactionSel = {};     // { 정당 id: Set(파벌 id) } — 정당 일부(고른 파벌만)가 떨어져 나와 합쳐지는 경우
         let partyMergeIdeologyTouched = false; // 사용자가 새 정당 이념을 직접 고르기 전까진 합쳐지는 최대 정당의 이념을 따라감
 
-        function mergeablePartyList() { return parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID); }
+        function mergeablePartyList() { return livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID); }
 
         function partySeatSummaryText(p) {
             return chamberList().map(ch => `${chamberDisplayName(ch)} ${p[seatKeyFor(ch)] || 0}`).join(' · ');
@@ -9243,7 +9247,7 @@
         function extraParliamentaryPartyList(chamber) {
             const inKey = inKeyFor(chamber);
             const seatKey = seatKeyFor(chamber);
-            return parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey] && (p[seatKey]||0) === 0);
+            return livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey] && (p[seatKey]||0) === 0);
         }
 
         function renderExtraPartiesSection(chamber) {
@@ -9284,6 +9288,25 @@
             return '';
         }
 
+        // 해산되지 않은 정당 — 고르는 목록 · 입력 목록은 이것으로 만든다.
+        // keepIds에 든 정당은 해산됐어도 남긴다 (이미 골라 둔 값이 목록에서 사라져 엉뚱한 값으로 보이지 않게)
+        function livingParties(keepIds) {
+            const keep = new Set((keepIds || []).filter(x => x != null && x !== '').map(String));
+            return parties.filter(p => p.status !== 'dissolved' || keep.has(String(p.id)));
+        }
+        // 해산하면 이름이 "*해산됨*"으로 바뀌므로, 정당을 구별해야 하는 곳에서는 원래 이름을 쓴다
+        function partyOriginalName(p) { return (p.status === 'dissolved' && p._nameBeforeDissolution) || p.name; }
+        // 해산된 정당은 연정 · 각외협력 · 집권에서 빠진다 (파벌 단위로 들어가 있던 것도)
+        function dropPartyFromGovernment(p) {
+            const mine = x => String(x) === String(p.id) || String(x).startsWith(p.id + '__');
+            p.isRuling = false;
+            coalitions.forEach(c => {
+                c.members = (c.members || []).filter(x => !mine(x));
+                if(Array.isArray(c.externalSupporters)) c.externalSupporters = c.externalSupporters.filter(x => !mine(x));
+                if(c.leadPartyId != null && mine(c.leadPartyId)) c.leadPartyId = null;
+            });
+        }
+
         // 정당 상태 전환 — 해산되면 이름·약칭을 저장해두고 "*해산됨*"으로 고정, 의석을 모두 비움.
         // 해산에서 벗어나면(활동중/활동금지) 저장해둔 원래 이름·약칭을 복원.
         function updatePartyStatus(i, newStatus) {
@@ -9297,6 +9320,7 @@
                 p.abbr = p._abbrBeforeDissolution ?? p.abbr;
                 delete p._nameBeforeDissolution;
                 delete p._abbrBeforeDissolution;
+                delete p._collapsed;
             }
             if(newStatus === 'dissolved') {
                 p._nameBeforeDissolution = p.name;
@@ -9305,6 +9329,8 @@
                 p.abbr = i18n('sim.extraParl.2');
                 p.seatsHouse = 0; p.seatsSenate = 0; p.seatsThird = 0;
                 (p.factions||[]).forEach(f => { f.seatsHouse = 0; f.seatsSenate = 0; f.seatsThird = 0; });
+                delete p._collapsed;
+                dropPartyFromGovernment(p);
             }
             p.status = newStatus;
             simulate(); refreshUI(); elecUpdateAllBars();
@@ -9821,7 +9847,7 @@
         function renderFraudTab() {
             const container = document.getElementById('fraudPartyList');
             if(!container) return;
-            const list = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+            const list = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
             if(list.length === 0) { container.innerHTML = `<div class="fl-empty">${escapeHtmlText(i18n('sim.fraud.27'))}</div>`; return; }
             container.innerHTML = list.map(p => `
                 <div class="fl-card" style="--pc:${p.color};">
@@ -9856,23 +9882,55 @@
             // 그렇게 잘못 지정된 정당은 무소속으로 취급돼 이 목록에서 통째로 숨겨져 삭제할 방법이 없었으므로,
             // 진짜 시스템 관리 무소속 정당(첫 번째로 찾은 것) 하나만 숨기고 나머지는 정상 노출해 삭제/재지정이 가능하게 함
             const canonicalIndParty = parties.find(x => x.ideologyId === IND_IDEOLOGY_ID);
+            const dissolvedCount = parties.filter(p => p !== canonicalIndParty && p.status === 'dissolved').length;
+            const dissolvedBox = document.createElement('div'); // 해산된 정당은 목록 맨 아래에 접어서 모아 둔다
+            dissolvedBox.id = 'dissolvedPartyList';
+            // 끌어서 옮길 때는 화면에 보이는 정당끼리만 자리를 바꾸고, 무소속 · 해산된 정당은 제자리에 둔다
+            const order = parties.filter(p => p !== canonicalIndParty && p.status !== 'dissolved');
+            const commitOrder = () => {
+                const moving = new Set(order);
+                const slots = parties.map((p, i) => moving.has(p) ? i : -1).filter(i => i >= 0);
+                if(slots.some((at, i) => parties[at] !== order[i])) { slots.forEach((at, i) => { parties[at] = order[i]; }); manualSort = true; }
+                renderPartyInfoList();
+            };
             parties.forEach((p, idx) => {
                 if(p === canonicalIndParty) return; // 무소속은 정당>무소속 탭에서 별도 관리
+                const gone = p.status === 'dissolved';
+                if(gone && dissolvedPartiesCollapsed) return;
                 const div = document.createElement('div');
-                div.className = `card-item drag-card-party ${p.isRuling?'is-ruling':''}`;
+                div.className = `card-item ${gone ? 'party-dissolved' : 'drag-card-party'} ${p.isRuling?'is-ruling':''}`;
                 div.style.borderLeftColor = p.color;
-                const collapsed = p._collapsed ?? false;
+                const collapsed = partyCardCollapsed(p);
                 const bodyId = `partyBody_${p.id}`;
+                const statusSelect = style => `<select data-party-status onchange="updatePartyStatus(${idx},this.value)" style="${style}">
+                            <option value="active" ${(!p.status||p.status==='active')?'selected':''}>${escapeHtmlText(i18n('sim.fraud.34'))}</option>
+                            <option value="banned" ${p.status==='banned'?'selected':''}>${escapeHtmlText(i18n('sim.vote.32'))}</option>
+                            <option value="dissolved" ${gone?'selected':''}>${escapeHtmlText(i18n('sim.export.3'))}</option>
+                        </select>`;
+                if(gone && collapsed) {
+                    div.innerHTML = `
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <span onclick="togglePartyCollapse(${p.id})" style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;">
+                            <span style="color:#888;font-size:0.85rem;flex-shrink:0;">▶</span>
+                            <span style="width:9px;height:9px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
+                            <span class="party-dissolved-name" style="min-width:0;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(partyOriginalName(p))}</span>
+                        </span>
+                        ${statusSelect('flex-shrink:0;width:auto;font-size:0.8rem;')}
+                        <button data-ic class="remove-btn" onclick="removeParty(${idx})">✕</button>
+                    </div>`;
+                    dissolvedBox.appendChild(div);
+                    return;
+                }
                 div.innerHTML = `
                     <!-- 행1: 드래그핸들 + 접기토글 + 색상 + 약칭 + X (항상 보임) -->
                     <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
-                        <span class="drag-handle">⋮⋮</span>
+                        ${gone ? '' : '<span class="drag-handle">⋮⋮</span>'}
                         <span onclick="togglePartyCollapse(${p.id})" style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;">${collapsed?'▶':'▼'}</span>
                         <div class="color-input-group" style="flex-shrink:0;">
                             <input type="text" class="hex-input" value="${p.color}" onchange="updatePartyColorText(this,${idx})">
                             <input type="color" value="${p.color}" oninput="updatePartyColorPicker(this,${idx})">
                         </div>
-                        <input type="text" value="${p.abbr||''}" onchange="updateParty(${idx},'abbr',this.value)" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.fraud.31'))}"
+                        <input type="text" value="${(gone && p._abbrBeforeDissolution) || p.abbr || ''}" onchange="updateParty(${idx},'abbr',this.value)" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.fraud.31'))}"
                             ${p.status==='dissolved'?'disabled':''}
                             style="flex:1;min-width:0;font-size:0.85rem;text-align:center;color:${p.status==='dissolved'?'var(--tno-alert)':'#aaa'};${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
                         <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.fraud.32'))}" onclick="duplicateParty(${idx})">⧉</button>
@@ -9880,7 +9938,7 @@
                     </div>
                     <!-- 행2: 당명 (항상 보임) -->
                     <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-                        <input type="text" value="${p.name}" onchange="updateParty(${idx},'name',this.value)" placeholder="${escapeHtmlText(i18n('sim.fraud.33'))}"
+                        <input type="text" value="${escapeHtmlText(partyOriginalName(p))}" onchange="updateParty(${idx},'name',this.value)" placeholder="${escapeHtmlText(i18n('sim.fraud.33'))}"
                             ${p.status==='dissolved'?'disabled':''}
                             style="flex:1;min-width:0;font-size:1rem;box-sizing:border-box;${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
                         ${partyStatusBadge(p)}
@@ -9891,11 +9949,7 @@
                     </div>
                     <!-- 행3.5: 정당 상태 (항상 보임) -->
                     <div style="margin-bottom:6px;">
-                        <select onchange="updatePartyStatus(${idx},this.value)" style="width:100%;">
-                            <option value="active" ${(!p.status||p.status==='active')?'selected':''}>${escapeHtmlText(i18n('sim.fraud.34'))}</option>
-                            <option value="banned" ${p.status==='banned'?'selected':''}>${escapeHtmlText(i18n('sim.vote.32'))}</option>
-                            <option value="dissolved" ${p.status==='dissolved'?'selected':''}>${escapeHtmlText(i18n('sim.export.3'))}</option>
-                        </select>
+                        ${statusSelect('width:100%;')}
                     </div>
                     <!-- 이 아래부터 접기 대상 -->
                     <div id="${bodyId}" style="display:${collapsed?'none':'block'};">
@@ -9936,11 +9990,23 @@
                     ${renderFactionSection(p, idx)}
                     </div>
                 `;
-                container.appendChild(div);
-                startDragReorder(div.querySelector('.drag-handle'), 'partyInfoList', '.drag-card-party', parties, renderPartyInfoList);
+                (gone ? dissolvedBox : container).appendChild(div);
+                if(!gone) startDragReorder(div.querySelector('.drag-handle'), 'partyInfoList', '.drag-card-party', order, commitOrder);
                 // 파벌 순서도 정당처럼 끌어서
                 div.querySelectorAll('.faction-drag-handle').forEach(h => startDragReorder(h, `factionList_${factionListKey(p.id)}`, '.drag-card-faction', p.factions, () => { renderPartyInfoList(); if(typeof renderLeaderList === 'function') renderLeaderList(); }));
             });
+            if(dissolvedCount) {
+                const head = document.createElement('div');
+                head.id = 'dissolvedPartyToggle';
+                head.title = i18n('sim.extraParl.dissolvedHint');
+                head.style.cssText = 'display:flex;align-items:center;gap:8px;margin:12px 0 8px;cursor:pointer;user-select:none;';
+                head.innerHTML = `<div style="flex:1;height:1px;background:#333;"></div>
+                    <span style="color:#888;font-size:0.8rem;white-space:nowrap;">${dissolvedPartiesCollapsed?'▶':'▼'} ${escapeHtmlText(i18n('sim.extraParl.dissolved', { n: dissolvedCount }))}</span>
+                    <div style="flex:1;height:1px;background:#333;"></div>`;
+                head.onclick = () => { dissolvedPartiesCollapsed = !dissolvedPartiesCollapsed; renderPartyInfoList(); };
+                container.appendChild(head);
+                container.appendChild(dissolvedBox);
+            }
             // 전체 체크박스 초기 동기화
             parties.forEach((p, idx) => syncPartyChamberAll(idx));
         }
@@ -9971,6 +10037,7 @@
             if(!container) return;
             container.innerHTML = '';
             parties.forEach((p, idx) => {
+                if(p.status === 'dissolved') return;
                 const div = document.createElement('div');
                 div.className = `card-item ${p.isRuling?'is-ruling':''}`;
                 div.style.borderLeftColor = p.color;
@@ -10221,7 +10288,7 @@
             const popup = document.getElementById(ns+'FilterPopup');
             if(!popup) return;
             const st = memberFilterState[ns];
-            const chamberParties = parties.filter(p=>p[inKeyFor(ch)]);
+            const chamberParties = livingParties([...st.partyIds]).filter(p=>p[inKeyFor(ch)]);
             const usedIdeologyIds = [...new Set(chamberParties.flatMap(p => [p.ideologyId, ...(p.factions||[]).map(f=>f.ideologyId)]).filter(Boolean))];
             popup.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -10438,7 +10505,7 @@
                                 onchange="updateDistrictMember('${ch}','${key}','name',this.value)">
                             <select ${member.vacant?'disabled':''} onchange="updateDistrictMemberParty('${ch}','${key}',parseInt(this.value))"
                                 style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                ${parties.filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${member.partyId===p.id?'selected':''}>${p.name}</option>`).join('')}
+                                ${livingParties([member.partyId]).filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${member.partyId===p.id?'selected':''}>${p.name}</option>`).join('')}
                             </select>
                             ${(party?.factions||[]).length>0?`
                             <select ${member.vacant?'disabled':''} onchange="updateDistrictMember('${ch}','${key}','factionId',this.value||null)"
@@ -11097,7 +11164,7 @@
                             <button onclick="removeCandidateUnion('${u.id}')" style="background:transparent;border:1px solid #663333;color:#cc6666;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;white-space:nowrap;">${escapeHtmlText(i18n('sim.union.10'))}</button>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px;">
-                            ${parties.map(p => {
+                            ${livingParties(u.partyIds).map(p => {
                                 const on = u.partyIds.some(v => String(v) === String(p.id));
                                 return `<label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;color:${on ? 'var(--tno-text)' : '#777'};cursor:pointer;" title="${inOther(p.id) ? escapeHtmlText(i18n('sim.union.11')) : ''}">
                                     <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleCandidateUnionParty('${u.id}','${p.id}',this.checked)">
@@ -11541,7 +11608,7 @@
                 const seats = Math.max(0, parseInt(r.seats) || 0);
                 const res = r.seatResults || {};
                 const used = Object.values(res).reduce((a, b) => a + (b || 0), 0);
-                const shown = parties.filter(p => seats > 0 || res[p.id]);
+                const shown = parties.filter(p => res[p.id] || (seats > 0 && p.status !== 'dissolved'));
                 return `
                 <div class="region-seat-block" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
@@ -13214,7 +13281,7 @@
             return districtSeatListFrom(districtEffectiveBreakdown(ch)[key] || {});
         }
         function districtManualSeatsHtml(key, chambers, chLabel) {
-            const opts = sel => `<option value="">${escapeHtmlText(i18n('sim.district.24'))}</option>` + parties.map(p =>
+            const opts = sel => `<option value="">${escapeHtmlText(i18n('sim.district.24'))}</option>` + livingParties([sel]).map(p =>
                 `<option value="${p.id}" ${String(p.id) === String(sel) ? 'selected' : ''}>${escapeHtmlText(p.name)}</option>`).join('');
             return `
                 <div class="dist-manual" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
@@ -13821,7 +13888,7 @@
 
                 if(isAll) {
                     let bestParty = null, bestVal = -1;
-                    parties.forEach(p => {
+                    livingParties().forEach(p => {
                         const val = tendencyData[p.id]?.[key] || 0;
                         if(val > bestVal) { bestVal=val; bestParty=p; }
                     });
@@ -13898,11 +13965,11 @@
         function tendencyRenderViewButtons() {
             const box = document.getElementById('tendencyViewButtons');
             if(!box) return;
-            if(tendencyView !== 'all' && tendencyView !== 'overall' && !parties.some(p => p.id === tendencyView)) {
-                tendencyView = 'all'; // 선택돼 있던 정당이 삭제된 경우 대비
+            if(tendencyView !== 'all' && tendencyView !== 'overall' && !livingParties().some(p => p.id === tendencyView)) {
+                tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
             }
             box.innerHTML = '';
-            const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...parties.map(p => ({ key: p.id, label: p.name }))];
+            const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...livingParties().map(p => ({ key: p.id, label: p.name }))];
             opts.forEach(o => {
                 const btn = document.createElement('button');
                 btn.textContent = o.label;
@@ -14068,6 +14135,7 @@
             const tieScope = newTieScope();
             const fillMap = {};
             const titleMap = {};
+            const living = livingParties();
             (districtSvgMapFor(tendencySvgChamber)?.shapes || []).forEach(s => {
                 const key = s.key;
                 const nm = districtNames.house[key] || key;
@@ -14076,13 +14144,13 @@
                 let bestVal = -1, tied = [];
                 const eff = districtTendencyFor(key, tendencySvgChamber);
                 const fromRegion = eff.source === 'region' ? (" " + i18n('sim.district.37', { name: eff.region.name })) : '';
-                parties.forEach(p => {
+                living.forEach(p => {
                     const val = Number(eff.values[p.id]) || 0;
                     if(val > bestVal) { bestVal = val; tied = [p]; }
                     else if(val === bestVal && val > 0) tied.push(p);
                 });
                 // 툴팁에는 값이 매겨진 모든 정당의 %를 높은 순으로 나열 (경합이면 몇 당이 동률인지도 표시)
-                const breakdown = parties
+                const breakdown = living
                     .map(p => ({ p, val: Number(eff.values[p.id]) || 0 }))
                     .filter(e => e.val > 0)
                     .sort((a,b) => b.val - a.val)
@@ -14159,7 +14227,7 @@
                 <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;">
                     <span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>
                 </div>
-                ${parties.map(p => `
+                ${livingParties().map(p => `
                     <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;">
                         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                             <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
@@ -14195,7 +14263,7 @@
         // 지도 모양은 그대로이고 성향 값이나 고른 지역구만 바뀌었을 때 — 지도(종합 + 정당 수만큼)를 새로 만들지 않고 색 · 선택 표시만 고친다.
         // 지역구 250곳 · 정당 20개면 도형 5천 개를 값 하나 고칠 때마다 새로 만들던 것. 조건이 조금이라도 다르면 false → 처음부터 그린다
         let tendencyDrawn = null; // { chamber, map, partyKey, maps: [{ wrap, party, getFill, live, label }] }
-        const tendencyPartyKey = () => parties.map(p => p.id + p.color + p.name).join('|');
+        const tendencyPartyKey = () => livingParties().map(p => p.id + p.color + p.name).join('|');
         function tendencyQuickRepaint() {
             const d = tendencyDrawn;
             if(!d || tendencySvgMode === 'region' || d.chamber !== tendencySvgChamber || d.map !== districtSvgMapFor(tendencySvgChamber) || d.partyKey !== tendencyPartyKey()) return false;
@@ -14269,7 +14337,7 @@
             const partyGroup = document.createElement('div');
             partyGroup.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
             container.appendChild(partyGroup);
-            parties.forEach(p => {
+            livingParties().forEach(p => {
                 const pf = tendencySvgBuildPartyFill(p), live = { title: pf.getTitle };
                 const pWrap = document.createElement('div');
                 pWrap.style.cssText = 'margin-bottom:12px;';
@@ -14338,7 +14406,7 @@
                 <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;">
                     <span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>
                 </div>
-                ${parties.map(p => `
+                ${livingParties().map(p => `
                     <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;">
                         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                             <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
@@ -14401,7 +14469,7 @@
             partyGroup.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
             container.appendChild(partyGroup);
 
-            parties.forEach(p => {
+            livingParties().forEach(p => {
                 partyGroup.appendChild(tendencyBuildPartyWrap(p, allCvs));
             });
 
@@ -14621,7 +14689,7 @@
             const inKey = inKeyFor(chamber);
             // 활동 금지된 정당은 저장된 수치와 무관하게 실제 반영(막대·계산)에서는 0으로 취급
             const allEntries = [
-                ...parties.filter(p => p[inKey]).map(p => ({ id: p.id, prob: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0), color: p.color })),
+                ...livingParties().filter(p => p[inKey]).map(p => ({ id: p.id, prob: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0), color: p.color })),
                 { id: '__swing__', prob: Math.max(0, store['__swing__']?.prob||0), color: null }
             ];
             const total = allEntries.reduce((s,e)=>s+e.prob,0) || 1;
@@ -14714,7 +14782,7 @@
         // 특정 원의 "지지율 분포" 바 HTML — 지지율 탭의 설정용 바와 선거 탭의 읽기전용 바가 함께 사용
         function buildProbBarHtml(chamber, opts = {}) {
             const inKey = inKeyFor(chamber);
-            const chamberParties = parties.filter(p => p[inKey]);
+            const chamberParties = livingParties().filter(p => p[inKey]);
 
             let lblHtml = '';
             chamberParties.forEach(p => {
@@ -14960,7 +15028,7 @@
             container.appendChild(headerRow);
 
             // ── 정당 행 (무소속 제외, 현재 탭 의원실에 참여하는 정당만) ──────────────
-            const regularParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
+            const regularParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
             const indPartyForElec = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]);
             const ch = elecProbChamber;
             regularParties.forEach(p => {
@@ -15585,7 +15653,7 @@
         function regionAutoVoteWeights(chamber, districtKeys) {
             if(districtKeys.length === 0) return parties.map(p => ({ id:p.id, w:0 }));
             return parties.map(p => {
-                if(p.status === 'banned') return { id:p.id, w:0 };
+                if(p.status === 'banned' || p.status === 'dissolved') return { id:p.id, w:0 };
                 let sum = 0;
                 districtKeys.forEach(k => {
                     sum += districtMapMode === 'svg' ? districtTendencyValue(k, chamber, p.id) : (tendencyData[p.id]?.[k]||0);
@@ -15595,7 +15663,7 @@
         }
         function regionManualVoteWeights(chamber, regionId) {
             const store = (regionVoteStore[chamber]||{})[regionId] || {};
-            return parties.map(p => ({ id:p.id, w: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0) }));
+            return parties.map(p => ({ id:p.id, w: (p.status==='banned' || p.status==='dissolved') ? 0 : Math.max(0, store[p.id]?.prob||0) }));
         }
         function getRegionVoteWeights(chamber, regionId, districtKeys) {
             return (regionVoteMode[chamber]==='manual') ? regionManualVoteWeights(chamber, regionId) : regionAutoVoteWeights(chamber, districtKeys);
@@ -15788,7 +15856,7 @@
             if(list.length === 0) { panel.innerHTML = `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.46'))}</div>`; return; }
             if(!regionVoteStore[ch]) regionVoteStore[ch] = {};
             const inKey = inKeyFor(ch);
-            const votingParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
+            const votingParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
             panel.innerHTML = list.map(r => {
                 if(!regionVoteStore[ch][r.id]) regionVoteStore[ch][r.id] = {};
                 const store = regionVoteStore[ch][r.id];

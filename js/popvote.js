@@ -324,7 +324,7 @@
         return groups;
     }
     function partyOptions(sel) {
-        return `<option value="">${esc(i18n('sim.popvote.27'))}</option>` + parties.map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+        return `<option value="">${esc(i18n('sim.popvote.27'))}</option>` + livingParties([sel]).map(p => `<option value="${p.id}" ${String(p.id) === String(sel) ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
     }
     const filledH = h => !!(h && h.partyId !== '' && h.partyId != null);
     function holderEditRow(key, name, h, office, big) {
@@ -711,7 +711,7 @@
         if (!box) return;
         const R = S.ref;
         R.chamber = chamberOk(R.chamber);
-        const list = parties.filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : '__none__'));
+        const list = livingParties().filter(p => p.ideologyId !== (typeof IND_IDEOLOGY_ID !== 'undefined' ? IND_IDEOLOGY_ID : '__none__'));
         box.innerHTML = `
             <div class="pv-grid2">
                 <div><label class="pv-label">${esc(i18n('sim.popvote.65'))}</label><input type="text" id="pvRefQuestion" value="${esc(R.question)}" placeholder="${esc(i18n('sim.popvote.66'))}"></div>

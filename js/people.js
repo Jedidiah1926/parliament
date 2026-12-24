@@ -315,6 +315,7 @@
         seats().forEach(s => {
             const holder = pidOf(s) ? personById(pidOf(s)) : null;
             if (holder && holder.id === person.id) return;
+            if (['leader', 'floor'].includes(s.kind) && (partyById(s.partyId) || {}).status === 'dissolved') return; // 해산된 정당의 당직에는 새로 앉히지 않는다
             const now = holder ? holder.name : s.name();
             if (!groups.has(s.group)) groups.set(s.group, []);
             groups.get(s.group).push(`<option value="${esc(s.key)}">${esc(s.label)}${now ? (" " + i18n('sim.people.22', { now: esc(now) })) : ''}</option>`);
@@ -422,7 +423,7 @@
             ${open ? `<div class="people-body">
                 <div class="people-grid">
                     <label>${esc(i18n('sim.main.26'))}<select data-f="ideologyId">${ideologyOptions(p.ideologyId)}</select></label>
-                    <label>${esc(i18n('sim.people.47'))}<select data-f="partyId"><option value="">${esc(i18n('sim.people.48'))}</option>${parties.filter(x => x.ideologyId !== IND).map(x => `<option value="${esc(x.id)}" ${sameId(x.id, p.partyId) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+                    <label>${esc(i18n('sim.people.47'))}<select data-f="partyId"><option value="">${esc(i18n('sim.people.48'))}</option>${livingParties([p.partyId]).filter(x => x.ideologyId !== IND).map(x => `<option value="${esc(x.id)}" ${sameId(x.id, p.partyId) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
                     <label>${esc(i18n('sim.people.13'))}<select data-f="factionId" ${facs.length ? '' : 'disabled'}><option value="">${esc(i18n('sim.people.49'))}</option>${facs.map(f => `<option value="${esc(f.id)}" ${sameId(f.id, p.factionId) ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
                 </div>
                 <div class="people-stack"><select data-act="assign">${seatOptions(p)}</select><select data-act="cand">${candOptions()}</select></div>

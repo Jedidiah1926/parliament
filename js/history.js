@@ -145,7 +145,7 @@
     function knownParties() {
         const m = new Map();
         S.timeline.slice().sort((a, b) => a.at - b.at).forEach(sn => sn.parties.forEach(p => m.set(String(p.id), { id: p.id, name: p.name, color: p.color })));
-        parties.forEach(p => { if (p.ideologyId !== 9999) m.set(String(p.id), { id: p.id, name: p.name, color: p.color }); });
+        parties.forEach(p => { if (p.ideologyId !== 9999) m.set(String(p.id), { id: p.id, name: partyOriginalName(p), color: p.color }); });
         return [...m.values()];
     }
     function rebrand(pid, name, color) {
@@ -336,7 +336,7 @@
             const keyAt = pt => (pt.founding ? pt.key : (dateKey(pt.date) ?? dateKey(pt.label)));
             if (firstK >= 0) { const k0 = keyAt(points[firstK]); if (k0 != null && k0 <= key) return; } // 이미 창당일 무렵부터 기록에 있음
             const same = points.find(pt => pt.founding && pt.key === key);
-            const info = { id: p.id, name: p.name, color: p.color, seats: 0 };
+            const info = { id: p.id, name: partyOriginalName(p), color: p.color, seats: 0 };
             if (same) { same.alive.set(id, info); return; }
             let at = points.findIndex(pt => { const k = keyAt(pt); return k != null && k > key; });
             if (at < 0) at = points.length;

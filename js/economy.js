@@ -278,7 +278,7 @@
         if (/보수|기독|민족|국가|권위|파시|왕당/.test(n)) return -0.6;
         return 0;
     }
-    const rulingParties = () => (Array.isArray(parties) ? parties.filter(p => p.isRuling && p.status !== 'banned') : []);
+    const rulingParties = () => (Array.isArray(parties) ? parties.filter(p => p.isRuling && p.status !== 'banned' && p.status !== 'dissolved') : []);
     function defaultSys() {
         const rp = rulingParties(); if (!rp.length) return 0.65;
         const l = sum(rp.map(leanOf)) / rp.length;

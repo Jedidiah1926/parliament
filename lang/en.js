@@ -2718,6 +2718,8 @@ window.HemiLangPacks.en = {
   "sim.extraParl.1": "Out-of-Parliament (",
   "sim.extraParl.2": "*Dissolved*",
   "sim.extraParl.3": "New Coalition",
+  "sim.extraParl.dissolved": "Dissolved parties ({n})",
+  "sim.extraParl.dissolvedHint": "Dissolved parties don't appear in coalition, seat or election lists. Change the status to bring one back.",
   "sim.ez.addRoute": "Add link",
   "sim.ez.agri": "Agriculture",
   "sim.ez.budget": "Economic regions: policy, investment, logistics",

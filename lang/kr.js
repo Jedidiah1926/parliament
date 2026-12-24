@@ -2708,6 +2708,8 @@ window.HemiLangPacks.kr = {
   "sim.extraParl.1": "원외정당 (",
   "sim.extraParl.2": "*해산됨*",
   "sim.extraParl.3": "새 연정",
+  "sim.extraParl.dissolved": "해산된 정당 ({n})",
+  "sim.extraParl.dissolvedHint": "해산된 정당은 연정 · 의석 · 선거 목록에 나오지 않습니다. 상태를 바꾸면 다시 나옵니다.",
   "sim.ez.addRoute": "물류망 잇기",
   "sim.ez.agri": "농업",
   "sim.ez.budget": "경제권 정책 · 투자 · 물류",
