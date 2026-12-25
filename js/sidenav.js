@@ -222,7 +222,7 @@
     let refresh = () => {};
     // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
     let seen = '';
-    window.HemiSideNav = { sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
+    window.HemiSideNav = { mode: () => menuMode, sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
     function closedGroups() {
         try { return new Set(JSON.parse(safeGet(CLOSED_GROUPS_KEY) || '[]')); } catch (e) { return new Set(); }
     }
@@ -269,7 +269,6 @@
                 <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
                 <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
             </div>
-            <div class="mn-mode" role="group" aria-label="${escapeHtmlText(i18n('sim.sidenav.mode'))}"><button type="button" data-mode="simple" title="${escapeHtmlText(i18n('sim.sidenav.modeSimpleTip'))}">${escapeHtmlText(i18n('sim.sidenav.modeSimple'))}</button><button type="button" data-mode="full">${escapeHtmlText(i18n('sim.sidenav.modeFull'))}</button></div>
             <div class="mn-groups" id="mnGroups"></div></div>`;
         document.body.insertBefore(nav, controls);
 
@@ -365,14 +364,13 @@
 
         setupSearch(nav, groups);
 
-        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 새 세이브의 처음 값은 시작하기 창에서 고른다 (js/new-save.js)
+        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 처음 값은 시작하기 창에서 고르고(js/new-save.js), 게임 안에서는 설정 › 진행 · 연출의 "이 게임"에서 바꾼다. 사이드바에는 간단일 때만 맨 아래에 "전체 보기"가 있다
         const more = document.createElement('button');
         more.type = 'button'; more.className = 'mn-more';
         groupsEl.appendChild(more);
         const setMode = m => { changeSaveView({ menuMode: m }); sync(); };
         const mode = () => menuMode;
-        nav.querySelectorAll('.mn-mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-        more.addEventListener('click', () => { setMode('full'); nav.querySelector('.mn-mode [data-mode="full"]').focus(); });
+        more.addEventListener('click', () => { setMode('full'); (nav.querySelector('.mn-item.active') || nav.querySelector('#mnSearchInput')).focus(); });
         document.addEventListener('hemi-tutorial', () => scheduleSync());
 
         const nationSrc = document.getElementById('nationNameDisp');
@@ -382,7 +380,6 @@
             let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
             simple = mode() === 'simple' && !inTutorial();
             nav.classList.toggle('mn-simple', simple);
-            nav.querySelectorAll('.mn-mode button').forEach(b => { const on = b.dataset.mode === mode(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
                 grp.head.querySelector('.mn-icon').textContent = icon;

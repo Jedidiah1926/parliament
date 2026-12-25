@@ -72,6 +72,8 @@
     function byItself(x, key) { const boss = R.chief(), d = defOf(x), jam = pending() > 1; let best = 0, top = -9; d.opts.forEach((_, i) => { const o = opt(x, i), v = (boss ? R.fit(boss, o.dir) * .9 : 0) + o.pop * .6 + o.ok * .4 + Math.random() * .3 - (jam && o.x.bill ? 9 : 0); if (v > top) { top = v; best = i; } }); choose(x, best, key); }
 
     // ---- 시간 ----
+    // 시나리오 · 챌린지에서는 만든 사람이 넣은 이슈(start_issue)만 — 저절로 터지지 않는다
+    const authored = () => !!((window.HemiCampaign && HemiCampaign.state) || (window.HemiChallenge && HemiChallenge.state));
     function step(k, days, jump) {
         goHome(k);
         D().live.slice().forEach(x => {
@@ -79,7 +81,7 @@
             else if (x.st === 'wait' && k >= x.due) finish(x, Math.random() < chance(x, x.pick) ? 'good' : 'bad', k);
             else if (x.st === 'bill' && (!P.billOf(x.billId) || (x.at && P.between(x.at, k) > BILLDAYS))) finish(x, 'bad', k);
         });
-        const f = D().freq; if (!f || D().live.length - pending() >= MOST[f] || Math.random() > 1 - Math.exp(-RATE[f] * days / 30.4)) return null;
+        const f = D().freq; if (!f || authored() || D().live.length - pending() >= MOST[f] || Math.random() > 1 - Math.exp(-RATE[f] * days / 30.4)) return null;
         const c = scene(), rest = id => D().live.some(x => x.kind === id) || D().past.some(x => x.kind === id && P.between(x.endKey, k) < 900), pool = LIST.map(d => [d, rest(d.id) ? 0 : num(d.w(c))]).filter(([, w]) => w > 0), all = sum(pool.map(x => x[1])); if (!all) return null;
         let r = Math.random() * all; const d = (pool.find(([, w]) => (r -= w) <= 0) || pool[0])[0]; return raise(d.id, null, k);
     }
@@ -114,7 +116,7 @@
     const view = {
         now() {
             if (!P.nowKey()) return H.empty(L('needDate'), H.btn('date', L('setDate'), 'nw-primary')); const l = D().live.slice().sort((a, b) => (a.st === 'open' ? 0 : 1) - (b.st === 'open' ? 0 : 1) || a.until - b.until);
-            return offNote() + (l.length ? l.map(cardOf).join('') : H.empty(L(D().freq ? 'quiet' : 'freqOff'), H.btn('pickOne', L('raiseOne')))) + (D().past.length ? H.sec(L('pastT'), D().past.slice(0, 30).map(x => `<details class="pp-card pvk-card" data-k="p${x.id}"><summary>${esc(titleOf(x))} ${H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')} <span class="nw-dim">${esc(P.dateText(x.endKey))}</span></summary>${x.pick >= 0 ? `<div>${esc(L('picked', { o: optName(x, x.pick) }))}</div>` : ''}<div class="is-line">${chips(x.e, 8)}</div>${x.def ? '' : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))}</details>`).join('')) : '');
+            return offNote() + (l.length ? l.map(cardOf).join('') : H.empty(L(authored() ? 'authored' : D().freq ? 'quiet' : 'freqOff'), H.btn('pickOne', L('raiseOne')))) + (D().past.length ? H.sec(L('pastT'), D().past.slice(0, 30).map(x => `<details class="pp-card pvk-card" data-k="p${x.id}"><summary>${esc(titleOf(x))} ${H.badge(L('end_' + x.end), x.end === 'good' ? 'good' : 'bad')} <span class="nw-dim">${esc(P.dateText(x.endKey))}</span></summary>${x.pick >= 0 ? `<div>${esc(L('picked', { o: optName(x, x.pick) }))}</div>` : ''}<div class="is-line">${chips(x.e, 8)}</div>${x.def ? '' : H.dim(T(`${x.kind}_${x.end === 'good' ? 'g' : 'b'}`, x.ctx))}</details>`).join('')) : '');
         },
         react() {
             const re = D().re, all = [...re.open, ...re.feed], t = recent(), top = Math.max(.5, ...t.map(([, v]) => Math.abs(v)));
@@ -129,7 +131,7 @@
             const d = M.ui.draft || (M.ui.draft = blank()), k = M.ui.kind || LIST[0].id, seg = `<div class="pp-seg" role="group" aria-label="${esc(L('freqT'))}">${RATE.map((_, i) => `<button type="button" data-a="freq" data-v="${i}" class="${D().freq === i ? 'on' : ''}" aria-pressed="${D().freq === i}">${esc(L('fq' + i))}</button>`).join('')}</div>`;
             const row = (o, i) => `<div class="is-form">${H.txt(`u/draft/opts/${i}/t`, o.t, L('optN', { n: i + 1 }), L('optPh'))}${H.sel(`u/draft/opts/${i}/x`, o.x, [[0, L('leftX')], [1, L('midX')], [2, L('rightX')]], L('axisX'))}${H.sel(`u/draft/opts/${i}/y`, o.y, [[0, L('freeY')], [1, L('midY')], [2, L('orderY')]], L('axisY'))}${H.sel(`u/draft/opts/${i}/p`, o.p, [[0, L('pop0')], [1, L('pop1')], [2, L('pop2')]], L('popT'))}</div>`;
             const pow = `<div class="pp-seg" role="group" aria-label="${esc(L('powT'))}">${[0, 1, 2].map(i => `<button type="button" data-a="power" data-v="${i}" class="${D().re.power === i ? 'on' : ''}" aria-pressed="${D().re.power === i}">${esc(L('pw' + i))}</button>`).join('')}</div>`;
-            return H.sec(L('linkT'), H.check('u/link', HemiPlay.on('action'), L('linkOn')) + (HemiPlay.on('action') ? `<span class="nw-lab">${esc(L('powT'))}</span>${pow}${H.check('d/re/toast', D().re.toast, L('toastT'))}` : '')) + H.sec(L('freqT'), seg + H.check('d/popup', D().popup, L('popup')) + H.check('d/auto', D().auto, L('autoT'))) + H.sec(L('raiseT'), H.row(H.sel('u/kind', k, LIST.map(z => [z.id, T(z.id, { area: L('someArea'), name: L('someName'), post: L('somePost'), party: L('someParty') })]), L('issue')) + H.btn('raise', L('raise'), 'nw-primary')))
+            return H.sec(L('linkT'), H.check('u/link', HemiPlay.on('action'), L('linkOn')) + (HemiPlay.on('action') ? `<span class="nw-lab">${esc(L('powT'))}</span>${pow}${H.check('d/re/toast', D().re.toast, L('toastT'))}` : '')) + H.sec(L('freqT'), (authored() ? H.dim(L('authored')) : seg) + H.check('d/popup', D().popup, L('popup')) + H.check('d/auto', D().auto, L('autoT'))) + H.sec(L('raiseT'), H.row(H.sel('u/kind', k, LIST.map(z => [z.id, T(z.id, { area: L('someArea'), name: L('someName'), post: L('somePost'), party: L('someParty') })]), L('issue')) + H.btn('raise', L('raise'), 'nw-primary')))
                 + H.sec(L('ownT'), H.txt('u/draft/title', d.title, L('title'), L('titlePh')) + H.area('u/draft/desc', d.desc, L('desc'), 2) + d.opts.map(row).join('') + H.row((d.opts.length < MAXOPT ? H.btn('optAdd', L('optAdd')) : '') + (d.opts.length > 2 ? H.btn('optDel', L('optDel')) : '') + H.btn('ownSave', L(d.id ? 'ownFix' : 'ownSave'), 'nw-primary') + (d.id ? H.btn('ownNew', L('ownNew')) : '')))
                 + (D().own.length ? H.sec(L('ownList'), D().own.map(o => H.card(H.row(`<b class="nw-grow">${esc(o.title)}</b>${H.btn('ownRaise', L('raise'), '', o.id)}${H.btn('ownEdit', L('edit'), '', o.id)}${H.x('ownDel', o.id)}`))).join('')) : '');
         },

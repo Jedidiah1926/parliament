@@ -278,6 +278,9 @@ const PLAY = {
     new: { get: id => { const p = newSave.play; return id in p ? p[id] : HemiPlay.base(id); }, set(id, v) { const p = { ...newSave.play }; if (v == null || v === HemiPlay.base(id)) delete p[id]; else p[id] = v; newSave.play = p; }, own: id => id in newSave.play },
 };
 function pickPlay(id, v) { PLAY[playScope].set(id, v); renderPlayPrefs(); }
+// 메뉴 간단 / 전체 — 이 게임의 세이브에 (js/main.js menuMode)
+const sideNav = gamePlay && fromOuter('HemiSideNav');
+function pickMenuMode(m) { playOuter.changeSaveView({ menuMode: m }); renderPlayPrefs(); }
 function setPlayScope(s) { playScope = s; renderPlayPrefs(); }
 // 미리보기의 연동은 개발자 모드에서만, 게임 안에서는 그 미리보기 화면일 때만 보인다
 function linkShown(l) { return !l.ver || (HemiDev.isOn() && (playScope === 'base' || (playScope === 'game' ? !!playOuter.document.documentElement.dataset.teaser : !!(playOuter.HemiDev && playOuter.HemiDev.target)))); }
@@ -285,6 +288,7 @@ function renderPlayPrefs() {
     const now = PLAY[playScope], get = now.get, own = id => (now.own(id) ? `<span class="set-badge">${setEsc(i18n(playScope === 'new' ? 'settings.scope.ownNew' : 'settings.scope.own'))}</span><button type="button" class="set-reset" onclick="pickPlay('${id}', null)">${setEsc(i18n('settings.scope.reset'))}</button>` : '');
     pickSeg({ timeModeTurnBtn: get('time') !== 'realtime', timeModeRealtimeBtn: get('time') === 'realtime', voteStyleNew: get('vote') !== 'classic', voteStyleClassic: get('vote') === 'classic', seatFillSeq: get('count') !== 'random', seatFillRandom: get('count') === 'random', playScopeGame: playScope === 'game', playScopeBase: playScope === 'base' });
     $id('playScopeBlock').hidden = !gamePlay && !newSave; $id('playScope').hidden = !gamePlay; $id('playScopeHint').textContent = i18n('settings.scope.hint.' + playScope);
+    $id('menuModeBlock').hidden = !sideNav || playScope !== 'game'; if (sideNav) pickSeg({ menuModeSimple: sideNav.mode() === 'simple', menuModeFull: sideNav.mode() !== 'simple' });
     document.querySelectorAll('[data-base-only]').forEach(r => { r.hidden = playScope !== 'base'; });
     document.querySelectorAll('[data-own]').forEach(e => { e.innerHTML = own(e.dataset.own); });
     const f = document.activeElement && document.activeElement.id;
