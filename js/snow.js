@@ -84,7 +84,7 @@
     }
 
     // ---- 창 위에 쌓인 눈 ---- 창마다 작은 캔버스를 위쪽 모서리에 얹고, 더 쌓였을 때만 다시 그린다
-    const COL = 3, SIDE = 6, TOP = 36, DROP = 10, MOST = 28;   // 칸 너비 · 양옆 여유 · 위로 · 모서리 아래로 · 가장 높이
+    const COL = 3, SIDE = 9, OVER = 6, TOP = 36, DROP = 36, MOST = 28;   // 칸 너비 · 캔버스의 양옆 여유 · 창 옆으로 넘치는 폭 · 위로 · 모서리 아래로 · 가장 높이
     let drifts = [];
     // 완만하게 오르내리는 줄 (0 ~ 1)
     function wavy(n, step) {
@@ -97,6 +97,14 @@
         while (out.length < n) { const len = 9 + Math.floor(Math.random() * 15), tall = 0.45 + Math.random() * 0.55; for (let k = 0; k < len; k++) { const u = (k + 0.5) / len * 2 - 1; out.push(tall * (1 - u * u)); } }
         return out.slice(0, n).map((v, i, a) => ((a[i - 2] ?? v) + 2 * (a[i - 1] ?? v) + 3 * v + 2 * (a[i + 1] ?? v) + (a[i + 2] ?? v)) / 9);
     }
+    // 모서리 아래로 흘러내린 길이(px) — 앞면으로는 아주 조금, 군데군데 한 방울씩 더. 양 끝은 창 옆면을 타고 길게
+    function flow(n) {
+        const out = mounds(n).map(v => 1.5 + v * 3.5);
+        for (let i = 14 + Math.random() * 16; i < n - 14; i += 24 + Math.random() * 26) { const half = 2.5 + Math.random() * 2, more = 3 + Math.random() * 4; for (let k = Math.ceil(i - half); k <= i + half; k++) out[k] += more * (1 - Math.pow((k - i) / half, 2)); }
+        const SHAPE = [0.8, 1, 0.97, 0.66, 0.38, 0.23, 0.12];
+        [0, 1].forEach(end => { const len = 17 + Math.random() * 14; SHAPE.forEach((v, k) => { const i = end ? n - 1 - k : k; if (i >= 0 && i < n) out[i] = Math.max(out[i], len * v); }); });
+        return out;
+    }
     const limit = (d, i) => MOST * Math.sqrt(Math.min(1, (Math.min(i, d.h.length - 1 - i) + 0.5) * COL / 30));   // 양 끝은 둥글게
     function makeDrift(el) {
         const c = document.createElement('canvas'); c.className = 'hemi-drift'; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
@@ -106,9 +114,9 @@
         const x = d.el.offsetLeft, y = d.el.offsetTop, w = d.el.offsetWidth;
         if (x === d.x && y === d.y && w === d.w && d.dpr === dpr) return;
         if (w !== d.w) {
-            const n = Math.max(1, Math.round((w + 4) / COL)), a = wavy(n, 40), b = mounds(n), base = d.h.length ? d.goal.reduce((p, q) => p + q, 0) / d.goal.length : 14;
+            const n = Math.max(1, Math.round((w + OVER * 2) / COL)), a = wavy(n, 40), b = mounds(n), base = d.h.length ? d.goal.reduce((p, q) => p + q, 0) / d.goal.length : 14;
             d.h = a.map((v, i) => base * (0.5 + v * 0.4 + b[i] * 0.55));
-            d.drop = mounds(n).map(v => 1 + v * 4);
+            d.drop = flow(n);
             d.h = d.h.map((v, i) => Math.min(v, limit(d, i))); d.goal = d.h.slice(); d.bare = 0;
         }
         d.x = x; d.y = y; d.w = w; d.dpr = dpr;
@@ -118,25 +126,28 @@
         d.stale = true; d.at = 0;
     }
     function drawDrift(d) {
-        const g = d.c.getContext('2d'), n = d.h.length, x0 = SIDE - 2, drop = d.drop.map((v, i) => v * Math.min(1, d.h[i] / 4));   // 눈이 없는 자리는 모서리 아래로도 늘어지지 않는다
+        const g = d.c.getContext('2d'), n = d.h.length, x0 = SIDE - OVER, drop = d.drop.map((v, i) => v * Math.min(1, d.h[i] / 4) * Math.pow(Math.min(1, d.h[i] / (d.goal[i] || 1)), 1.5));   // 눈이 없는 자리는 늘어지지 않고, 다시 쌓일 때는 위가 차면서 흘러내린다
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, d.w + SIDE * 2, TOP + DROP);
         if (pixel()) {
             const top = d.h.map(v => Math.round(v / PX)), low = drop.map(v => Math.round(v / PX));
             for (let i = 0; i < n; i++) {
-                if (top[i] + low[i] <= 0) continue;
-                g.fillStyle = '#9dbccb'; g.fillRect(x0 + i * COL, TOP - top[i] * PX, COL, (top[i] + low[i]) * PX);
-                g.fillStyle = '#e2f7ff'; g.fillRect(x0 + i * COL, TOP - top[i] * PX, COL, PX * Math.min(2, Math.max(1, top[i])));
+                const all = top[i] + low[i]; if (all <= 0) continue;
+                // 윗면은 밝고, 모서리를 넘어간 앞면 · 옆면은 아래로 갈수록 그늘진다
+                for (let k = 0; k < all; k++) { g.fillStyle = k < Math.min(2, Math.max(1, top[i])) ? '#e9f9ff' : k < top[i] * 0.6 ? '#c3dce8' : k < top[i] ? '#a9c6d4' : k === all - 1 && low[i] > 1 ? '#7f9dad' : '#97b5c4'; g.fillRect(x0 + i * COL, TOP - (top[i] - k) * PX, COL, PX); }
             }
             return;
         }
-        const fill = g.createLinearGradient(0, TOP - MOST * 0.8, 0, TOP + 5);
-        (bg.lightBg ? ['#bfd0e4', '#e9f0f7'] : ['#ffffff', '#b3c0ce']).forEach((c, i) => fill.addColorStop(i, c));
+        const fill = g.createLinearGradient(0, TOP - MOST * 0.8, 0, TOP + 24);
+        (bg.lightBg ? ['#bfd0e4', '#e2ebf4', '#c2d2e4'] : ['#ffffff', '#c3ced9', '#8d9eb1']).forEach((c, i) => fill.addColorStop([0, 0.52, 1][i], c));
         const line = (ys, back) => { for (let k = 0; k < n; k++) { const i = back ? n - 1 - k : k, j = back ? Math.max(0, i - 1) : Math.min(n - 1, i + 1); g.quadraticCurveTo(x0 + (i + 0.5) * COL, ys[i], x0 + ((i + j) / 2 + 0.5) * COL, (ys[i] + ys[j]) / 2); } };
-        g.fillStyle = fill; g.beginPath(); g.moveTo(x0, TOP);
-        line(d.h.map(v => TOP - v), false); line(drop.map(v => TOP + v), true); g.closePath(); g.fill();
+        // 양 끝은 창 옆으로 살짝 부풀었다가 아래로 흘러내린다
+        const L = x0 + COL / 2, R = x0 + (n - 0.5) * COL, e = n - 1, puffy = Math.min(1, d.h[0] / 4) * 3, puffyR = Math.min(1, d.h[e] / 4) * 3;
+        g.fillStyle = fill; g.beginPath(); g.moveTo(L, TOP - d.h[0]);
+        line(d.h.map(v => TOP - v), false); g.bezierCurveTo(R + puffyR, TOP - d.h[e] * 0.6, R + puffyR, TOP + drop[e] * 0.7, R, TOP + drop[e]);
+        line(drop.map(v => TOP + v), true); g.bezierCurveTo(L - puffy, TOP + drop[0] * 0.7, L - puffy, TOP - d.h[0] * 0.6, L, TOP - d.h[0]); g.fill();
     }
     function land(d, x) {                        // 한 송이가 내려앉은 자리와 그 둘레가 조금 높아진다
-        const at = Math.round((x - d.x + 2) / COL);
+        const at = Math.round((x - d.x + OVER) / COL);
         for (let j = -4; j <= 4; j++) { const i = at + j; if (i >= 0 && i < d.h.length) d.h[i] += Math.max(0, limit(d, i) - d.h[i]) / MOST * 1.1 * (1 - Math.abs(j) / 5); }
         for (let i = 1; i < d.h.length; i++) { const k = d.h[i] - d.h[i - 1]; if (Math.abs(k) > 1.5) { const m = (Math.abs(k) - 1.5) / 2 * Math.sign(k); d.h[i] -= m; d.h[i - 1] = Math.min(limit(d, i - 1), d.h[i - 1] + m); } }   // 가파르면 흘러내린다
         d.h.forEach((v, i) => { if (v > d.goal[i]) d.goal[i] = v; });
@@ -156,8 +167,9 @@
             caps[k] = 0; bare.set(k, now); changed.add(k);
         }
         for (const d of drifts) {
-            if (y < d.y - MOST - 10 || y > d.y + DROP + 4 || x < d.x - 20 || x > d.x + d.w + 20) continue;
-            const at = (x - d.x + 2) / COL, R = 10; let off = 0;
+            const edge = x < d.x + 8 || x > d.x + d.w - 8;   // 옆면에 흘러내린 눈은 더 아래에서도 털린다
+            if (y < d.y - MOST - 10 || y > d.y + (edge ? DROP : 14) || x < d.x - 20 || x > d.x + d.w + 20) continue;
+            const at = (x - d.x + OVER) / COL, R = 10; let off = 0;
             if (y < d.y - (d.h[Math.max(0, Math.min(d.h.length - 1, Math.round(at)))] || 0) - 12) continue;   // 눈보다 한참 위를 지나간다
             for (let i = Math.max(0, Math.ceil(at - R)); i <= Math.min(d.h.length - 1, at + R); i++) {
                 const u = Math.max(0, (Math.abs(i - at) - 3) / (R - 3)), v = d.goal[i] * u * u * (3 - 2 * u);
@@ -222,7 +234,7 @@
             const x = f.x + Math.sin(f.ph) * f.sway;
             for (const d of drifts) {            // 셋에 하나쯤은 창 위에 앉고, 나머지는 창 뒤로 지나간다
                 if (x < d.x || x > d.x + d.w) continue;
-                const top = d.y - (d.h[Math.round((x - d.x) / COL)] || 0);
+                const top = d.y - (d.h[Math.round((x - d.x + OVER) / COL)] || 0);
                 if (y0 < top && f.y >= top && Math.random() < 0.35) { land(d, x); flakes[n] = newFlake(false); return; }
             }
             for (let k = 0; k < seats.length; k++) {
