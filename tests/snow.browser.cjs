@@ -64,7 +64,10 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         const get = () => p.evaluate(() => [HemiSnow.seatSnow, HemiSnow.driftSnow[1]]), a = await get(), m = await p.evaluate(() => { const b = document.querySelector('.home-menu').getBoundingClientRect(); return [b.left, b.right, b.top]; });
         await p.mouse.move(m[0] + 10, m[2] - 5); await p.mouse.move(m[1] - 10, m[2] - 5, { steps: 4 }); await p.waitForTimeout(300); const b = await get(); assert.ok(b[1] < a[1] * 0.25, `창 위의 눈 ${a[1]} → ${b[1]}`);
         await p.mouse.move(20, 200); for (let y = 200; y < 700; y += 40) await p.mouse.move(y % 80 ? 500 : 20, y, { steps: 3 }); await p.waitForTimeout(300); const c = await get(); assert.ok(c[0] < b[0] * 0.8, `의석의 눈 ${b[0]} → ${c[0]}`);
-        await p.mouse.move(640, 60); await p.waitForTimeout(13000); const d = await get(); assert.ok(d[1] > a[1] * 0.25 && d[1] > b[1] * 1.5, `창 위에 다시 쌓임 ${b[1]} → ${d[1]} / ${a[1]}`); assert.ok(d[0] > c[0] * 1.05, `의석에 다시 쌓임 ${c[0]} → ${d[0]}`);
+        await p.mouse.move(640, 60); await p.waitForTimeout(200);
+        // 눈송이가 내려앉은 장면에만 높아진다 (저절로 차오르지 않는다)
+        const free = await p.evaluate(() => new Promise(res => { let s = HemiSnow.seatSnow + HemiSnow.driftSnow.reduce((x, y) => x + y), n = HemiSnow.landed, bad = 0, first = n; const end = performance.now() + 20000, tick = () => { const s2 = HemiSnow.seatSnow + HemiSnow.driftSnow.reduce((x, y) => x + y), n2 = HemiSnow.landed; if (s2 > s + 1e-6 && n2 === n) bad++; s = s2; n = n2; performance.now() < end ? requestAnimationFrame(tick) : res([bad, n - first]); }; tick(); }));
+        assert.equal(free[0], 0); assert.ok(free[1] > 20, `앉은 눈송이 ${free[1]}`); const d = await get(); assert.ok(d[1] > a[1] * 0.25 && d[1] > b[1] * 1.5, `창 위에 다시 쌓임 ${b[1]} → ${d[1]} / ${a[1]}`); assert.ok(d[0] > c[0] * 1.05, `의석에 다시 쌓임 ${c[0]} → ${d[0]}`);
         // 창이 떠 있을 때는 뒤의 눈을 건드리지 않는다
         await p.evaluate(() => openSaveSelectModal()); await p.waitForTimeout(400); const e = await get(); await p.mouse.move(m[0] + 10, m[2] - 5); await p.mouse.move(m[1] - 10, m[2] - 5, { steps: 6 }); await p.waitForTimeout(200); assert.ok((await get())[1] >= e[1]);
         await p.context().close();
