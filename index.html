@@ -771,6 +771,7 @@
                 const obj = JSON.parse(text);
                 // 지역구 프리셋(.hemimap)은 세이브가 아니다 — 게임 안 국가 › 지역구 지도에서 올림
                 if(obj && obj.format === 'hemicycle-districts') { input.value = ''; HemiUI.alert(i18n('saveSelect.districtFile')); return; }
+                if(obj && obj.__hemiFiles) { input.value = ''; HemiUI.alert(i18n('saveSelect.folderFile')); return; } // 세이브 폴더의 save.json만 (electron/savedir.js)
                 const parl = obj.parliament || obj.data;
                 if(!parl || !Array.isArray(parl.parties)) throw new Error('형식이 올바르지 않음');
             } catch(e) {

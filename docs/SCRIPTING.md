@@ -102,3 +102,19 @@ def on_month():
 - `js/preview/script.js` — 언제 부를지 정하고, 돌아온 효과를 적용합니다.
 - `js/preview/lang/` — Lua(wasmoon, MIT) · Python(MicroPython, MIT) 실행기. `node tools/build-langs.js <npm 폴더>`로 다시 만듭니다.
 - 시험: `tests/studio.browser.cjs` · `tests/studio.electron.cjs`
+
+## 세이브 폴더 안의 파일 (데스크톱 앱)
+
+앱에서 세이브는 폴더 하나로 저장됩니다 (설정 › 기타 설정 › 저장 위치). 시나리오나 챌린지를 플레이하는 세이브라면 그 내용도 파일로 나뉘어 들어갑니다.
+
+```
+<세이브 이름>/
+  save.json      글자와 숫자. 그림 자리에는 "hemi-asset:assets/홍길동.webp"처럼 파일 이름만 적힙니다
+  assets/        사진 · 로고 · 국기 (.webp · .png · .jpg · .svg …)
+  scenario/      세이브에 든 시나리오 · 챌린지 (.json)
+  scripts/       그 안의 스크립트 (.js · .lua · .py)
+```
+
+- 파일을 고치거나 같은 이름의 다른 그림으로 바꾸면 다음에 세이브를 열 때 보입니다. 지운 그림과 스크립트는 빈칸이 됩니다.
+- 게임에서 지우거나 바꾼 그림의 파일은 저장할 때 정리됩니다. 폴더에 따로 넣은 파일은 건드리지 않습니다.
+- 모드 폴더에 넣은 스크립트 모드(.json)는 세이브에 들어가지 않습니다. 함께 쓰려면 모드 폴더도 따로 보내야 합니다.

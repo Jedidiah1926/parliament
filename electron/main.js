@@ -411,7 +411,7 @@ app.whenReady().then(() => {
     saves.init({
         dir: saved.saveDir,
         defaultDir: () => path.join(app.getPath('documents'), 'Hemicycle', 'Saves'),
-        trash: p => { if (fs.existsSync(p)) shell.trashItem(p).catch(() => { try { fs.unlinkSync(p); } catch (e) { /* 없음 */ } }); },
+        trash: p => { if (fs.existsSync(p)) shell.trashItem(p).catch(() => { try { fs.rmSync(p, { recursive: true }); } catch (e) { /* 없음 */ } }); },
     });
     createWindow();
     updater.init({
