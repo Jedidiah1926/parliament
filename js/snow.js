@@ -53,19 +53,27 @@
         const s = seats[i], c = caps[i], r = bg.dotR;
         if (c < 0.12) return true;               // 너무 적으면 실선처럼 보이니 그리지 않는다
         if (covered(s)) return false;
-        g.fillStyle = color(); g.globalAlpha = bg.lightBg ? 0.55 : 0.6;
-        const a = 0.6 - c * 0.35, x0 = Math.cos(a) * r * 1.04, y0 = Math.sin(a) * r, h = r * (0.2 + c * 0.6);
+        // 창 위의 눈처럼 윗면은 밝고 아래로 갈수록 그늘진다. 의석마다 봉우리가 조금씩 다른 쪽으로 기운다
+        const a = 0.6 - c * 0.35, x0 = Math.cos(a) * r * 1.1, y0 = Math.sin(a) * r, h = r * (0.3 + c * 0.65), lean = ((i * 7919) % 11) / 10 - 0.5;
+        g.globalAlpha = 1;
         if (pixel()) {                           // 같은 둥근 모양을 작은 칸으로 찍는다
-            const q = Math.max(2, Math.round(r / 4)), tall = 0.75 * (r + h - y0), n = Math.max(2, Math.round(tall / q)), y = Math.round(s.y - y0);
-            for (let k = 0; k < n; k++) {
-                const t = (k + 0.4) / n, half = Math.round(Math.sqrt(1 - t * t) * x0 / q - 0.5);
-                g.fillRect(Math.round(s.x) - (half + 0.5) * q, y - (k + 1) * q, (half * 2 + 1) * q, q);
-            }
+            const q = Math.max(2, Math.round(r / 4)), tall = 0.75 * (r + h - y0), n = Math.max(2, Math.round(tall / q)), y = Math.round(s.y - y0), mid = Math.round(s.x);
+            const wide = Array.from({ length: n }, (_, k) => { const t = (k + 0.4) / n; return Math.round(Math.sqrt(1 - t * t) * x0 / q - 0.5); });
+            const row = (k, half, tone, from = -half) => { g.fillStyle = tone; g.fillRect(mid + (from - 0.5) * q, y - (k + 1) * q, (half - from + 1) * q, q); };
+            for (let k = 0; k < n; k++) row(k, wide[k], k === n - 1 ? '#f2fcff' : k >= n / 2 ? '#d3ecf6' : k ? '#aecbd9' : '#86a6b6');
+            // 위에서 받는 빛 — 바깥으로 드러난 칸도 밝게, 한쪽 아래로는 눈이 조금 흘러내린다
+            for (let k = Math.floor(n / 2); k < n - 1; k++) { const up = wide[k + 1]; if (wide[k] > up) { row(k, -up - 1, '#f2fcff', -wide[k]); row(k, wide[k], '#f2fcff', up + 1); } }
+            const w = Math.max(1, Math.round(wide[0] * 0.6)), from = lean < 0 ? -wide[0] + 1 : wide[0] - w; if (c > 0.3) row(-1, from + w - 1, '#7896a6', from);
             return true;
         }
-        g.beginPath(); g.moveTo(s.x - x0, s.y - y0);
-        g.bezierCurveTo(s.x - x0, s.y - r - h, s.x + x0, s.y - r - h, s.x + x0, s.y - y0);
-        g.quadraticCurveTo(s.x, s.y - y0 - r * 0.34, s.x - x0, s.y - y0); g.fill();   // 아랫선은 의석의 둥근 면을 따라
+        const top = s.y - r - h * 0.7, low = s.y - y0, H = low - top, mx = s.x + x0 * lean * 0.35, fill = g.createLinearGradient(0, top, 0, low);
+        (bg.lightBg ? ['#adc3dd', '#c9d8e9', '#e6eef6'] : ['#ffffff', '#dfe7f0', '#8d9eb1']).forEach((v, k) => fill.addColorStop(k / 2, v));
+        g.fillStyle = fill; g.globalAlpha = bg.lightBg ? 1 : 0.88; g.beginPath(); g.moveTo(s.x - x0, low);
+        g.bezierCurveTo(s.x - x0 * 1.04, low - H * 0.62, mx - x0 * 0.56, top, mx, top); g.bezierCurveTo(mx + x0 * 0.56, top, s.x + x0 * 1.04, low - H * 0.62, s.x + x0, low);
+        // 아랫선은 의석의 둥근 면을 따라 살짝 몽글몽글하게
+        const N = 3, under = u => low - r * 0.2 * (1 - u * u); let u0 = 1;
+        for (let k = 1; k <= N; k++) { const u1 = 1 - k * 2 / N, um = (u0 + u1) / 2; g.quadraticCurveTo(s.x + x0 * um, under(um) + r * 0.2, s.x + x0 * u1, under(u1)); u0 = u1; }
+        g.fill();
         return true;
     }
     // 눈이 앉은 의석만 다시 그린다 (의석 사이가 넓어 옆 의석의 눈은 지워지지 않는다)
