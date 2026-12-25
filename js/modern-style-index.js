@@ -164,14 +164,22 @@
         if (node.firstElementChild) node.querySelectorAll('[style]').forEach(apply);
     }
 
-    function start() {
-        if (ready) return true;
+    // 1) 선택자만 바꾼다. 네온은 여기까지 — 안 맞을 [style*=…] 500개를 요소마다 대조하느라 카드가 많은 화면이 1초 넘게 걸렸다
+    let converted = -1;
+    function prepare() {
+        if (converted >= 0) return true;
         const sheets = Array.from(document.styleSheets).filter(s => s.href && /\/css\/modern\.css(\?|#|$)/.test(s.href));
         if (!sheets.length) return false;
-        let converted = 0;
+        converted = 0;
         const t0 = performance.now();
         sheets.forEach(s => { converted += convertSheet(s); });
         timing.convert = performance.now() - t0;
+        return true;
+    }
+    // 2) 클래스를 붙이고 지켜본다 (라이트 · 다크)
+    function start() {
+        if (ready) return true;
+        if (!prepare()) return false;
         ready = true;
         if (!converted) return true;
         const t1 = performance.now();
@@ -189,18 +197,21 @@
     }
 
     window.HemiModernStyleIndex = { start, classesFor, timing, get rules() { return conds.length; }, get ready() { return ready; }, _parseCompound: parseCompound };
-    // 네온(TNO) 테마에서는 이 규칙들이 아예 적용되지 않으니(html[data-theme-family="modern"] 아래) 아무것도 하지 않다가,
-    // 모던(라이트 · 다크)으로 바뀌는 순간 시작한다 — 그 전까지는 원래 [style*=…] 규칙이 그대로 살아 있어 화면은 같다
+    // 네온(TNO) 테마에서는 이 규칙들이 아예 적용되지 않으니(html[data-theme-family="modern"] 아래) 선택자만 바꿔 두고,
+    // 클래스를 붙이는 일은 모던(라이트 · 다크)으로 바뀌는 순간 시작한다
+    // 페이지를 다 연 뒤 한가할 때 — 여는 동안(첫 화면 · 로드)에는 아무것도 하지 않는다
+    const whenIdle = fn => {
+        const go = () => { if (typeof requestIdleCallback === 'function') requestIdleCallback(() => fn(), { timeout: 400 }); else setTimeout(fn, 0); };
+        if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    };
     const root = document.documentElement;
     if (root.getAttribute('data-theme-family') && root.getAttribute('data-theme-family') !== 'modern') {
         const mo = new MutationObserver(() => { if (root.getAttribute('data-theme-family') === 'modern') { mo.disconnect(); start(); } });
         mo.observe(root, { attributes: true, attributeFilter: ['data-theme-family'] });
+        whenIdle(prepare);
     } else if (document.readyState !== 'complete') {
-        // 페이지를 다 연 뒤 한가할 때 — 여는 동안(첫 화면 · 로드)에는 아무것도 하지 않는다. 그 전까지는 원래 [style*=…] 규칙이 그대로 적용되고,
-        // 바꾸는 순간에도 선택자 교체와 클래스 붙이기를 한 번에 해서 화면은 같다
-        window.addEventListener('load', () => {
-            if (typeof requestIdleCallback === 'function') requestIdleCallback(() => start(), { timeout: 400 }); else setTimeout(start, 0);
-        }, { once: true });
+        // 그 전까지는 원래 [style*=…] 규칙이 그대로 적용되고, 바꾸는 순간에도 선택자 교체와 클래스 붙이기를 한 번에 해서 화면은 같다
+        whenIdle(start);
     } else if (!start()) {
         // 시트가 아직 안 읽혔으면 읽히는 대로
         const link = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(l => /css\/modern\.css/.test(l.getAttribute('href') || ''));

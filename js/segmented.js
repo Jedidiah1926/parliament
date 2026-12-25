@@ -80,7 +80,9 @@ html[data-theme-family="modern"] .seg-anim > .system-radio-btn:has(input:checked
     // 묶음이 숨겨져 있으면(크기 0) 다음에 보일 때 애니메이션 없이 바로 자리 잡도록
     if (!item || !group.offsetWidth || !item.offsetWidth) return { group, thumb, hidden: true };
     const x = item.offsetLeft, y = item.offsetTop, w = item.offsetWidth, h = item.offsetHeight;
-    return { group, thumb, x, y, w, h, radius: getComputedStyle(item).borderTopLeftRadius, key: `${x},${y},${w},${h}` };
+    const key = `${x},${y},${w},${h}`;
+    if (group._segReady && group._segKey === key) return null; // 그대로면 쓸 것도 없다
+    return { group, thumb, x, y, w, h, radius: getComputedStyle(item).borderTopLeftRadius, key };
   }
   function write(m) {
     const { group, thumb } = m;

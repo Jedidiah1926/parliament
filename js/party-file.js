@@ -6,7 +6,7 @@
 // 값을 바꾸는 일은 모두 js/main.js의 편집 함수(updateParty · setPartySeats · elecSetProb …)가 한다 — 플레이 잠금(js/play-locks.js)도 거기서 걸린다.
 //   HemiPartyFile.open(정당 id, 묶음) · home() · render() · openFaction(정당 id, 파벌 id) · sort(기준)
 /* global parties, coalitions, elecStore, IND_IDEOLOGY_ID, manualSort, i18n, escapeHtmlText, chamberList, chamberDisplayName, inKeyFor, seatKeyFor, livingParties, partyOriginalName,
-   partyStatusBadge, ideologyPairHtml, floorLeaderChambers, floorLeaderOf, partyMemberPickerOptionsHtml, chamberTotalSeats, chamberSeatSum, showsFactions, factionHomeHtml, startDragReorder,
+   partyStatusBadge, ideologyPairHtml, floorLeaderChambers, floorLeaderOf, seatPickAttr, seatPickFirst, chamberTotalSeats, chamberSeatSum, showsFactions, factionHomeHtml, startDragReorder,
    fitDynPhotos, lazyListShown, lazyListDirty, elecRenderList, HemiCalendar, switchSubTab, renderCoalitions */
 (function () {
     'use strict';
@@ -129,17 +129,17 @@
             title: () => T('people'), sum: p => p.leaderName || T('noLeader'),
             body(p, idx) {
                 const multi = chamberList().length > 1;
-                const seatPick = (id, opts, paste) => `<div class="pf-pair"><select id="${id}">${opts}</select>${small(escapeHtmlText(i18n('sim.leader.3')), paste)}</div>`;
+                const seatPick = (id, pick, paste) => `<div class="pf-pair"><select id="${id}" ${pick}>${seatPickFirst()}</select>${small(escapeHtmlText(i18n('sim.leader.3')), paste)}</div>`;
                 const floors = floorLeaderChambers(p).map(ch => {
                     const fl = floorLeaderOf(p, ch), label = multi ? T('floorCh', { ch: chamberDisplayName(ch) }) : T('floor'), id = `floorLeaderSeatSelect_${p.id}_${ch}`;
                     return `<div class="pf-sub">${escapeHtmlText(label)}</div><div class="pf-person">${photo(fl.photo, `uploadFloorLeaderPhoto(this,${arg(p.id)},'${ch}')`, label, 'dyn-photo')}<div class="pf-person-body dyn-ref">
                         <input type="text" value="${attr(fl.name)}" placeholder="${E('nameOf', { v: label })}" onchange="setFloorLeader(${arg(p.id)},'${ch}','name',this.value);simulate();refreshUI();">
-                        ${seatPick(id, partyMemberPickerOptionsHtml(p.id, multi ? ch : undefined), `pasteFloorLeaderToSeat(${arg(p.id)},document.getElementById('${id}').value,'${ch}')`)}
+                        ${seatPick(id, seatPickAttr(p.id, multi ? ch : ''), `pasteFloorLeaderToSeat(${arg(p.id)},document.getElementById('${id}').value,'${ch}')`)}
                         ${fl.photo ? small(escapeHtmlText(i18n('sim.contentPresident.6')), `removeFloorLeaderPhoto(${arg(p.id)},'${ch}')`) : ''}</div></div>`;
                 }).join('');
                 return `<div class="pf-sub first">${escapeHtmlText(i18n('sim.contentParty.2'))}</div><div class="pf-person">${photo(p.leaderPhoto, `uploadLeaderPhoto(this,${arg(p.id)})`, i18n('sim.contentParty.2'), 'dyn-photo')}<div class="pf-person-body dyn-ref">
                     <input type="text" value="${attr(p.leaderName)}" placeholder="${escapeHtmlText(i18n('sim.leader.2'))}" onchange="updateLeaderField(${arg(p.id)},'leaderName',this.value)">
-                    ${seatPick(`leaderSeatSelect_${p.id}`, partyMemberPickerOptionsHtml(p.id), `pasteLeaderToSeat(${arg(p.id)},document.getElementById('leaderSeatSelect_${p.id}').value)`)}
+                    ${seatPick(`leaderSeatSelect_${p.id}`, seatPickAttr(p.id), `pasteLeaderToSeat(${arg(p.id)},document.getElementById('leaderSeatSelect_${p.id}').value)`)}
                     ${p.leaderPhoto ? small(escapeHtmlText(i18n('sim.contentPresident.6')), `removeLeaderPhoto(${arg(p.id)})`) : ''}</div></div>${floors}
                     <div class="pf-dim">${E('pasteHint')}</div>
                     <div class="pf-sub">${escapeHtmlText(i18n('sim.contentParty.3'))}</div>${logoRow(p.logoPhoto, p.color, p.logoBg, `uploadLogoPhoto(this,${arg(p.id)})`, i18n('sim.party.32'), k => `setLogoBg(${arg(p.id)},null,'${k}')`, `removeLogoPhoto(${arg(p.id)})`)}`;
@@ -258,7 +258,9 @@
     const cards = () => partyUi !== 'file' || tutoring();
     const VIEWS = { info: 'sim.contentParty.1', leader: 'sim.contentParty.2', logo: 'sim.contentParty.3' };
     const goView = v => { view = VIEWS[v] ? v : 'info'; render(); };
-    (window.HemiSideViews = window.HemiSideViews || {}).subTabParty = { list: () => (cards() ? Object.entries(VIEWS).map(([id, k]) => ({ id, label: i18n(k) })) : []), now: () => view, go: goView };
+    // 사이드바에서 고르면 곧이어 탭을 여는 쪽(refreshUI)이 그린다 — 여기서는 적어만 두어 두 번 그리지 않는다. 그리지 않았으면 잠시 뒤에
+    const pickView = v => { view = VIEWS[v] ? v : 'info'; lazyListDirty.add('partyInfoList'); setTimeout(flushLazyLists, 0); };
+    (window.HemiSideViews = window.HemiSideViews || {}).subTabParty = { list: () => (cards() ? Object.entries(VIEWS).map(([id, k]) => ({ id, label: i18n(k) })) : []), now: () => view, go: pickView };
     function openCard(id, sec) {
         const p = id == null ? null : listed().find(x => same(x.id, id));
         if (p) HemiPartyCards.reveal(p);

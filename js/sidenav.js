@@ -183,7 +183,7 @@
         const store = `${def.open ? 'shut' : 'dir'}:${key}/${def.id}`, label = i18n('sim.sidenav.dir.' + def.id);
         const wrap = document.createElement('div'), head = document.createElement('button'), kids = document.createElement('div');
         const d = { id: def.id, label, mem, wrap, head, on: false, solo: false, last: null };
-        const shown = m => !isHidden(m.src) && !m.off;
+        const shown = m => !(m.hid ?? isHidden(m.src)) && !m.off; // m.hid: sync()가 한꺼번에 읽어 둔 값
         wrap.className = 'mn-sub mn-dir' + (openSubs().has(store) !== !!def.open ? '' : ' closed'); wrap.dataset.dir = def.id;
         head.type = 'button'; head.className = 'mn-item mn-sub-head'; head.title = label; head.dataset.tipWhen = 'collapsed';
         head.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span><span class="mn-fold">' + CHEV + '</span>';
@@ -235,6 +235,7 @@
         return { icon: t.charAt(0), label: t };
     }
 
+    const hiddenNow = btn => isHidden(btn);
     function isHidden(btn) {
         return btn.hidden || getComputedStyle(btn).display === 'none';
     }
@@ -303,7 +304,9 @@
                 it.className = 'mn-item';
                 it.dataset.tipWhen = 'collapsed'; // 접혀서 점일 때만 이름표
                 it.innerHTML = '<span class="mn-dot" aria-hidden="true"></span><span class="mn-text"></span>';
-                const show = () => { if (!mainBtn.classList.contains('active')) mainBtn.click(); subBtn.click(); };
+                // switchSubTab은 메인 탭도 함께 연다 — 메인 탭을 먼저 누르면 마지막에 보던 화면까지 그려 두 번 그린다
+                const both = /^\s*switchSubTab\(/.test(subBtn.getAttribute('onclick') || '');
+                const show = () => { if (!both && !mainBtn.classList.contains('active')) mainBtn.click(); subBtn.click(); };
                 if (!VIEWS[subBtn.id]) { it.addEventListener('click', show); itemsEl.appendChild(it); return { el: it, src: subBtn }; }
                 const f = subFolder(it, subBtn, show);
                 it.addEventListener('click', e => {
@@ -377,13 +380,17 @@
         const nationDst = nav.querySelector('#mnNationName');
 
         function sync() {
+            // 숨김 여부는 쓰기 전에 한꺼번에 읽는다 — 읽고 쓰기를 번갈아 하면 항목 수만큼 스타일을 다시 계산한다
+            const seenHidden = new Map(), isHidden = b => { let v = seenHidden.get(b); if (v === undefined) seenHidden.set(b, v = hiddenNow(b)); return v; };
+            groups.forEach(grp => { isHidden(grp.mainBtn); grp.items.forEach(m => { m.hid = isHidden(m.src); }); });
+            const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
             let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
             simple = mode() === 'simple' && !inTutorial();
             nav.classList.toggle('mn-simple', simple);
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
-                grp.head.querySelector('.mn-icon').textContent = icon;
-                grp.head.querySelector('.mn-label').textContent = label;
+                put(grp.head.querySelector('.mn-icon'), icon);
+                put(grp.head.querySelector('.mn-label'), label);
                 grp.head.title = label;
                 const isActive = grp.mainBtn.classList.contains('active');
                 grp.g.classList.toggle('active', isActive);
@@ -441,7 +448,7 @@
                     if (activeView) { const s2 = sep.cloneNode(true), c = document.createElement('span'); c.className = 'mn-crumb-current'; c.textContent = activeView; title.append(s2, c); }
                 }
             }
-            if (nationSrc) nationDst.textContent = nationSrc.textContent.trim();
+            if (nationSrc) put(nationDst, nationSrc.textContent.trim());
         }
 
         let scheduled = false;

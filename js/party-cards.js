@@ -293,9 +293,9 @@
                             onchange="setFloorLeader(${p.id},${chArg},'name',this.value);simulate();refreshUI();">
                         ${flPhoto?`<button onclick="removeFloorLeaderPhoto(${p.id},${chArg})" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
                         <div style="display:flex;gap:6px;">
-                            <select id="floorLeaderSeatSelect_${p.id}_${ch}"
+                            <select id="floorLeaderSeatSelect_${p.id}_${ch}" ${seatPickAttr(p.id, chamberList().length > 1 ? ch : '')}
                                 style="flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                ${partyMemberPickerOptionsHtml(p.id, chamberList().length > 1 ? ch : undefined)}
+                                ${seatPickFirst()}
                             </select>
                             <button onclick="pasteFloorLeaderToSeat(${p.id},document.getElementById('floorLeaderSeatSelect_${p.id}_${ch}').value,${chArg})"
                                 style="flex-shrink:0;background:transparent;border:1px solid #333;color:#6cf;font-family:inherit;font-size:0.72rem;padding:4px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.leader.3'))}</button>
@@ -358,9 +358,9 @@
                             onchange="updateLeaderField(${p.id},'leaderName',this.value)">
                         ${photo?`<button onclick="removeLeaderPhoto(${p.id})" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.8rem;padding:3px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
                         <div style="display:flex;gap:6px;">
-                            <select id="leaderSeatSelect_${p.id}"
+                            <select id="leaderSeatSelect_${p.id}" ${seatPickAttr(p.id)}
                                 style="flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                ${partyMemberPickerOptionsHtml(p.id)}
+                                ${seatPickFirst()}
                             </select>
                             <button onclick="pasteLeaderToSeat(${p.id},document.getElementById('leaderSeatSelect_${p.id}').value)"
                                 style="flex-shrink:0;background:transparent;border:1px solid #333;color:#6cf;font-family:inherit;font-size:0.72rem;padding:4px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.leader.3'))}</button>
