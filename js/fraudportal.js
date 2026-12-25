@@ -144,6 +144,12 @@
     // 부정선거 탭을 열면 포털을 띄운다
     const origSub = window.switchSubTab;
     if (typeof origSub === 'function') {
+        // 이 화면을 보는 동안 국기 배너를 숨긴다 — CSS의 :has()로 하면 화면이 바뀔 때마다 조작 패널 전체를 훑어 메뉴가 느려진다
+        const vote = document.getElementById('mainContentVote'), fraud = document.getElementById('contentFraud');
+        if (vote && fraud) {
+            const mark = () => vote.closest('.controls')?.classList.toggle('fraud-open', vote.classList.contains('active') && fraud.classList.contains('active'));
+            const watch = new MutationObserver(mark); [vote, fraud].forEach(el => watch.observe(el, { attributes: true, attributeFilter: ['class'] })); mark();
+        }
         window.switchSubTab = function (main, sub) {
             const r = origSub.apply(this, arguments);
             if ((main === 'vote' || main === 'nation') && sub === 'fraud') {
@@ -212,7 +218,7 @@
         #contentFraud input[type=checkbox]:not(:checked) { background-color: #020302 !important; border-color: var(--fp-dim) !important; }
         /* 스크롤바도 음지 화면에 맞춰 — css/scrollbars.css의 #contentFraud · #dispPanelFraud 변수 */
         /* 부정선거 탭에서는 국기를 내린다 — 음지에서 국가의 얼굴은 보이지 않게 */
-        .controls:has(#mainContentVote.active #contentFraud.active) #nationFlagBanner { display: none !important; }
+        .controls.fraud-open #nationFlagBanner { display: none !important; }
         #dispPanelFraud { --fp-bg: #050706; --fp-ink: #8dffb0; --fp-dim: #3e6b4c; --fp-line: #12301c; --fp-red: #ff2e4d; --fp-amber: #ffb02e; }
         .fp, .fp * { font-family: 'NeoDunggeunmo', 'VT323', Consolas, monospace !important; }
         .fp { background: var(--fp-bg); color: var(--fp-ink); padding: 0 0 14px; min-height: 100%; position: relative; overflow: hidden;

@@ -207,7 +207,7 @@
             if (leaving || pressing) { late.add(M); if (!pressing) setTimeout(flush, 0); return; }
             late.delete(M);
             if (window.HemiSideNav) window.HemiSideNav.refresh();
-            if (b.classList.contains('active') && b.getClientRects().length) {
+            if (b.classList.contains('active') && (b.checkVisibility ? b.checkVisibility() : b.getClientRects().length)) {
                 drawing = true;
                 try {
                     const f = document.activeElement, open = new Set([...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k)), shut = new Set([...b.querySelectorAll('details[data-k]')].filter(d => !d.open).map(d => d.dataset.k));

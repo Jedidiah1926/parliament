@@ -338,6 +338,8 @@
         ['mousedown', 'focusin', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {
             const sel = e.target && e.target.closest ? e.target.closest('select[data-member-picker]') : null;
             if(sel) fillMemberPicker(sel);
+            const seat = e.target.closest && e.target.closest('select[data-seat-pick]');
+            if(seat) fillSeatPick(seat);
             const cab = e.target.closest && e.target.closest('select[data-cab-link]');
             if(cab) fillCabinetPicker(cab);
         }, { capture: true, passive: true }));
@@ -7416,7 +7418,11 @@
             if(main === 'nation' && sub === 'legislation') { main = 'law'; sub = legislationInnerTab; doMainSwitch = true; }
             if(main === 'nation' && sub === 'record') { main = 'law'; sub = 'archive'; doMainSwitch = true; }
             if(main === 'law' && sub !== 'vote') checkResetVoteSelectionOnLeave();
-            if(doMainSwitch && currentMainTab !== main) switchMainTab(main);
+            // 다른 메인 탭에서 바로 왔으면 메인 탭을 여는 쪽이 이 하위 탭까지 그린다 (예전에는 마지막에 보던 하위 탭을 그린 뒤 또 그렸다)
+            if(doMainSwitch && currentMainTab !== main) {
+                if(main === 'election') switchMainTab(main);
+                else { if(sub !== 'council') checkResetCouncilSelectionOnLeave(); currentSubTab[main] = sub; switchMainTab(main); return; }
+            }
             if(sub !== 'council') checkResetCouncilSelectionOnLeave();
             currentSubTab[main] = sub;
             const groupEl = document.getElementById('mainContent' + main.charAt(0).toUpperCase() + main.slice(1));
@@ -7427,6 +7433,9 @@
             const content = document.getElementById('content' + sub.charAt(0).toUpperCase() + sub.slice(1));
             if(btn) btn.classList.add('active');
             if(content) content.classList.add('active');
+            // 의원 · 비례 · 이념 · 연정 목록은 refreshUI가 그린다 — 여기서 또 그리면 수백 장을 두 번 만든다
+            if(sub === 'list') listMemberInnerTab = 'house';
+            if(sub === 'members') membersInnerTab = 'house';
             refreshUI();
             if(main === 'nation') onConfigSubTabShown(sub);
             if(main === 'nation' && sub === 'territory') showTerritoryTab();
@@ -7441,7 +7450,6 @@
             if(sub === 'fraud') { renderFraudTab(); }
             if(sub === 'elecLocal' && window.PopVote) PopVote.renderLocal();
             if(sub === 'referendum' && window.PopVote) PopVote.renderRef();
-            if(sub === 'ideology') { renderIdeologyList(); }
             if(sub === 'settings') { switchSetupInnerTab('house'); }
             if(sub === 'system') {
                 setGovType(govType); setVetoHolder(vetoHolder);
@@ -7453,9 +7461,6 @@
             if(sub === 'councilArchive') renderArchiveList('council');
             if(sub === 'sign') renderSignList();
             if(sub === 'council') { syncCouncilBillSelect(); renderCouncilActiveBillDisplay(); renderCouncilThresholdUI(); renderCabinetDisplay(); }
-            if(sub === 'coalition') { renderCoalitions(); }
-            if(sub === 'list') { listMemberInnerTab = 'house'; switchListMemberInnerTab('house'); }
-            if(sub === 'members') { membersInnerTab = 'house'; switchMembersInnerTab('house'); }
         }
 
         // 국가 하위탭 (상징/날짜/저장) — 구 국가 > 설정의 내부 탭. 의회는 의회 > 의회 설정으로 옮겨짐
@@ -7735,7 +7740,7 @@
             ['partyInfoList', () => renderPartyInfoList()],
         ];
         const lazyListDirty = new Set();
-        const lazyListShown = id => { const el = document.getElementById(id); return !!el && el.getClientRects().length > 0; };
+        const lazyListShown = id => { const el = document.getElementById(id); return !!el && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0); }; // checkVisibility는 배치를 다시 계산하지 않는다
         function flushLazyLists() {
             if(!lazyListDirty.size) return;
             LAZY_LISTS.concat(LAZY_MAPS).forEach(([id, draw]) => { if(lazyListDirty.has(id) && lazyListShown(id)) { lazyListDirty.delete(id); draw(); } });
@@ -7764,7 +7769,8 @@
             syncDistrictIndependentLinks();
             syncIndependents();
             syncListMembers();
-            LAZY_LISTS.forEach(([id, draw]) => { if(lazyListShown(id)) { lazyListDirty.delete(id); draw(); } else lazyListDirty.add(id); });
+            const shownLists = LAZY_LISTS.map(([id]) => lazyListShown(id)); // 그리기 전에 한꺼번에 본다
+            LAZY_LISTS.forEach(([id, draw], i) => { if(shownLists[i]) { lazyListDirty.delete(id); draw(); } else lazyListDirty.add(id); });
             renderListMemberList();
             renderMembersList();
         }
@@ -8561,6 +8567,14 @@
         }
 
         // 정당 파일에서 고른 의석 선택 드롭다운 — 해당 정당 소속 의원만 나열
+        // 의석 고르기 칸 — 정당마다 수백 줄이라, 누르거나 커서가 들어올 때 채운다 (memberPickerLazy*와 같은 방식). <select data-seat-pick="정당|원">
+        const seatPickAttr = (pid, ch) => `data-seat-pick="${escapeHtmlText(String(pid))}|${ch || ''}"`;
+        const seatPickFirst = () => `<option value="">${escapeHtmlText(i18n('sim.party.38'))}</option>`;
+        function fillSeatPick(el) {
+            const v = el.dataset.seatPick, i = v.lastIndexOf('|'), p = parties.find(x => String(x.id) === v.slice(0, i));
+            delete el.dataset.seatPick;
+            if(p) el.innerHTML = partyMemberPickerOptionsHtml(p.id, v.slice(i + 1) || undefined);
+        }
         function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
             const party = parties.find(p => p.id === partyId);
             const opts = [`<option value="">${escapeHtmlText(i18n('sim.party.38'))}</option>`];
@@ -11495,7 +11509,16 @@
         // 이름은 경계상자 가운데가 아니라 도형 안에서 가장 넉넉한 곳(가장자리에서 가장 먼 칸)에 놓고,
         // 글자 크기는 화면 픽셀 기준으로 모두 같게 한다. 도형에 안 들어가거나 다른 이름과 겹치면 숨기고,
         // 확대해서 들어갈 만큼 커지면 다시 보인다 (월경지 · 안쪽 도시 구역 이름이 큰 지역 이름을 덮지 않게)
+        // 자리는 도형이 같으면 늘 같으므로 기억해 둔다 — 지역구마다 256점을 재는 일이라 지도를 열 때마다 다시 하면 느리다
+        const labelSpots = new Map(), shapeKeyOf = el => el.tagName + '|' + ['d', 'points', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'transform', 'fill-rule'].map(a => el.getAttribute(a) || '').join('|');
         function districtLabelSpot(el, enclaveEls) {
+            const key = shapeKeyOf(el) + (enclaveEls || []).map(o => '&' + shapeKeyOf(o)).join('');
+            if(labelSpots.has(key)) return labelSpots.get(key);
+            const spot = findLabelSpot(el, enclaveEls);
+            if(spot) { if(labelSpots.size > 1500) labelSpots.clear(); labelSpots.set(key, spot); } // 안 보여서 못 잰 것은 기억하지 않는다
+            return spot;
+        }
+        function findLabelSpot(el, enclaveEls) {
             try {
                 if(typeof el.isPointInFill !== 'function') return null;
                 const lb = el.getBBox();
