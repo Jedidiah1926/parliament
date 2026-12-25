@@ -46,10 +46,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             const tick = t => { end = end || t + 1500; ticks++; if (t < end) requestAnimationFrame(tick); else { delete g.clearRect; res({ share: drawn / ticks, slow: HemiBackground.slow }); } }; requestAnimationFrame(tick);
         }));
         assert.ok(pace.slow || pace.share > 0.9, `${theme} 눈이 매 장면 움직임 ${JSON.stringify(pace)}`);
+        // 창 옆면을 타고 흘러내리고(창 밖 5px, 모서리 아래 9px), 앞면 가운데는 글자까지 내려오지 않는다
+        const flow = await p.evaluate(() => [...document.querySelectorAll('.hemi-drift')].map(c => { const k = c.width / c.offsetWidth, g = c.getContext('2d'), has = (x, y, w = 1) => g.getImageData(Math.round(x * k), Math.round(y * k), Math.max(1, Math.round(w * k)), 1).data.some((v, i) => i % 4 === 3 && v > 20); return [has(4, 36 + 9, 4), has(c.offsetWidth - 8, 36 + 9, 4), has(50, 36 + 14, c.offsetWidth - 100)]; }));
+        assert.deepEqual(flow, [[true, true, false], [true, true, false]], `${theme} 옆으로 흘러내림`);
         // 메뉴를 가리지 않는다
         assert.ok(await p.evaluate(() => { const b = document.querySelector('.home-menu').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + 2).closest('.home-menu'); }), '눈이 누르는 것을 막지 않음');
         // 창 위쪽 모서리에 붙어 있고, 소식을 접고 펴거나 창 크기가 바뀌어도 따라간다
-        const stuck = () => p.evaluate(() => ['.home-news', '.home-menu'].every((q, i) => { const a = document.querySelector(q).getBoundingClientRect(), b = document.querySelectorAll('.hemi-drift')[i].getBoundingClientRect(); return b.top < a.top && b.bottom > a.top && b.bottom < a.top + 12 && Math.abs(b.left + 6 - a.left) < 1 && Math.abs(b.width - 12 - a.width) < 1; }));
+        const stuck = () => p.evaluate(() => ['.home-news', '.home-menu'].every((q, i) => { const a = document.querySelector(q).getBoundingClientRect(), b = document.querySelectorAll('.hemi-drift')[i].getBoundingClientRect(); return b.top < a.top && b.bottom > a.top && b.bottom < a.top + 40 && Math.abs(b.left + 9 - a.left) < 1 && Math.abs(b.width - 18 - a.width) < 1; }));
         assert.ok(await stuck()); await p.click('#homeNewsHead'); await p.waitForTimeout(400); assert.ok(await stuck(), '소식을 접은 뒤');
         await p.setViewportSize({ width: 900, height: 600 }); await p.waitForTimeout(600);
         assert.ok(await stuck(), '창 크기를 따라감'); await p.setViewportSize({ width: 600, height: 800 }); await p.waitForTimeout(600); assert.ok(await stuck(), '좁은 화면');
