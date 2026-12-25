@@ -105,43 +105,57 @@ const KEY = 'hemiParliamentSaveSlots';
             console.log('PASS: coalesced save writes once, finishes immediately when leaving/hiding, and never overwrites a newer state');
         }
 
-        // ---------- 3. 데스크톱 세이브 폴더 다리 (가짜 앱) ----------
+        // ---------- 3. 데스크톱 세이브 폴더 다리 (가짜 앱 — 폴더는 sessionStorage에) ----------
         {
             const fake = () => {
-                const calls = []; let mode = 'ok';
-                window.__desk = { calls, setMode: m => { mode = m; } };
+                const calls = [], D = 'fakeDisk', read = () => JSON.parse(sessionStorage.getItem(D) || 'null'), save = d => sessionStorage.setItem(D, JSON.stringify(d));
+                const bad = () => sessionStorage.getItem('fakeMode') === 'fail', no = { ok: false, code: 'busy', error: 'x' };
+                const doPut = (ns, meta, state) => { if (bad()) return no; const d = read() || {}, l = d[ns] = d[ns] || [], m = JSON.parse(meta), i = l.findIndex(x => x.meta.id === m.id); if (i < 0) l.push({ meta: m, state }); else l[i] = { meta: m, state }; save(d); return { ok: true, value: {} }; };
+                window.__desk = { calls, read, setMode: m => sessionStorage.setItem('fakeMode', m) };
+                const ops = {
+                    list: ns => { const d = read(); return { ok: true, value: { initialized: !!(d && d[ns]), slots: ((d && d[ns]) || []).map(x => ({ meta: { ...x.meta }, card: HemiSaveCard(JSON.parse(x.state)) })) } }; },
+                    load: (ns, id) => ({ ok: true, value: (read()[ns].find(x => x.meta.id === id) || {}).state || null }), put: doPut,
+                    write: (ns, text) => { const d = read() || {}; d[ns] = JSON.parse(text).map(({ state, ...meta }) => ({ meta, state: JSON.stringify(state) })); save(d); return { ok: true, value: {} }; },
+                    rename: (ns, id, name) => { const d = read(); d[ns].find(x => x.meta.id === id).meta.name = name; save(d); return { ok: true, value: {} }; },
+                    remove: (ns, ids) => { const d = read(); d[ns] = d[ns].filter(x => !ids.includes(x.meta.id)); save(d); return { ok: true, value: {} }; },
+                };
                 window.hemicycleDesktop = { saves: {
-                    read: ns => ({ initialized: false, slots: [] }),
-                    write: (ns, text) => { calls.push({ kind: 'write', ns, text }); return { ok: true, written: 1 }; },
-                    writeSlot: (ns, meta, state) => { calls.push({ kind: 'slot', ns, meta, state }); return mode === 'ok' ? { ok: true, written: 1 } : mode === 'throw' ? (() => { throw new Error('x'); })() : { ok: false, fallback: true }; },
-                    dir: () => '/fake'
+                    call: (what, ns, ...a) => { calls.push({ what, ns, a }); return bad() ? no : ops[what](ns, ...a); },
+                    putLater: async (ns, meta, state) => { calls.push({ what: 'later', ns, a: [meta, state] }); return doPut(ns, meta, state); }, dir: () => '/fake',
                 } };
             };
             const { ctx, p } = await open(fake);
-            const r = await p.evaluate(() => {
-                const key = LS_PREFIX + SAVE_SLOTS_KEY, calls = window.__desk.calls, out = {}, inp = document.getElementById('nationNameInput');
-                const compose = c => JSON.stringify({ ...JSON.parse(c.state), __hemiSlot: JSON.parse(c.meta) });
-                const fromList = () => { const { state, ...meta } = JSON.parse(localStorage.getItem(key)).find(s => s.id === activeSlotId); return JSON.stringify({ ...state, __hemiSlot: meta }); };
-                calls.length = 0; (inp.value = '한 파일', inp.dispatchEvent(new Event('input', { bubbles: true }))); saveActiveNow(true);
-                out.one = calls.map(c => c.kind).join(','); out.oneSame = compose(calls[0]) === fromList(); out.oneRaw = calls[0].state.slice(0, -1) + ',"__hemiSlot":' + calls[0].meta + '}' === fromList();
-                // 앱이 못 한다고 답하면 목록 전체를 보낸다
-                window.__desk.setMode('fallback'); calls.length = 0; (inp.value = '넘김', inp.dispatchEvent(new Event('input', { bubbles: true }))); saveActiveNow(true);
-                out.fallback = calls.map(c => c.kind).join(','); out.fallbackText = calls[1].text === localStorage.getItem(key);
-                window.__desk.setMode('throw'); calls.length = 0; (inp.value = '오류', inp.dispatchEvent(new Event('input', { bubbles: true }))); saveActiveNow(true);
-                out.thrown = calls.map(c => c.kind).join(',');
-                // 이름 바꾸기 · 새 세이브처럼 목록이 바뀌는 저장은 처음부터 전체 쓰기
-                window.__desk.setMode('ok'); calls.length = 0; renameNamedSlot(activeSlotId, '새 이름');
-                out.rename = [...new Set(calls.map(c => c.kind))].join(','); out.renameText = calls[calls.length - 1].text === localStorage.getItem(key);
-                calls.length = 0; (inp.value = '이름 바꾼 뒤', inp.dispatchEvent(new Event('input', { bubbles: true }))); saveActiveNow(true);
-                out.afterRename = calls.map(c => c.kind + ':' + JSON.parse(c.meta || '{}').name).join(',');
-                out.error = HemiSaveFolder.lastError();
+            const type = v => p.evaluate(v => { const inp = document.getElementById('nationNameInput'); inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+            const r = await p.evaluate(async () => {
+                const key = LS_PREFIX + SAVE_SLOTS_KEY, calls = window.__desk.calls, out = {}, inp = document.getElementById('nationNameInput'), set = v => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); }, kinds = () => calls.map(c => c.what).join(',');
+                out.raw = Object.keys(localStorage).filter(k => /SaveSlots$/.test(k)).length; // 브라우저 저장소에는 사본이 없다
+                calls.length = 0; set('한 파일'); saveActiveNow(true); await new Promise(r => setTimeout(r, 50));
+                out.one = kinds(); out.same = JSON.parse(calls[0].a[1]).config.nationName;
+                calls.length = 0; renderSaveTabUI(); renderSaveSlotList(); out.draw = kinds(); // 목록을 그릴 때는 아무것도 읽지 않는다
+                calls.length = 0; renameNamedSlot(activeSlotId, '새 이름'); out.rename = kinds(); out.usage = saveStorageUsageText();
+                // 목록을 통째로 읽는 코드도 그대로 — 예전 방식으로 쓴 것과 같다
+                const all = JSON.parse(localStorage.getItem(key)); out.compat = [all.length, all[0].name, all[0].state.config.nationName];
                 return out;
             });
-            assert.deepEqual([r.one, r.oneSame, r.oneRaw], ['slot', true, true]);
-            assert.deepEqual([r.fallback, r.fallbackText, r.thrown], ['slot,write', true, 'slot,write']);
-            assert.deepEqual([r.rename, r.renameText, r.afterRename, r.error], ['write', true, 'slot:새 이름', null]);
+            assert.deepEqual([r.raw, r.one, r.same, r.draw, r.rename, r.compat], [0, 'later', '한 파일', '', 'rename', [1, '새 이름', '한 파일']]); assert.match(r.usage, /^\D*1\D*$/);
+            // 뒤에서 한 저장이 실패하면 한 번 더 해 보고, 그래도 안 되면 알리고 "저장 전"으로 — 고쳐지면 다음 저장이 쓴다
+            await p.evaluate(() => { __desk.setMode('fail'); __desk.calls.length = 0; }); await type('실패'); await p.evaluate(() => saveActiveNow(true)); await p.waitForFunction(() => saveDirty && HemiSaveFolder.lastErrorCode() === 'busy');
+            assert.equal(await p.evaluate(() => __desk.calls.filter(c => c.what === 'later').length), 2); assert.ok(await p.evaluate(() => !storageFull && !!document.querySelector('.hemi-dialog-overlay')));
+            await p.evaluate(() => { document.querySelector('.hemi-dialog-overlay button').click(); __desk.setMode('ok'); saveActiveNow(); }); await p.waitForFunction(() => !saveDirty && !HemiSaveFolder.lastErrorCode());
+            // 다시 열면 그 세이브 하나만 읽는다. 시작 화면은 하나도 읽지 않는다
+            await p.reload(); await p.waitForFunction(() => !!activeSlotId && saveSlotsChecked && parties.length > 3);
+            assert.deepEqual(await p.evaluate(() => [document.getElementById('nationNameInput').value, __desk.calls.filter(c => c.what === 'load').length]), ['실패', 1]);
+            await p.goto(base + '/index.html'); await p.evaluate(() => { openSaveSelectModal(); switchSaveSelectTab('continue'); });
+            assert.equal(await p.locator('.sl-row').count(), 1); assert.ok(await p.locator('.sl-seats rect').count() > 1); assert.equal(await p.evaluate(() => __desk.calls.filter(c => c.what === 'load').length), 0);
+            // 예전 판이 두던 사본은 지우고, 폴더를 쓸 수 없던 동안의 세이브는 폴더가 돌아오면 옮겨 담는다
+            await p.evaluate(() => { __desk.setMode('fail'); }); await p.reload();
+            await p.evaluate(() => { HemiSlotStore.addSlot(SAVE_SLOTS_KEY, { id: 'w1', name: '기다린 세이브', createdAt: '2026-01-01', savedAt: '2026-01-01' }, '{"config":{"nationName":"대기국"}}'); __desk.setMode('ok'); });
+            await p.reload(); await p.evaluate(() => { openSaveSelectModal(); switchSaveSelectTab('continue'); });
+            assert.deepEqual(await p.evaluate(() => [__desk.read()[''].map(x => x.meta.name).sort(), Object.keys(localStorage).filter(k => /SaveSlots$|hemiSavesWaiting:$/.test(k)).length]), [['기다린 세이브', '새 이름'], 0]);
+            // 지우기
+            await p.evaluate(() => deleteSaveFromMenu({ stopPropagation() {}, shiftKey: true }, 'w1')); assert.equal(await p.locator('.sl-row').count(), 1);
             await ctx.close();
-            console.log('PASS: desktop bridge sends one save as one file with identical content, and falls back to the whole list on refusal, error or rename');
+            console.log('PASS: desktop bridge keeps no browser copy, reads only the opened save, writes one save at a time, retries and reports failures, and merges saves made while the folder was unavailable');
         }
 
         // ---------- 4. 안 보이는 목록은 보일 때 그린다 ----------

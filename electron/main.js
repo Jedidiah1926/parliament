@@ -329,25 +329,20 @@ ipcMain.handle('zoom:set', (event, level) => {
 });
 ipcMain.handle('resolution:get', () => resolutionInfo());
 ipcMain.handle('resolution:set', (event, w, h) => setResolution(w, h));
-// ===== 세이브 폴더 (electron/saves.js) — 페이지의 세이브 목록을 폴더의 .hemi 파일과 맞춘다 =====
-// 읽기 · 쓰기는 동기 — 저장 직후 앱이 꺼져도(업데이트 설치 등) 파일에 남아 있게
-ipcMain.on('saves:read', (event, ns) => {
-    try { event.returnValue = saves.read(String(ns || '')); }
-    catch (e) { console.error('saves read failed:', e); event.returnValue = { initialized: true, slots: null, code: saves.codeOf(e), error: String(e && e.message || e) }; }
+// ===== 세이브 폴더 (electron/saves.js ↔ js/desktopsaves.js) ===== 큰 값(세이브 상태)은 JSON 글자로 주고받는다
+const SAVES = {
+    list: ns => saves.list(ns), load: (ns, id) => saves.load(ns, String(id)), put: (ns, meta, state) => saves.put(ns, String(meta), String(state)),
+    rename: (ns, id, name) => saves.rename(ns, String(id), String(name)), remove: (ns, ids) => saves.remove(ns, [].concat(ids).map(String)), write: (ns, text) => saves.write(ns, String(text || '[]')),
+};
+const savesError = (what, e) => { console.error('saves', what, 'failed:', e); return { ok: false, code: saves.codeOf(e), error: String(e && e.message || e) }; };
+ipcMain.on('saves:call', (event, what, ns, ...args) => {
+    try { if (!Object.hasOwn(SAVES, what)) throw new Error('unknown call'); event.returnValue = { ok: true, value: SAVES[what](String(ns || ''), ...args) }; }
+    catch (e) { event.returnValue = savesError(what, e); }
 });
-ipcMain.on('saves:write', (event, ns, text) => {
-    try { event.returnValue = saves.write(String(ns || ''), String(text || '[]')); }
-    catch (e) { console.error('saves write failed:', e); event.returnValue = { ok: false, code: saves.codeOf(e), error: String(e && e.message || e) }; }
-});
-// 세이브 하나의 상태만 바뀐 저장 — 그 파일 하나만 (안 되는 경우는 { fallback: true }로 답해 페이지가 saves:write로 다시 보낸다)
-ipcMain.on('saves:write-slot', (event, ns, meta, state) => {
-    try { event.returnValue = saves.writeSlot(String(ns || ''), String(meta || ''), String(state || '')); }
-    catch (e) { console.error('saves write-slot failed:', e); event.returnValue = { ok: false, fallback: true, code: saves.codeOf(e), error: String(e && e.message || e) }; }
-});
-// 같은 일을 논블로킹으로 (v1.7.2) — 압축 · 쓰기를 뒤에서 해서 저장하는 동안 창이 멈추지 않는다. 앱을 끌 때는 아래 before-quit가 끝나기를 기다린다
-ipcMain.handle('saves:write-slot-async', async (event, ns, meta, state) => {
-    try { return await saves.writeSlotAsync(String(ns || ''), String(meta || ''), String(state || '')); }
-    catch (e) { console.error('saves write-slot (async) failed:', e); return { ok: false, fallback: true, code: saves.codeOf(e), error: String(e && e.message || e) }; }
+// 늘 하는 저장 — 파일 쓰기를 뒤에서 (메인 프로세스가 멈추지 않는다)
+ipcMain.handle('saves:put-later', async (event, ns, meta, state) => {
+    try { return await saves.put(String(ns || ''), String(meta), String(state), true); }
+    catch (e) { return savesError('put', e); }
 });
 ipcMain.on('saves:dir-sync', event => { event.returnValue = saves.getDir(); });
 const savesInfo = () => ({ dir: saves.getDir(), isDefault: saves.isDefault(), defaultDir: saves.defaultDir() });
@@ -444,7 +439,7 @@ app.whenReady().then(() => {
     });
 });
 
-// 끄기 전에 뒤에서 쓰던 세이브(saves:write-slot-async)를 마저 쓴다 — 창을 닫자마자 앱이 꺼져도 마지막 저장이 남게
+// 끄기 전에 뒤에서 쓰던 세이브(saves:put-later)를 마저 쓴다 — 창을 닫자마자 앱이 꺼져도 마지막 저장이 남게
 let quitAfterSaves = false;
 app.on('before-quit', e => {
     if (quitAfterSaves || !saves.pendingCount()) return;

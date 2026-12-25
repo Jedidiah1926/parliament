@@ -48,12 +48,10 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
         call: (what, kind, arg) => ipcRenderer.invoke('projects:call', String(what), String(kind), arg),
         openDir: () => ipcRenderer.invoke('projects:open-dir'),
     },
-    // 세이브 폴더 (electron/saves.js) — js/desktopsaves.js가 페이지의 세이브 목록을 폴더의 .hemi 파일과 맞춘다
+    // 세이브 폴더 (electron/saves.js) — js/desktopsaves.js가 쓴다. call: list · load · put · rename · remove · write → { ok, value } | { ok: false, code, error }
     saves: {
-        read: ns => ipcRenderer.sendSync('saves:read', String(ns || '')),
-        write: (ns, text) => ipcRenderer.sendSync('saves:write', String(ns || ''), String(text || '[]')),
-        writeSlot: (ns, meta, state) => ipcRenderer.sendSync('saves:write-slot', String(ns || ''), String(meta || ''), String(state || '')),
-        writeSlotAsync: (ns, meta, state) => ipcRenderer.invoke('saves:write-slot-async', String(ns || ''), String(meta || ''), String(state || '')),
+        call: (what, ns, ...args) => ipcRenderer.sendSync('saves:call', String(what), String(ns || ''), ...args),
+        putLater: (ns, meta, state) => ipcRenderer.invoke('saves:put-later', String(ns || ''), String(meta), String(state)),
         dir: () => ipcRenderer.sendSync('saves:dir-sync'),
         info: () => ipcRenderer.invoke('saves:info'),
         openDir: () => ipcRenderer.invoke('saves:open-dir'),

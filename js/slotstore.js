@@ -11,7 +11,8 @@
 (function () {
     'use strict';
     let ls;
-    try { ls = window.localStorage; if (!ls) return; } catch (e) { return; }
+    try { ls = window.localStorage; } catch (e) { /* 저장소를 막아 둔 브라우저 */ }
+    if (!ls) { const none = () => null; window.HemiSlotStore = { metas: () => [], cards: () => [], stateJson: none, addSlot: none, updateSlot: none, renameSlot: none, removeSlot: none, tidy: () => false, prepack: async () => false, storedLength: () => 0 }; return; }
     const KEY_RE = /^(hemicycleTeaserV2-\d{2}:|hemicycleLogo:)?hemiParliamentSaveSlots$/;
     const MIN_CHARS = 4096; // 이보다 작은 상태는 압축하지 않음
     const canZip = typeof CompressionStream === 'function';
@@ -286,7 +287,7 @@
     const gen = new Map(); // 키 → 쓰기 번호 (뒤에서 압축하는 동안 새로 쓴 게 있으면 그걸 덮지 않게)
     function writeSlots(key, value, now) {
         gen.set(key, (gen.get(key) || 0) + 1);
-        // updateSlot이 방금 만든 목록이면 이미 세이브별로 나뉘어 있다 — 큰 목록을 다시 읽고 다시 쓰지 않는다
+        // writeRows가 방금 만든 목록이면 이미 세이브별로 나뉘어 있다 — 큰 목록을 다시 읽고 다시 쓰지 않는다
         const split = hint && hint.key === key && hint.value === value ? hint.rows : null;
         let slots = split;
         if (!slots) { try { slots = JSON.parse(value); } catch (e) { /* 목록이 아님 */ } }
@@ -317,7 +318,7 @@
     // ---------- 세이브 하나만 바꾸기 · 목록 정보만 읽기 (v1.7.1 성능) ----------
     // 게임은 저장할 때마다 목록 전체(모든 세이브의 상태)를 읽어 고치고 다시 썼다 — 세이브가 크거나 많으면 그 읽기 · 쓰기가 화면을 멈춘다.
     // 여기서는 마지막으로 읽고 쓴 목록을 세이브별 글자(상태 JSON)로 나눠 기억해 두고, 바뀐 세이브의 글자만 갈아 끼운다.
-    // 저장소에는 여전히 Storage.setItem으로 쓰므로 그 뒤에 붙은 것(js/desktopsaves.js의 폴더 맞추기)은 그대로 돈다.
+    // 앱에서는 js/desktopsaves.js가 같은 이름의 함수들을 저장 폴더 것으로 바꾼다 — 이 파일의 것은 웹 버전과, 폴더를 쓸 수 없을 때만 쓰인다.
     const tables = new Map(); // 키 → { raw: 저장소 글자, rows: [{ meta, json } | { plain, meta }] }
     let hint = null;
     const metaOf = s => { const { state, stateZ, ...rest } = s; return rest; };
@@ -340,34 +341,84 @@
         const t = tableFor(String(key));
         return t ? t.rows.filter(r => r.meta).map(r => ({ ...r.meta })) : null;
     }
-    // 세이브 하나의 상태 · 정보만 바꿔 저장. 'ok' · 'missing'(그 세이브가 목록에 없음) · null(이 방식으로 못 함 — 예전 방식으로)
-    // 저장 공간이 모자라면 예전처럼 오류를 던진다
-    function updateSlot(key, id, patch, stateJson) {
+    // 목록에 보일 것까지 (국기 · 날짜 · 의석 — js/save-card.js)
+    function cards(key) {
+        const t = tableFor(String(key));
+        return t ? t.rows.filter(r => r.meta).map(r => { if (!r.card) { let st = null; try { st = JSON.parse(r.json || 'null'); } catch (e) { /* 빈칸으로 */ } r.card = window.HemiSaveCard(st); } return { meta: { ...r.meta }, card: r.card }; }) : null;
+    }
+    // 세이브 하나의 상태 JSON 글자 (없으면 null)
+    function stateJson(key, id) {
+        const t = tableFor(String(key)), r = t && t.rows.find(x => x.meta && x.meta.id === id);
+        return r && r.json != null ? r.json : null;
+    }
+    // 고친 줄들을 저장 — 저장 공간이 모자라면 오류를 던진다
+    function writeRows(key, rows) {
+        const value = '[' + rows.map(r => (r.plain != null ? r.plain : joinSlot(r.meta, 'state', r.json))).join(',') + ']';
+        hint = { key, value, rows };
+        try { ls.setItem(key, value); } finally { hint = null; }
+    }
+    // 세이브 하나의 상태 · 정보만 바꿔 저장. 'ok' · 'missing'(그 세이브가 목록에 없음) · null(목록을 읽지 못함)
+    function updateSlot(key, id, patch, stateText) {
         key = String(key);
         const t = tableFor(key);
-        if (!t || typeof stateJson !== 'string') return null;
+        if (!t || typeof stateText !== 'string') return null;
         const i = t.rows.findIndex(r => r.meta && r.json != null && r.meta.id === id && !r.meta.isAutosave);
         if (i < 0) return 'missing';
         const rows = t.rows.slice();
-        rows[i] = { meta: { ...rows[i].meta, ...(patch || {}) }, json: stateJson };
-        const value = '[' + rows.map(r => (r.plain != null ? r.plain : joinSlot(r.meta, 'state', r.json))).join(',') + ']';
-        hint = { key, value, rows, row: rows[i] };
-        try { ls.setItem(key, value); } finally { hint = null; }
+        rows[i] = { meta: { ...rows[i].meta, ...(patch || {}) }, json: stateText };
+        writeRows(key, rows);
         return 'ok';
     }
-    // 세이브 하나를 목록 끝에 더해 저장 (상태는 JSON 글자로). true · null(이 방식으로 못 함) — 저장 공간이 모자라면 오류를 던진다
-    function addSlot(key, meta, stateJson) {
+    // 세이브 하나를 목록 끝에 더해 저장 (상태는 JSON 글자로). true · null(목록을 읽지 못함)
+    function addSlot(key, meta, stateText) {
         key = String(key);
         const t = tableFor(key);
-        if (!t || typeof stateJson !== 'string') return null;
-        const rows = [...t.rows, { meta: { ...meta }, json: stateJson }];
-        const value = '[' + rows.map(r => (r.plain != null ? r.plain : joinSlot(r.meta, 'state', r.json))).join(',') + ']';
-        hint = { key, value, rows, row: null }; // row가 없으면 js/desktopsaves.js는 목록 전체를 폴더와 맞춘다 (새 파일)
-        try { ls.setItem(key, value); } finally { hint = null; }
+        if (!t || typeof stateText !== 'string') return null;
+        writeRows(key, [...t.rows, { meta: { ...meta }, json: stateText }]);
         return true;
     }
-    // 지금 쓰는 중인 목록이 updateSlot의 "세이브 하나 바꾸기"면 그 세이브의 { meta, json } — js/desktopsaves.js가 그 파일 하나만 쓰게
-    const updating = (key, value) => (hint && hint.key === key && hint.value === value ? hint.row : null);
+    function renameSlot(key, id, name) {
+        key = String(key);
+        const t = tableFor(key), i = t ? t.rows.findIndex(r => r.meta && r.json != null && r.meta.id === id) : -1;
+        if (i < 0) return false;
+        const rows = t.rows.slice();
+        rows[i] = { ...rows[i], meta: { ...rows[i].meta, name } };
+        writeRows(key, rows);
+        return true;
+    }
+    // 지우기 — 그 세이브에 딸린 예전 자동저장 칸(parentId)도 함께
+    function removeSlot(key, id) {
+        key = String(key);
+        const t = tableFor(key); if (!t) return false;
+        writeRows(key, t.rows.filter(r => !(r.meta && (r.meta.id === id || r.meta.parentId === id))));
+        return true;
+    }
+    // 예전 형식의 세이브 목록을 지금 형식으로 고친다 (탭 하나 = 세이브 하나 = 가장 최근 상태 하나). 고친 게 있으면 true
+    //   - 세이브마다 따로 있던 "OO 자동저장" → 더 최근이면 세이브에 합치고 지움. 세이브가 이미 지워졌으면 아래처럼 남긴다
+    //   - 어느 세이브에도 속하지 않은 자동저장 → "이전 자동저장"이라는 보통 세이브
+    const LEGACY_NAME = '이전 자동저장';
+    function tidy(slots) {
+        let changed = false;
+        for (let i = slots.length - 1; i >= 0; i--) {
+            const c = slots[i];
+            if (!c || !c.isAutosave || !c.parentId) continue;
+            const parent = slots.find(x => x && x.id === c.parentId && !x.isAutosave);
+            if (parent) {
+                if (c.state && new Date(c.savedAt || 0) > new Date(parent.savedAt || 0)) { parent.state = c.state; parent.savedAt = c.savedAt; }
+                slots.splice(i, 1);
+            } else delete c.parentId;
+            changed = true;
+        }
+        slots.forEach(sl => {
+            if (!sl || !sl.isAutosave) return;
+            const names = new Set(slots.filter(x => x && x !== sl && !x.isAutosave).map(x => x.name));
+            let name = LEGACY_NAME;
+            for (let i = 2; names.has(name); i++) name = `${LEGACY_NAME} (${i})`;
+            sl.isAutosave = false; sl.name = name; sl.createdAt = sl.createdAt || sl.savedAt || new Date().toISOString();
+            changed = true;
+        });
+        return changed;
+    }
     // 저장하기 전에 미리 압축해 두기 (브라우저 내장 압축 — 화면이 멈추지 않음). 바로 뒤 updateSlot이 이 압축본을 그대로 쓴다
     async function prepack(key, id, json) {
         if (!canZip || typeof json !== 'string' || json.length < MIN_CHARS) return false;
@@ -435,6 +486,6 @@
     window.HemiSlotStore = {
         // 저장소에 실제로 쓰인 글자 수 (압축 뒤)
         storedLength: key => { try { const r = origGet.call(ls, key); return r ? r.length : 0; } catch (e) { return 0; } },
-        unzipText, zipText, inflate, deflateSync, metas, addSlot, updateSlot, updating, prepack,
+        unzipText, zipText, inflate, deflateSync, metas, cards, stateJson, addSlot, updateSlot, renameSlot, removeSlot, tidy, prepack,
     };
 })();
