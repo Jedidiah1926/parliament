@@ -96,8 +96,7 @@
         try{r=origSet.apply(this,arguments);}finally{loadingCampaign=false;}
         const src = state && state.campaign;
         R = src && typeof src === 'object' && src.data ? normalize(JSON.parse(JSON.stringify(src))) : null;
-        if (R || !(window.HemiChallenge && window.HemiChallenge.state)) bindMod(); // 챌린지 세이브면 js/challenge.js가 방금 붙인 이벤트 · 결정을 지우지 않는다
-        timeController.reset();window.dispatchEvent(new Event('hemi-campaign-changed'));
+        bindMod();timeController.reset();window.dispatchEvent(new Event('hemi-campaign-changed'));
         refresh(); scheduleArticles();
         return r;
     };
@@ -708,19 +707,6 @@
         showIntro();
         try { if (typeof window.saveActiveNow === 'function') window.saveActiveNow(true); } catch (e) { /* 자동저장에 맡김 */ }
     }
-    // 진행(날짜 · 변수 · 끝낸 방향성)은 그대로 두고 시나리오 내용만 새것으로 — 만드는 중에 바로 시험해 볼 때
-    function update(d) {
-        if (!R || !d || d.format !== FORMAT) return false;
-        const data = JSON.parse(JSON.stringify(d));
-        (data.starts || []).forEach(s => { delete s.state; }); delete data._startId;
-        R.data = data;
-        if (R.focus.cur && !focusById(R.focus.cur.id)) R.focus.cur = null;
-        if (R.ending && !(data.endings || []).some(e => e.id === R.ending.id)) R.ending = null;
-        R.playRules = isObj(data.playRules) ? JSON.parse(JSON.stringify(data.playRules)) : {};
-        R = normalize(R);
-        bindMod(); window.dispatchEvent(new Event('hemi-campaign-changed')); refresh();
-        return true;
-    }
     if (pendingRaw || pendingStash) {
         const origCreate = window.createNamedSlotFromCurrentState;
         if (typeof origCreate === 'function') window.createNamedSlotFromCurrentState = function () {
@@ -731,7 +717,7 @@
         };
     }
 
-    window.HemiCampaign = { get state() { return R; }, tick, startFocus, publishArticle, attach, update, showIntro, showDisp, FORMAT, toMod, worldContext, lockReason, opsAct, nowDay: () => nowDay(), test,
+    window.HemiCampaign = { get state() { return R; }, tick, startFocus, publishArticle, attach, showIntro, showDisp, FORMAT, toMod, worldContext, lockReason, opsAct, nowDay: () => nowDay(), test,
         nextTurn:timeController.nextTurn, play:timeController.play, pause:timeController.pause, setSpeed:timeController.speed,
         scriptDate:id=>!loadingCampaign&&R?.clock&&id===modId()?{...Clock.parts(R.clock.day),key:today()}:null,
         scriptDateLabel:id=>!loadingCampaign&&R?.clock&&id===modId()?Clock.label(R.clock):null };

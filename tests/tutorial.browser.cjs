@@ -26,20 +26,20 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         assert.deepEqual(cat.filter(l => l.group === 'basic').map(l => l.id), ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save']);
         assert.equal(new Set(cat.map(l => l.id)).size, cat.length); assert.deepEqual(cat.map(l => l.no), cat.map((_, i) => i + 1));
         assert.ok(cat.filter(l => l.group === 'detail').every(l => folders.some(f => f.id === l.folder))); assert.ok(folders.every(f => cat.some(l => l.folder === f.id)));
-        assert.deepEqual(cat.filter(l => l.isNew).map(l => l.id).sort(), ['campaigning', 'civil', 'compact', 'country', 'econbloc', 'judiciary', 'localgov', 'opinion', 'partypol', 'politicians']);
+        assert.deepEqual(cat.filter(l => l.isNew).map(l => l.id).sort(), ['civil', 'country', 'econbloc', 'opinion', 'partypol']);
         assert.equal(await p.locator('#tutDetailList .tut-folder').count(), folders.length); assert.equal(await p.locator('#tutDetailList .tut-card').count(), 0); // 처음에는 모두 접혀 있다
-        assert.equal(await p.locator('#tutBasicList .tut-new').count(), 1); assert.equal(await p.locator('#tutDetailList .tut-folder-head .tut-new').count(), 5); await shot('start');
+        assert.equal(await p.locator('#tutBasicList .tut-new').count(), 1); assert.equal(await p.locator('#tutDetailList .tut-folder-head .tut-new').count(), 3); await shot('start');
         assert.equal(await p.locator('#tutDetailList .tut-lesson-sum').count(), 0); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.tut-new')).borderRadius), '50%'); // 폴더에는 이름만, 라이트에서는 동그라미
         const head = id => p.locator(`#tutDetailList [data-folder="${id}"]`);
         await head('parliament').click(); assert.equal(await p.locator('#tutDetailList .tut-card').count(), cat.filter(l => l.folder === 'parliament').length); assert.equal(await head('parliament').getAttribute('aria-expanded'), 'true');
-        assert.equal(await p.locator('#tutDetailList .tut-card .tut-new').count(), 2); await shot('start-open');
+        assert.equal(await p.locator('#tutDetailList .tut-card .tut-new').count(), 1); await shot('start-open');
         await head('election').click(); assert.equal(await p.locator('#tutDetailList .tut-folder.open').count(), 1); // 하나만 펼친다
         await head('election').focus(); await p.keyboard.press('Enter'); assert.equal(await p.locator('#tutDetailList .tut-folder.open').count(), 0);
         // 표시가 카드 오른쪽 위 안에 있다
         await head('parliament').click(); const box = await p.evaluate(() => { const b = document.querySelector('#tutDetailList .tut-card .tut-new'), c = b.closest('.tut-card'), r = b.getBoundingClientRect(), q = c.getBoundingClientRect(); return [Math.abs(r.top - q.top), Math.abs(r.right - q.right)]; }); assert.ok(box.every(v => v >= 4 && v <= 10), JSON.stringify(box));
         // 마치면 새 과정 표시가 사라진다
-        await p.evaluate(() => localStorage.setItem('hemiTutorialDoneIds', JSON.stringify(['partypol', 'compact']))); await p.reload(); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.waitForSelector('#tutDetailList .tut-folder');
-        assert.equal(await head('parliament').locator('.tut-new').count(), 0); assert.match(await head('parliament').innerText(), /2\/5/); await p.evaluate(() => localStorage.removeItem('hemiTutorialDoneIds'));
+        await p.evaluate(() => localStorage.setItem('hemiTutorialDoneIds', JSON.stringify(['partypol']))); await p.reload(); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.waitForSelector('#tutDetailList .tut-folder');
+        assert.equal(await head('parliament').locator('.tut-new').count(), 0); assert.match(await head('parliament').innerText(), /1\/4/); await p.evaluate(() => localStorage.removeItem('hemiTutorialDoneIds'));
 
         // ---- 위 줄 · 추천 과정 ----
         const openWith = async ids => { await p.evaluate(ids => localStorage.setItem('hemiTutorialDoneIds', JSON.stringify(ids)), ids); await p.reload(); await p.locator('#homeTutorialBtn').click(); };
@@ -47,7 +47,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await openWith([]); assert.match(await p.locator('#tutHero').innerText(), /처음이라면[\s\S]*새로 나온 과정[\s\S]*시작[\s\S]*#1 화면 둘러보기/);
         const fits = async (w, h) => { await p.setViewportSize({ width: w, height: h }); return p.evaluate(() => { const b = document.getElementById('tutBasicList'); return b.scrollHeight - b.clientHeight; }); };
         assert.ok(await fits(1280, 720) <= 1, '기본 8개가 1280×720에서도 한눈에'); assert.ok(await fits(1440, 1000) <= 1);
-        await openWith(['tour', 'parties', 'partypol']); assert.match(await go.innerText(), /이어서 하기[\s\S]*#3 입법/); assert.match(await p.locator('#tutHero').innerText(), /3 \/ 40 완료/); assert.equal(await p.locator('#tutBasicList .tut-card-next').getAttribute('data-lesson'), 'law'); await shot('hero');
+        await openWith(['tour', 'parties', 'partypol']); assert.match(await go.innerText(), /이어서 하기[\s\S]*#3 입법/); assert.match(await p.locator('#tutHero').innerText(), /3 \/ 35 완료/); assert.equal(await p.locator('#tutBasicList .tut-card-next').getAttribute('data-lesson'), 'law'); await shot('hero');
         // 좁은 창: 심화가 기본 목록 아래로 이어지고 겹치지 않는다
         await p.setViewportSize({ width: 420, height: 900 }); assert.ok(await p.evaluate(() => document.getElementById('tutDetailHead').getBoundingClientRect().top >= document.getElementById('tutBasicList').lastElementChild.getBoundingClientRect().bottom)); await shot('narrow'); await p.setViewportSize({ width: 1440, height: 1000 });
         await openWith([...basicIds, 'party-adv']); assert.match(await p.locator('#tutBasicHead').innerText(), /다음으로 추천/); // 기본을 마치면 추천 4개, 이미 한 것은 빼고
@@ -91,13 +91,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await next(); assert.equal((await siege()).clear, false);
 
         // ---- 게임 안 목차 ----
-        await p.evaluate(() => { const k = 'hemiTutorialDoneIds'; localStorage.setItem(k, JSON.stringify([...JSON.parse(localStorage.getItem(k) || '[]'), 'localgov', 'compact', 'campaigning', 'politicians', 'judiciary'])); }); // 이 다섯은 tests/politics-pack.browser.cjs에서 끝까지 해 본다
         await p.locator('.tut-toc').click(); assert.match(await p.locator('.tut-tab.active').innerText(), /기본/); await shot('menu-basic'); await p.locator('.tut-tab[data-tab="detail"]').click();
         assert.equal(await p.locator('.tut-menu .tut-folder').count(), folders.length); assert.equal(await p.locator('.tut-menu .tut-new').count(), 0); // 새 과정을 모두 마쳤다
         await p.locator('.tut-menu [data-folder="world"]').click(); assert.equal(await p.locator('.tut-menu .tut-lesson-btn').count(), 3); assert.equal(await p.locator('.tut-menu .tut-lesson-btn.done').count(), 1); await shot('menu');
         await p.locator('.tut-menu .tut-lesson-btn', { hasText: '경제권' }).click(); assert.equal((await st()).id, 'econbloc');
         // 마지막 기본 과정을 마치면 추천 과정으로
-        await p.evaluate(() => HemiTutorial.goto(7, 99)); assert.equal((await st()).id, 'save'); await next(); assert.equal((await st()).mode, 'complete'); assert.match(await nx.innerText(), /#19/); await nx.click(); assert.equal((await st()).id, 'election-adv');
+        await p.evaluate(() => HemiTutorial.goto(7, 99)); assert.equal((await st()).id, 'save'); await next(); assert.equal((await st()).mode, 'complete'); assert.match(await nx.innerText(), /#17/); await nx.click(); assert.equal((await st()).id, 'election-adv');
         await p.evaluate(() => HemiTutorial.stop());
 
         assert.deepEqual(errors, []); console.log('튜토리얼 통과');

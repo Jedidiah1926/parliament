@@ -1,4 +1,4 @@
-// ===== 지방정부 (1.7.5) — 국가 › 지방정부 =====
+// ===== 지방정부 (1.7.5 미리보기) — 국가 › 지방정부 =====
 // 권역(없으면 지역구)마다 의회 · 단체장 · 부단체장 · 집행부 · 조례 · 예산을 둔다. 권한 배분(중앙 · 공동 · 지방)과 국가 구조(단일 · 지역자치 · 연방)가 자치도를 정한다.
 //   돈은 그 지역 경제 규모(GDP × 인구 비중)에 대한 %로 다룬다 — 세금 + 교부금 − 지출이 달마다 지방채에 쌓이고, 평소보다 많은 교부금과 특별 지원은 국가채무로 간다.
 /* global i18n, bills, showCustomConfirm, showCustomAlert, switchSubTab, refreshUI */
@@ -69,7 +69,7 @@
         list().forEach(({ a, u }) => {
             const b = u.budget; b.debt = Math.max(0, Math.round((b.debt - balance(u) / HemiCalendar.months() * m + b.debt * .02 / HemiCalendar.months() * m) * 100) / 100); extra += (b.transfer - 3) * P.areaPop(a) / P.nationPop();
             const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * .3; u.head.fav = r1(clamp(u.head.fav + (want - u.head.fav) * Math.min(1, .06 * m) + (Math.random() - .5) * 2));
-            if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id, how: 'debt' }); } if (b.debt < 60) u.warned = false;
+            if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id }); } if (b.debt < 60) u.warned = false;
         });
         if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m);
     }
@@ -78,7 +78,7 @@
     function central(id, act) {
         const u = U(id), name = nameOf(id), run = () => {
             u.status = { suspend: 'suspended', dissolve: 'dissolved', restore: 'normal' }[act]; if (act === 'dissolve') u.comp = {};
-            M.log('central', L('l_' + act, { area: name }), '', { area: id, how: act });
+            M.log('central', L('l_' + act, { area: name }), '', { area: id });
             if (act !== 'restore') { P.addAppr(D().sys === 'federal' ? -3 : -1.5); u.head.fav = clamp(u.head.fav + 6); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
             M.done(); refreshUI();
         };
@@ -135,7 +135,7 @@
     const parts = v => v.split('|'), ordOf = v => { const [id, oid] = parts(v); return U(id).ords.find(o => same(o.id, oid)); };
     function addOrd(id, o) { const u = U(id); const x = { id: newId('od'), title: '', kind: 'welfare', by: String(u.head.pid || ''), status: 'open', votes: {}, ...o }; u.ords.push(x); return x; }
     const M = P.module({
-        key: 'localgov', text: 'sim.localgov.', main: 'nation', sub: 'localgov', after: 'subTabRegions', fresh, views: ['list', 'unit', 'powers', 'elect', 'log'], view, lock: 'government', play: p => /budget|votes/.test(p), head: () => P.namesList(),
+        key: 'localgov', main: 'nation', sub: 'localgov', after: 'subTabRegions', fresh, views: ['list', 'unit', 'powers', 'elect', 'log'], view, lock: 'government', play: p => /budget|votes/.test(p), head: () => P.namesList(),
         clean(d, f) { const us = {}; Object.entries(obj(d.units)).forEach(([k, u]) => { if (!u || typeof u !== 'object') return; const b = obj(u.budget); us[k] = { name: '', seats: 31, status: 'normal', extra: 0, title: '', parl: '', charter: '', until: null, ...u, comp: obj(u.comp), head: { name: '', pid: '', fav: 50, ...obj(u.head) }, deputy: { name: '', pid: '', ...obj(u.deputy) }, chair: { name: '', pid: '', ...obj(u.chair) }, posts: arr(u.posts), ords: arr(u.ords).map(o => ({ ...o, votes: obj(o.votes) })), budget: { tax: num(b.tax, 4), transfer: num(b.transfer, 3), debt: num(b.debt, 18), spend: { ...f_spend, ...obj(b.spend) } } }; }); d.units = us; if (!SYS[d.sys]) d.sys = 'unitary'; const pw = obj(d.powers); d.powers = Object.fromEntries(DOM.map(k => [k, LV.includes(pw[k]) ? pw[k] : f.powers[k]])); d.vote = { ...f.vote, ...obj(d.vote) }; d.elections = arr(d.elections); },
         day(c) {
             if (c.months > 0 && list().length) month(Math.min(c.months, 240));

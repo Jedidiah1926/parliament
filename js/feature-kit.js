@@ -27,8 +27,6 @@
 
     // ---- 날짜 ----
     const nowKey = () => { const t = today(); return t ? t.key : null; };
-    // 게임 날짜가 없으면 오늘 날짜로 정할지 묻고 이어서 한다
-    const askDate = then => showCustomConfirm(C('dateAsk'), () => { const d = new Date(); [['nationDateEra', ''], ['nationDateYear', d.getFullYear()], ['nationDateMonth', d.getMonth() + 1], ['nationDateDay', d.getDate()]].forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; }); updateDispInfoBar(); then(); }); // eslint-disable-line no-undef
     const dateText = k => (k ? labelOf(k) : C('noDate'));
     const keyAdd = (key, days) => HemiCalendar.addDays(key, days);
     const monthIdx = k => HemiCalendar.monthIndex(Math.floor(k / 10000), Math.floor(k / 100) % 100) + 1;
@@ -320,7 +318,7 @@
         html[data-theme-family="modern"] .pvk-stats > div { border-radius: var(--m-radius-sm, 8px); } .pvk .nw-btn:disabled { opacity: .45; cursor: not-allowed; }
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;
-    window.HemiKit = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, askDate, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
+    window.HemiKit = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
         realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
     // 본편의 잠긴 탭을 눌러 왔으면 세이브가 열린 뒤 그 탭을 바로 연다 (js/devmode.js openCopy)
     window.addEventListener('load', () => {

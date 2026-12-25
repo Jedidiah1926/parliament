@@ -38,7 +38,7 @@
         M.log('start', L('lStart', { name: p.name, n: fmt(p.size) }), goalText(p), { pid: p.id });
         return p;
     }
-    function end(p, why, text) { if (p.status !== 'active') return; p.size = sizeOf(p); p.status = 'ended'; p.end = P.nowKey(); p.why = why; p.hist.push([p.end, 0]); M.log('end', L('lEnd', { name: p.name, why: L('w_' + why) }), text || '', { pid: p.id, how: why }); }
+    function end(p, why, text) { if (p.status !== 'active') return; p.size = sizeOf(p); p.status = 'ended'; p.end = P.nowKey(); p.why = why; p.hist.push([p.end, 0]); M.log('end', L('lEnd', { name: p.name, why: L('w_' + why) }), text || '', { pid: p.id }); }
     const orgName = id => (D().orgs.find(o => same(o.id, id)) || {}).name || '';
     const goalText = p => (p.goal === 'bill' ? L('goalBill', { title: (P.billOf(p.billId) || {}).title || p.billTitle || '?' }) : L('g_' + p.goal));
 
@@ -64,7 +64,7 @@
     function clash(p, key, hard) {
         const n = p.size, hurt = Math.max(1, Math.round(n * (.0004 + Math.random() * .002) * (.4 + hard))), arrest = Math.round(n * (.0003 + Math.random() * .003) * hard);
         p.hurt += hurt; p.arrest += arrest; p.mood = clamp(p.mood + 4 + hard * 8); D().tension = clamp(D().tension + 1 + hard * 4); D().crackdown += hard > .9 ? 1 : 0; acc.appr -= hard * .5;
-        M.log('clash', L('lClash', { name: p.name }), L('lClashT', { hurt: fmt(hurt), arrest: fmt(arrest) }), { pid: p.id, key, hard });
+        M.log('clash', L('lClash', { name: p.name }), L('lClashT', { hurt: fmt(hurt), arrest: fmt(arrest) }), { pid: p.id, key });
     }
     function flush() { if (Math.abs(acc.appr) >= .1) { P.addAppr(acc.appr); acc.appr = 0; } if (Math.abs(acc.growth) >= .01) { P.addEcon('growth', acc.growth); acc.growth = 0; } if (Math.abs(acc.mood) >= .1) { P.addEcon('mood', acc.mood); acc.mood = 0; } }
     function day(c) {

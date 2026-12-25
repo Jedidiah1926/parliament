@@ -6,7 +6,6 @@ module.exports = {
     productName: 'Hemicycle Demo',
     executableName: 'Hemicycle',
     asar: true,
-    electronLanguages: ['ko', 'en-US', 'ja'], // 앱 틀(크로뮴)의 55개 언어 파일 가운데 쓰는 것만 — 약 39MB 줄어든다
     asarUnpack: ['node_modules/steamworks.js/**/*'],
     directories: { output: 'dist-demo' },
     // 앱 파일은 build/demo/에서만 (원본 js · 미리보기 화면은 들어가지 않음), package.json · node_modules는 electron-builder가 붙임

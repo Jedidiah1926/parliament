@@ -44,8 +44,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             await p.evaluate(() => HemiTutorial.stop());
 
             const fold = async (f, name) => {
-                const head = '.mn-groups .mn-group-head, #sideNav .mn-group-head'; await f.waitForFunction(h => [...document.querySelectorAll(h)].some(x => x.offsetWidth), head); // 바쁜 컴퓨터에서는 메뉴가 늦게 돌아온다
-                const out = [await row(f, head, '.mn-groups')];
+                const head = '.mn-groups .mn-group-head, #sideNav .mn-group-head', out = [await row(f, head, '.mn-groups')];
                 await f.evaluate(() => document.querySelectorAll('.mn-group:not(.closed) .mn-group-head').forEach(h => { if (h.offsetWidth) h.click(); })); await p.waitForTimeout(500);
                 out.push(await row(f, head, '.mn-groups')); same(out, name);
             };

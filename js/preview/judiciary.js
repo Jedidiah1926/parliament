@@ -1,4 +1,4 @@
-// ===== 사법부 (1.7.8) — 새 메뉴 "사법": 최고 법원 · 헌법 재판 · 탄핵 =====
+// ===== 사법부 (1.7.8 미리보기) — 새 메뉴 "사법": 최고 법원 · 헌법 재판 · 탄핵 =====
 // 재판관마다 정부에 대한 태도(0 비판 ~ 100 우호)와 임기가 있다. 판단은 (독립성만큼) 사안의 무게를 따르고 (나머지는) 태도를 따른다. 재판관 의견은 직접 바꿀 수도 있다.
 /* global i18n, bills, parties, president, pm, cabinetMembers, updatePartyStatus, removeCabinetMember, renderPresidentSection, renderPmSection, renderCabinetDisplay, renderCabinetMembersList, effRoleLabel, lawBookEntries,
    showCustomAlert, showCustomConfirm, switchMainTab, switchSubTab, elecSwitchSub, refreshUI, simulate */
@@ -6,7 +6,7 @@
     'use strict';
     const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P, parts = v => v.split('|');
-    P.mainMenu('court', '🔨 ' + i18n('sim.court.menu'), 'mainTabCabinet', 'supreme');
+    P.mainMenu('court', '🔨 ' + i18n('pv.court.menu'), 'mainTabCabinet', 'supreme');
 
     // ---------------- 최고 법원 ----------------
     const APP = ['president', 'parliament', 'mixed'];
@@ -39,7 +39,7 @@
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
     const M = P.module({
-        key: 'court', text: 'sim.court.', main: 'court', sub: 'supreme', fresh, views: ['bench', 'trials', 'setup', 'log'], view, count: v => (v === 'trials' ? D().trials.filter(t => t.status === 'open').length : 0), lock: 'government', play: p => /noms/.test(p), head: () => P.namesList(),
+        key: 'court', main: 'court', sub: 'supreme', fresh, views: ['bench', 'trials', 'setup', 'log'], view, count: v => (v === 'trials' ? D().trials.filter(t => t.status === 'open').length : 0), lock: 'government', play: p => /noms/.test(p), head: () => P.namesList(),
         clean(d) { d.judges = arr(d.judges).filter(j => j && j.id).map(j => ({ lean: 50, status: 'on', pid: '', ...j })); d.noms = arr(d.noms).map(n => ({ ...n, votes: obj(n.votes) })); d.trials = arr(d.trials); d.indep = clamp(num(d.indep, 60)); d.need = clamp(num(d.need, 67), 50, 100); d.size = clamp(Math.round(num(d.size, 9)), 1, 30); },
         day(c) { const out = D().judges.filter(j => j.end && j.end <= c.now); out.forEach(j => { D().judges = D().judges.filter(x => x !== j); M.log('retire', L('lTerm', { n: j.name || L('noName') })); }); if (out.length && D().judges.length && !D().judges.some(j => j.chief)) D().judges[0].chief = true; D().noms.forEach(n => { n.age = num(n.age) + c.days; }); },
         on: {
@@ -47,7 +47,7 @@
             nom() { const i = document.getElementById('jdNom'), n = i.value.trim(); if (!n) { showCustomAlert(L('needName')); return false; } D().noms.unshift({ id: newId('n'), name: n.slice(0, 60), lean: D().appoint === 'parliament' ? 50 : 65, votes: {}, key: P.nowKey() }); i.value = ''; }, delNom(v) { D().noms = D().noms.filter(n => !same(n.id, v)); }, nomV(v) { const [id, p, k] = parts(v); D().noms.find(n => same(n.id, id)).votes[p] = k; },
             confirmN(v) { const n = D().noms.find(x => same(x.id, v)), c = count(partyVotes(n.votes, true)), ok = !D().confirm || c.y > c.n; D().noms = D().noms.filter(x => x !== n); if (ok) { seat({ name: n.name, lean: n.lean, pid: String((P.rulers()[0] || {}).id || '') }); D().indep = clamp(D().indep - Math.max(0, Math.abs(n.lean - 50) - 25) * .15); } M.log('nominate', L(ok ? 'lOk' : 'lNo', { n: n.name }), D().confirm ? L('yn', { y: c.y, n: c.n }) : ''); P.toast(L(ok ? 'lOk' : 'lNo', { n: n.name })); },
             chief(v) { D().judges.forEach(j => { j.chief = same(j.id, v); }); }, delJ(v) { const j = judge(v); D().judges = D().judges.filter(x => x !== j); if (j.chief && D().judges[0]) D().judges[0].chief = true; M.log('retire', L('lLeft', { n: j.name || L('noName') })); },
-            tryIt(v) { const t = D().trials.find(x => same(x.id, v)), k = tally(ballots(t.merit, false)); t.y = k.y; t.n = k.n; t.status = k.y > k.n ? 'guilty' : 'cleared'; t.done = P.nowKey(); M.log('trial', L(t.status === 'guilty' ? 'lGuilty' : 'lClear', { n: t.name }), t.title, { how: t.status, person: t.pid }); const pl = P.mods.politicians; if (pl && t.pid && pl.api.person(t.pid)) { const c = pl.api.ex(t.pid).cases.find(x => same(x.id, t.cid)); if (c) pl.api.move(t.pid, c, t.status); if (t.status === 'guilty' && t.merit > 60) pl.api.leave(t.pid, null, 'l_resign'); } }, delT(v) { D().trials = D().trials.filter(t => !same(t.id, v)); },
+            tryIt(v) { const t = D().trials.find(x => same(x.id, v)), k = tally(ballots(t.merit, false)); t.y = k.y; t.n = k.n; t.status = k.y > k.n ? 'guilty' : 'cleared'; t.done = P.nowKey(); M.log('trial', L(t.status === 'guilty' ? 'lGuilty' : 'lClear', { n: t.name }), t.title); const pl = P.mods.politicians; if (pl && t.pid && pl.api.person(t.pid)) { const c = pl.api.ex(t.pid).cases.find(x => same(x.id, t.cid)); if (c) pl.api.move(t.pid, c, t.status); if (t.status === 'guilty' && t.merit > 60) pl.api.leave(t.pid, null, 'l_resign'); } }, delT(v) { D().trials = D().trials.filter(t => !same(t.id, v)); },
         },
     });
     const D = () => M.D, L = M.L;
@@ -56,7 +56,7 @@
     // ---------------- 헌법 재판 ----------------
     const laws = () => { try { return lawBookEntries().map(e => e.latest); } catch (e) { return []; } };
     const RV = P.module({
-        key: 'review', text: 'sim.review.', main: 'court', sub: 'review', after: 'subTabSupreme', fresh: () => ({ cases: [], struck: {}, log: [] }), views: ['cases', 'log'], lock: 'government', play: () => true,
+        key: 'review', main: 'court', sub: 'review', after: 'subTabSupreme', fresh: () => ({ cases: [], struck: {}, log: [] }), views: ['cases', 'log'], lock: 'government', play: () => true,
         view: {
             cases() {
                 const l = R().cases, ls = laws().filter(b => !l.some(c => c.status === 'open' && same(c.ref, b.id))), ps = P.realParties().filter(p => !['dissolved', 'banned'].includes(p.status)); if (!bench().length) return H.empty(LR('needJudge'), H.btn('toBench', LR('toBench'), 'nw-primary'));
@@ -78,7 +78,7 @@
         const t = tally(c.votes); c.status = 'done'; c.done = P.nowKey(); c.y = t.y; c.n = t.n; c.who = bench().map(j => ({ id: j.id, name: j.name }));
         if (c.kind === 'law') { c.result = t.pass ? 'struck' : 'upheld'; if (t.pass) { R().struck[c.ref] = P.nowKey() || 1; P.addAppr(-1); } }
         else { c.result = t.pass ? 'dissolved' : 'keep'; const i = parties.findIndex(p => same(p.id, c.ref)); if (t.pass && i >= 0) { const p = parties[i], name = p.name; updatePartyStatus(i, 'dissolved'); D().indep = clamp(D().indep - 4); if (P.mods.civil) P.mods.civil.api.start({ name: LR('protest', { p: name }), goal: 'policy', kind: 'rally', mood: 75, demand: LR('protestD') }); } }
-        RV.log('case', LR('l_' + c.result, { t: c.title }), L('yn', { y: t.y, n: t.n }), { how: c.result, cid: c.id }); refreshUI();
+        RV.log('case', LR('l_' + c.result, { t: c.title }), L('yn', { y: t.y, n: t.n })); refreshUI();
     }
     // 위헌으로 효력을 잃은 법(과 효력을 멈춘 법)은 법령집에서 빠진다
     P.wrap('lawBookEntries', function (o, a) { const l = o.apply(this, a); const off = new Set([...Object.keys(R().struck), ...R().cases.filter(c => c.status === 'open' && c.susp).map(c => c.ref)]); return off.size && !document.getElementById('contentReview').classList.contains('active') ? l.filter(e => !off.has(String(e.latest.id))) : l.filter(e => !R().struck[e.latest.id]); });
@@ -87,7 +87,7 @@
     // ---------------- 탄핵 ----------------
     const WHO = ['president', 'pm', 'minister', 'judge'];
     const IM = P.module({
-        key: 'impeach', text: 'sim.impeach.', main: 'court', sub: 'impeach', after: 'subTabReview', fresh: () => ({ rule: { quorum: 67, body: 'court', bodyNeed: 67, suspend: true }, cases: [], log: [] }), views: ['cases', 'setup', 'log'], lock: 'government', play: p => !/rule/.test(p), head: () => P.namesList(), count: v => (v === 'cases' ? I().cases.filter(c => c.status === 'motion' || c.status === 'court').length : 0),
+        key: 'impeach', main: 'court', sub: 'impeach', after: 'subTabReview', fresh: () => ({ rule: { quorum: 67, body: 'court', bodyNeed: 67, suspend: true }, cases: [], log: [] }), views: ['cases', 'setup', 'log'], lock: 'government', play: p => !/rule/.test(p), head: () => P.namesList(), count: v => (v === 'cases' ? I().cases.filter(c => c.status === 'motion' || c.status === 'court').length : 0),
         view: {
             cases() {
                 const ts = targets(); return H.sec(LI('newT'), ts.length ? H.row(`<select class="nw-in nw-grow" id="imWho" aria-label="${esc(LI('who'))}">${ts.map(t => `<option value="${esc(t.kind + '|' + t.ref)}">${esc(t.title)} — ${esc(t.name || LI('vacant'))}</option>`).join('')}</select>`) + H.row(`<input class="nw-in nw-grow" type="text" id="imWhy" placeholder="${esc(LI('whyPh'))}" aria-label="${esc(LI('why'))}" data-enter="move">${H.btn('move', LI('move'), 'nw-primary')}`) : H.dim(LI('noTarget'))) + (I().cases.length ? I().cases.map(imCard).join('') : H.empty(LI('none')));
@@ -106,12 +106,12 @@
     const scount = c => { const r = P.realParties().filter(p => P.seatsOf(p, 'senate') > 0).map(p => ({ p, n: P.seatsOf(p, 'senate'), v: c.sv[p.id] || (P.isGov(p) ? 'no' : 'yes') })); return { r, ...count(r) }; };
     function propose(kind, ref, why) { const t = targets().find(x => x.kind === kind && same(x.ref, ref)); if (!t || I().cases.some(c => c.kind === kind && same(c.ref, ref) && ['motion', 'court'].includes(c.status))) { showCustomAlert(LI('already')); return null; } const c = { id: newId('im'), kind, ref: String(ref), name: t.name, title: t.title, pid: String(t.pid ?? ''), why: why.slice(0, 200), merit: Math.round(clamp(75 - P.appr(kind === 'president' ? 'president' : 'cabinet') * .6)), status: 'motion', pv: {}, sv: {}, votes: {}, acting: '', key: P.nowKey() }; I().cases.unshift(c); IM.log('motion', LI('lMotion', { n: c.name, t: c.title }), c.why); return c; }
     function motion(c) {
-        const k = count(partyVotes(c.pv, false)); c.y = k.y; c.n = k.n; c.at = P.nowKey(); const ok = k.y >= req(k.all, I().rule.quorum); c.status = ok ? 'court' : 'failed'; IM.log('motion', LI(ok ? 'lPass' : 'lFail', { n: c.name, t: c.title }), L('yn', { y: k.y, n: k.n }), { how: ok ? 'pass' : 'fail', cid: c.id });
+        const k = count(partyVotes(c.pv, false)); c.y = k.y; c.n = k.n; c.at = P.nowKey(); const ok = k.y >= req(k.all, I().rule.quorum); c.status = ok ? 'court' : 'failed'; IM.log('motion', LI(ok ? 'lPass' : 'lFail', { n: c.name, t: c.title }), L('yn', { y: k.y, n: k.n }));
         if (ok) { if (I().rule.suspend && c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'susp'; c.acting = c.acting || (c.kind === 'president' ? pm.name : (cabinetMembers.find(m => m.name && !same(m.id, c.ref)) || {}).name) || ''; P.addAppr(-3); if (I().rule.body === 'none') { c.status = 'court'; remove(c, true); return; } const cv = P.mods.civil; if (cv && (c.kind === 'president' || c.kind === 'pm')) cv.api.start({ name: LI('proY', { n: c.name }), kind: 'march', goal: 'resign', rulers: P.rulers().map(q => q.id).sort().join(','), mood: 72 }); } else P.addAppr(1);
     }
     function verdict(c) { const sen = I().rule.body === 'senate', k = sen ? scount(c) : tally(c.votes), ok = sen ? k.y >= req(k.all, I().rule.bodyNeed) : bench().length && k.y >= req(k.all, I().rule.bodyNeed), go = () => { c.jy = k.y; c.jn = k.n; remove(c, ok); IM.done(); }; if (ok) showCustomConfirm(LI('removeAsk', { n: c.name, t: c.title }), go); else go(); }
     function remove(c, ok) {
-        c.status = ok ? 'removed' : 'dismissed'; c.done = P.nowKey(); IM.log('verdict', LI(ok ? 'lRemoved' : 'lKept', { n: c.name, t: c.title }), c.jy != null ? L('yn', { y: c.jy, n: c.jn }) : '', { how: ok ? 'removed' : 'kept', cid: c.id });
+        c.status = ok ? 'removed' : 'dismissed'; c.done = P.nowKey(); IM.log('verdict', LI(ok ? 'lRemoved' : 'lKept', { n: c.name, t: c.title }), c.jy != null ? L('yn', { y: c.jy, n: c.jn }) : '');
         if (!ok) { if (c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'on'; P.addAppr(4); return; }
         const pl = P.mods.politicians, who = pl && pl.api.byName(c.name); if (who) { const e = pl.api.ex(who.id); e.trust = clamp(e.trust - 25); e.favor = clamp(e.favor - 15); }
         const wipe = o => { o.name = ''; o.photo = ''; o.linkedSeat = null; delete o.personId; };

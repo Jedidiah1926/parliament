@@ -59,11 +59,6 @@
                     inner: [[i18n('sim.help.14'), i18n('sim.help.15')]],
                 },
                 {
-                    btn: 'subTabCompact', open: go('setup', 'compact'),
-                    desc: i18n('sim.help.compact'),
-                    inner: [[i18n('sim.help.compactTrust'), i18n('sim.help.compactTrustText')]],
-                },
-                {
                     btn: 'subTabMembers', open: go('setup', 'members'),
                     desc: i18n('sim.help.16'),
                 },
@@ -145,11 +140,6 @@
                     desc: i18n('sim.help.42'),
                 },
                 {
-                    btn: 'subTabLocalgov', open: go('nation', 'localgov'),
-                    desc: i18n('sim.help.localgov'),
-                    inner: [[i18n('sim.help.localgovPower'), i18n('sim.help.localgovPowerText')]],
-                },
-                {
                     btn: 'subTabPeople', open: go('nation', 'people'),
                     desc: i18n('sim.help.43'),
                     inner: [
@@ -157,10 +147,6 @@
                         [i18n('sim.help.46'), i18n('sim.help.47')],
                         [i18n('sim.help.48'), i18n('sim.help.49')],
                     ],
-                },
-                {
-                    btn: 'subTabPoliticians', open: go('nation', 'politicians'),
-                    desc: i18n('sim.help.politicians'),
                 },
                 {
                     btn: 'subTabUnrecovered', open: go('nation', 'unrecovered'),
@@ -299,11 +285,6 @@
                     desc: i18n('sim.help.civil'),
                     inner: [[i18n('sim.help.civilAnswer'), i18n('sim.help.civilAnswerText')], [i18n('sim.help.civilLaw'), i18n('sim.help.civilLawText')]],
                 },
-                {
-                    btn: 'elecSubTabCampaigning', open: goElec('campaigning'),
-                    desc: i18n('sim.help.campaigning'),
-                    inner: [[i18n('sim.help.campaigningPledge'), i18n('sim.help.campaigningPledgeText')]],
-                },
             ],
         },
         cabinet: {
@@ -370,31 +351,14 @@
                 },
             ],
         },
-        court: {
-            intro: i18n('sim.help.court'),
-            tabs: [
-                {
-                    btn: 'subTabSupreme', open: go('court', 'supreme'),
-                    desc: i18n('sim.help.supreme'),
-                },
-                {
-                    btn: 'subTabReview', open: go('court', 'review'),
-                    desc: i18n('sim.help.review'),
-                },
-                {
-                    btn: 'subTabImpeach', open: go('court', 'impeach'),
-                    desc: i18n('sim.help.impeach'),
-                },
-            ],
-        },
         economy: {
             intro: i18n('sim.help.128'),
             tabs: [
                 { btn: 'subTabEcoOverview', open: go('economy', 'overview'), desc: i18n('sim.help.129') },
-                { btn: 'subTabEcoFiscal', open: go('economy', 'fiscal'), desc: i18n('sim.help.132') },
-                { btn: 'subTabEcoMonetary', open: go('economy', 'monetary'), desc: i18n('sim.help.131') },
-                { btn: 'subTabEcoRegion', open: go('economy', 'region'), desc: i18n('sim.help.133') },
                 { btn: 'subTabEcoAnalysis', open: go('economy', 'analysis'), desc: i18n('sim.help.130') },
+                { btn: 'subTabEcoMonetary', open: go('economy', 'monetary'), desc: i18n('sim.help.131') },
+                { btn: 'subTabEcoFiscal', open: go('economy', 'fiscal'), desc: i18n('sim.help.132') },
+                { btn: 'subTabEcoRegion', open: go('economy', 'region'), desc: i18n('sim.help.133') },
                 { btn: 'subTabEcoScenario', open: go('economy', 'scenario'), desc: i18n('sim.help.134') },
                 { btn: 'subTabEcoEvents', open: go('economy', 'events'), desc: i18n('sim.help.135') },
                 { btn: 'subTabEcoItems', open: go('economy', 'items'), desc: i18n('sim.help.136') },

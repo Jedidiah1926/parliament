@@ -52,7 +52,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await p.evaluate(() => { HemiCampaign.lockReason = window._lr; }); await p.locator(box + '[data-a="stop"]').first().click(); assert.equal(await cnt(), 0);
 
         // ---- 경제 예측 막대 ----
-        await p.evaluate(() => { HemiEconomy.ensureInit(); switchSubTab('economy', 'monetary'); }); await p.waitForSelector('#mainContentEconomy .econ-fc-r'); assert.equal(await p.locator('#mainContentEconomy .econ-pv-r').count(), 0);
+        await p.evaluate(() => { HemiEconomy.ensureInit(); switchSubTab('economy', 'overview'); }); await p.waitForSelector('#mainContentEconomy .econ-fc-r'); assert.equal(await p.locator('#mainContentEconomy .econ-pv-r').count(), 0);
         const fc = await p.evaluate(() => [...document.querySelectorAll('#mainContentEconomy .econ-fc')].filter(e => e.getClientRects().length).map(e => ({ rows: e.querySelectorAll('.econ-fc-r').length, wide: e.scrollWidth - e.clientWidth, text: e.innerText }))); assert.ok(fc.length >= 1); fc.forEach(f => { assert.equal(f.rows, 5); assert.ok(f.wide <= 1); assert.doesNotMatch(f.text, /econ\.|NaN|undefined/); }); await shot('econ');
 
         // ---- 간단 메뉴에서는 숨기고, 도움말에는 있다 ----

@@ -23,7 +23,7 @@ const OBFUSCATE = !args.includes('--no-obfuscate');
 const COPY_DIRS = ['electron', 'js', 'css', 'fonts', 'presets', 'lang', 'icons'];
 const SKIP = [
     /^teaser\d*\.html$/, /^map\.html$/, /^js\/maptrace\.js$/, // 미리보기 · 맵 메이커 (데모는 맵 프리셋만)
-    /^js\/preview\//, /^lang\/preview\.js$/, /^studio\.html$/, /^css\/studio\.css$/, // 미리보기 전용 코드 · 글자
+    /^js\/preview\//, /^lang\/preview\.js$/, // 미리보기 전용 코드 · 글자
     /^electron\/smoketest\.js$/,
 ];
 const skipped = rel => SKIP.some(re => re.test(rel.replace(/\\/g, '/')));

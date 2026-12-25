@@ -25,54 +25,6 @@
             end_protest: { fields: [] },
         },
     }));
-    add(i18n('sim.localgov.tab'), 'sim.rules.', ({ f, value }) => ({
-        cond: {
-            local_autonomy: { cmp: 50, fields: [] },
-            local_heads: { cmp: 1, fields: [f('party', 'party', null, 'ruling')] },
-        },
-        eff: {
-            autonomy: { fields: [value(5)] },
-            dissolve_council: { fields: [f('name', 'text', null, '')] },
-        },
-    }));
-    add(i18n('sim.compact.tab'), 'sim.rules.', ({ f, o, value }) => ({
-        cond: {
-            pact: { cmp: 1, fields: [f('of', 'sel', o('pact_any', 'coalition', 'confidence', 'bills'), 'pact_any')] },
-            pact_trust: { cmp: 50, fields: [] },
-        },
-        eff: {
-            pact_trust: { fields: [value(-10)] },
-            break_pact: { fields: [] },
-        },
-    }));
-    add(i18n('sim.campaigning.tab'), 'sim.rules.', ({ f, value }) => ({
-        cond: {
-            campaign_funds: { cmp: 1000, fields: [f('party', 'party', null, 'ruling')] },
-            pledges_kept: { cmp: 1, fields: [f('party', 'party', null, 'ruling')] },
-        },
-        eff: {
-            campaign_funds: { fields: [f('party', 'party', null, 'ruling'), value(500)] },
-            campaign_scandal: { fields: [f('party', 'party', null, 'ruling'), value(3)] },
-        },
-    }));
-    add(i18n('sim.politicians.tab'), 'sim.rules.', ({ f, o, value }) => ({
-        cond: {
-            politician: { cmp: 50, fields: [f('name', 'text', null, ''), f('of', 'sel', o('fame', 'favor', 'trust'), 'fame')] },
-        },
-        eff: {
-            politician: { fields: [f('name', 'text', null, ''), f('of', 'sel', o('fame', 'favor', 'trust'), 'favor'), value(-10)] },
-        },
-    }));
-    add(i18n('sim.court.menu'), 'sim.rules.', ({ f, o, value }) => ({
-        cond: {
-            impeached: { cmp: 1, fields: [f('of', 'sel', o('any', 'president', 'pm', 'minister', 'judge'), 'any')] },
-            court_independence: { cmp: 50, fields: [] },
-        },
-        eff: {
-            impeach: { fields: [f('of', 'sel', o('president', 'pm'), 'president')] },
-            court_independence: { fields: [value(-10)] },
-        },
-    }));
 
     const OPS = ['gte', 'lte', 'gt', 'lt', 'eq', 'ne'], table = kind => (kind === 'cond' ? COND : EFF);
     const isNum = v => v !== '' && v != null && typeof v !== 'boolean' && Number.isFinite(Number(v));

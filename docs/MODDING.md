@@ -99,15 +99,6 @@ my-mod/
 | `approval` | `{ "of": "cabinet", "lt": 30 }` | 국정 지지율(%) — `of`: `cabinet` 내각 · `president` 대통령 · `pm` 총리 · `chair` 집단지도체제 의장 (여론 › 국정 지지율) |
 | `protest` | `{ "of": "size", "gte": 100000 }` | 집회 · 파업 — `of`: `size` 참가자 수 · `count` 열린 수 · `risk` 정권 위기(0 ~ 100) (여론 › 시민사회, v1.7.4) |
 | `civil_law` | `{ "of": "assembly", "gte": 3 }` | 집회법 · 노동법 단계 — `assembly` 0 자유 ~ 4 금지 · `labour` 0 자유 ~ 3 금지 (v1.7.4) |
-| `local_autonomy` | `{ "gte": 60 }` | 지방 자치도 평균(0 ~ 100) (국가 › 지방정부, v1.7.5) |
-| `local_heads` | `{ "party": "ruling", "gte": 5 }` | 그 정당이 가진 지방정부 단체장 수 (v1.7.5) |
-| `pact` | `{ "of": "coalition", "gte": 1 }` | 맺은 합의 수 — `of`: `pact_any` 모두 · `coalition` 연정 · `confidence` 신임공급 · `bills` 법안 협력 (의회 › 연정 협상, v1.7.6) |
-| `pact_trust` | `{ "lt": 30 }` | 연정 신뢰도 평균(0 ~ 100) (v1.7.6) |
-| `campaign_funds` | `{ "party": "opposition", "gte": 1000 }` | 선거 자금 (여론 › 선거운동, v1.7.7) |
-| `pledges_kept` | `{ "party": "ruling", "gte": 2 }` | 지킨 공약 수 (v1.7.7) |
-| `politician` | `{ "name": "홍길동", "of": "fame", "gte": 70 }` | 정치인 평가(0 ~ 100) — `of`: `fame` 인지도 · `favor` 호감도 · `trust` 신뢰도 (국가 › 정치인, v1.7.8) |
-| `impeached` | `{ "of": "president", "gte": 1 }` | 탄핵으로 파면된 수 — `of`: `any` 모두 · `president` · `pm` · `minister` · `judge` (사법 › 탄핵, v1.7.8) |
-| `court_independence` | `{ "lt": 40 }` | 사법부 독립성(0 ~ 100) (사법 › 최고 법원, v1.7.8) |
 
 비교: `gt`(초과) · `gte`(이상) · `lt`(미만) · `lte`(이하) · `eq`(같음) · `ne`(다름) — 여러 개 적으면 모두.
 원(`chamber`): `house` · `senate` · `third` (안 적으면 `house`).
@@ -133,15 +124,6 @@ my-mod/
 | `start_protest` | `{ "name": "물가 시위", "kind": "rally", "goal": "policy", "value": 60 }` | 집회 · 파업 시작 (v1.7.4). `kind`: `rally` 집회 · `march` 행진 · `sitin` 농성 · `strike` 파업 · `general` 총파업 / `goal`: `policy` 정책 변경 · `resign` 정권 퇴진 · `election` 조기 선거 / `value`: 분노(0 ~ 100) |
 | `protest_mood` | `{ "value": 10 }` | 모든 시위대의 분노 더하기 (v1.7.4) |
 | `end_protest` | `{}` | 모든 집회 끝내기 (v1.7.4) |
-| `autonomy` | `{ "value": 5 }` | 모든 지방정부의 자치도 더하기 (v1.7.5) |
-| `dissolve_council` | `{ "name": "서울" }` | 그 지역의 지방의회 해산 (v1.7.5) |
-| `pact_trust` | `{ "value": -10 }` | 연정 신뢰도 더하기 (v1.7.6) |
-| `break_pact` | `{}` | 가장 최근 합의 깨기 (v1.7.6) |
-| `campaign_funds` | `{ "party": "ruling", "value": 500 }` | 선거 자금 더하기 (v1.7.7) |
-| `campaign_scandal` | `{ "party": "ruling", "value": 3 }` | 선거 스캔들 — 지지율이 값만큼 떨어짐 (v1.7.7) |
-| `politician` | `{ "name": "홍길동", "of": "favor", "value": -10 }` | 정치인 평가 더하기 (v1.7.8) |
-| `impeach` | `{ "of": "president" }` | 탄핵 소추안 내기 — `president` · `pm` (v1.7.8) |
-| `court_independence` | `{ "value": -10 }` | 사법부 독립성 더하기 (v1.7.8) |
 | `nation_name` | `"새 국호"` | 국가명 |
 | `message` | `{ "title": "...", "text": "..." }` | 알림 창 |
 | `toast` | `"..."` | 화면 아래 짧은 알림 |
