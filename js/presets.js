@@ -27,7 +27,6 @@
         },
         {
             id: 'builtin:japan',
-            badge: 'updated', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
             title: i18n('presets.japan.title'),
             description: i18n('presets.by', { author: 'sushdjr0106' }),
             date: i18n('presets.japan.date'),
@@ -70,7 +69,6 @@
         },
         {
             id: 'builtin:korea2024',
-            badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
             title: i18n('presets.korea2024.title'),
             description: i18n('presets.by', { author: '스노든' }),
             date: i18n('presets.korea2024.date'),
@@ -90,7 +88,6 @@
         },
         {
             id: 'builtin:uk',
-            badge: 'new', // 목록의 노란 표시 — 'new' 신규! · 'updated' 업데이트!
             title: i18n('presets.uk.title'),
             description: i18n('presets.by', { author: 'ttorri' }),
             date: i18n('presets.uk.date'),
