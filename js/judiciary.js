@@ -76,7 +76,7 @@
     function open(kind, ref, title, merit) { const c = { id: newId('r'), kind, ref: String(ref), title, merit: merit ?? 45, susp: false, votes: {}, status: 'open', who: [], key: P.nowKey() }; R().cases.unshift(c); RV.log('case', LR('lOpen', { t: title })); return c; }
     function decide(c) {
         const t = tally(c.votes); c.status = 'done'; c.done = P.nowKey(); c.y = t.y; c.n = t.n; c.who = bench().map(j => ({ id: j.id, name: j.name }));
-        if (c.kind === 'law') { c.result = t.pass ? 'struck' : 'upheld'; if (t.pass) { R().struck[c.ref] = P.nowKey() || 1; P.addAppr(-1); } }
+        if (c.kind === 'law') { c.result = t.pass ? 'struck' : 'upheld'; if (t.pass) { R().struck[c.ref] = P.nowKey() || 1; P.addAppr(-1, 'affair'); } }
         else { c.result = t.pass ? 'dissolved' : 'keep'; const i = parties.findIndex(p => same(p.id, c.ref)); if (t.pass && i >= 0) { const p = parties[i], name = p.name; updatePartyStatus(i, 'dissolved'); D().indep = clamp(D().indep - 4); if (P.mods.civil) P.mods.civil.api.start({ name: LR('protest', { p: name }), goal: 'policy', kind: 'rally', mood: 75, demand: LR('protestD') }); } }
         RV.log('case', LR('l_' + c.result, { t: c.title }), L('yn', { y: t.y, n: t.n }), { how: c.result, cid: c.id }); refreshUI();
     }
@@ -107,16 +107,16 @@
     function propose(kind, ref, why) { const t = targets().find(x => x.kind === kind && same(x.ref, ref)); if (!t || I().cases.some(c => c.kind === kind && same(c.ref, ref) && ['motion', 'court'].includes(c.status))) { showCustomAlert(LI('already')); return null; } const c = { id: newId('im'), kind, ref: String(ref), name: t.name, title: t.title, pid: String(t.pid ?? ''), why: why.slice(0, 200), merit: Math.round(clamp(75 - P.appr(kind === 'president' ? 'president' : 'cabinet') * .6)), status: 'motion', pv: {}, sv: {}, votes: {}, acting: '', key: P.nowKey() }; I().cases.unshift(c); IM.log('motion', LI('lMotion', { n: c.name, t: c.title }), c.why); return c; }
     function motion(c) {
         const k = count(partyVotes(c.pv, false)); c.y = k.y; c.n = k.n; c.at = P.nowKey(); const ok = k.y >= req(k.all, I().rule.quorum); c.status = ok ? 'court' : 'failed'; IM.log('motion', LI(ok ? 'lPass' : 'lFail', { n: c.name, t: c.title }), L('yn', { y: k.y, n: k.n }), { how: ok ? 'pass' : 'fail', cid: c.id });
-        if (ok) { if (I().rule.suspend && c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'susp'; c.acting = c.acting || (c.kind === 'president' ? pm.name : (cabinetMembers.find(m => m.name && !same(m.id, c.ref)) || {}).name) || ''; P.addAppr(-3); if (I().rule.body === 'none') { c.status = 'court'; remove(c, true); return; } const cv = P.mods.civil; if (cv && (c.kind === 'president' || c.kind === 'pm')) cv.api.start({ name: LI('proY', { n: c.name }), kind: 'march', goal: 'resign', rulers: P.rulers().map(q => q.id).sort().join(','), mood: 72 }); } else P.addAppr(1);
+        if (ok) { if (I().rule.suspend && c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'susp'; c.acting = c.acting || (c.kind === 'president' ? pm.name : (cabinetMembers.find(m => m.name && !same(m.id, c.ref)) || {}).name) || ''; P.addAppr(-3, 'affair'); if (I().rule.body === 'none') { c.status = 'court'; remove(c, true); return; } const cv = P.mods.civil; if (cv && (c.kind === 'president' || c.kind === 'pm')) cv.api.start({ name: LI('proY', { n: c.name }), kind: 'march', goal: 'resign', rulers: P.rulers().map(q => q.id).sort().join(','), mood: 72 }); } else P.addAppr(1, 'affair');
     }
     function verdict(c) { const sen = I().rule.body === 'senate', k = sen ? scount(c) : tally(c.votes), ok = sen ? k.y >= req(k.all, I().rule.bodyNeed) : bench().length && k.y >= req(k.all, I().rule.bodyNeed), go = () => { c.jy = k.y; c.jn = k.n; remove(c, ok); IM.done(); }; if (ok) showCustomConfirm(LI('removeAsk', { n: c.name, t: c.title }), go); else go(); }
     function remove(c, ok) {
         c.status = ok ? 'removed' : 'dismissed'; c.done = P.nowKey(); IM.log('verdict', LI(ok ? 'lRemoved' : 'lKept', { n: c.name, t: c.title }), c.jy != null ? L('yn', { y: c.jy, n: c.jn }) : '', { how: ok ? 'removed' : 'kept', cid: c.id });
-        if (!ok) { if (c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'on'; P.addAppr(4); return; }
+        if (!ok) { if (c.kind === 'judge' && judge(c.ref)) judge(c.ref).status = 'on'; P.addAppr(4, 'affair'); return; }
         const pl = P.mods.politicians, who = pl && pl.api.byName(c.name); if (who) { const e = pl.api.ex(who.id); e.trust = clamp(e.trust - 25); e.favor = clamp(e.favor - 15); }
         const wipe = o => { o.name = ''; o.photo = ''; o.linkedSeat = null; delete o.personId; };
         if (c.kind === 'president') { wipe(president); president.partyId = null; renderPresidentSection(); } else if (c.kind === 'pm') { wipe(pm); pm.partyId = null; renderPmSection(); } else if (c.kind === 'minister') { const m = cabinetMembers.find(x => same(x.id, c.ref)); if (m) wipe(m); renderCabinetMembersList(); } else M.D.judges = M.D.judges.filter(j => !same(j.id, c.ref));
-        P.addAppr(-2); renderCabinetDisplay(); refreshUI();
+        P.addAppr(-2, 'affair'); renderCabinetDisplay(); refreshUI();
     }
     function imCard(c) {
         const rows = partyVotes(c.pv, false), k = count(rows), need = req(k.all, I().rule.quorum), tone = { motion: 'mid', court: 'mid', failed: '', removed: 'bad', dismissed: 'good' }[c.status], sen = I().rule.body === 'senate'; let body = '';

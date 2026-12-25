@@ -2,8 +2,8 @@
 //   python3 -m http.server 8000 & node tests/preview.browser.cjs
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = process.env.SHOT, CODE = '22zsze7nlqm';
-const TABS = { 79: ['annals', 'links'] }, LOCKED = { 79: ['subTabAnnals', 'subTabLinks'] }, MAIN = ['civil', 'localgov', 'compact', 'campaigning', 'politicians', 'court', 'review', 'impeach'];
-const LESSONS = { annals: '1.7.9', links: '1.7.9' }, pages = Object.keys(TABS), GROUPS = ['시민사회', '지방정부', '연정 협상', '선거운동', '정치인', '사법'];
+const TABS = { 79: ['annals', 'issues', 'links'] }, LOCKED = { 79: ['elecSubTabIssues', 'subTabAnnals', 'subTabLinks'] }, MAIN = ['civil', 'localgov', 'compact', 'campaigning', 'politicians', 'court', 'review', 'impeach'];
+const LESSONS = { annals: '1.7.9', links: '1.7.9', issues: '1.7.9' }, pages = Object.keys(TABS), GROUPS = ['시민사회', '지방정부', '연정 협상', '선거운동', '정치인', '사법'];
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true });
     const errors = [];
@@ -20,9 +20,9 @@ const LESSONS = { annals: '1.7.9', links: '1.7.9' }, pages = Object.keys(TABS), 
         for (const id of LOCKED[79]) { const it = p.locator(`#sideNav [data-locked-id="${id}"]`); await it.evaluate(e => e.click()); const d = p.locator('.hemi-dialog-overlay'); assert.match(await d.innerText(), /1\.7\.9/); assert.equal(await d.locator('button').count(), 1); await d.locator('button').click(); }
         const cat = await p.evaluate(() => HemiTutorial.catalog().filter(l => l.locked)); assert.deepEqual(Object.fromEntries(cat.map(l => [l.id, l.locked])), LESSONS); assert.ok(cat.every(l => !l.avail));
         await p.evaluate(() => HemiTutorial.start(0)); await p.locator('.tut-toc').click(); await p.locator('.tut-tab[data-tab="detail"]').click(); assert.match(await p.locator('.tut-folder-head[data-folder="next"] .tut-folder-count').innerText(), /🔒/); await p.locator('.tut-folder-head[data-folder="next"]').click();
-        assert.equal(await p.locator('.tut-lesson-locked').count(), 2); if (SHOT) await p.screenshot({ path: SHOT + '-lock.png' });
+        assert.equal(await p.locator('.tut-lesson-locked').count(), Object.keys(LESSONS).length); if (SHOT) await p.screenshot({ path: SHOT + '-lock.png' });
         // 시작 화면의 튜토리얼 창
-        await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.locator('#tutDetailList [data-folder="next"]').click(); const cards = p.locator('#tutDetailList .tut-card'); assert.equal(await cards.count(), 2); assert.equal(await cards.first().isDisabled(), true); assert.match(await cards.first().innerText(), /1\.7\.9 업데이트에서 열립니다/); if (SHOT) await p.screenshot({ path: SHOT + '-lock-home.png' });
+        await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.locator('#tutDetailList [data-folder="next"]').click(); const cards = p.locator('#tutDetailList .tut-card'); assert.equal(await cards.count(), Object.keys(LESSONS).length); assert.equal(await cards.first().isDisabled(), true); assert.match(await cards.first().innerText(), /1\.7\.9 업데이트에서 열립니다/); if (SHOT) await p.screenshot({ path: SHOT + '-lock-home.png' });
         // 미리보기 주소를 바로 열어도 들어가지 못한다
         for (const n of pages) { await p.goto(`${base}/teaser${n}.html`); await p.waitForURL(u => !/teaser/.test(u.href)); }
         await ctx.close();
@@ -39,7 +39,7 @@ const LESSONS = { annals: '1.7.9', links: '1.7.9' }, pages = Object.keys(TABS), 
     };
     // 본편의 잠긴 탭 · 잠긴 과정이 개발자 모드에서 그 미리보기로 이어진다
     const ACT = {
-        annals: { 0: ['[data-a="begin"]'] }, links: { 0: ['[data-a="disp"]'] },
+        annals: { 0: ['[data-a="begin"]'] }, links: { 0: ['[data-a="disp"]'] }, issues: { 0: ['[data-a="raise"]'], 1: ['[data-a="choose"]'] },
     };
     const lesson = async id => {
         const { ctx, p } = await open(true); await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('tutorial')); await p.locator('#tutDetailList [data-folder="next"]').click(); await p.locator(`#tutDetailList [data-lesson="${id}"]`).click(); await p.waitForURL(new RegExp(`teaser7${LESSONS[id].slice(-1)}`));

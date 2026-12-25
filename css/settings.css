@@ -187,3 +187,12 @@ html[data-theme-family="modern"] .dev-teaser-link { color: var(--m-text); border
     .set-seg { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .set-switch, .set-switch i { transition: none; } }
+/* 연동 › 다음 버전 미리보기의 항목 표시 */
+.set-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--s-line, currentColor); color: var(--s-dim); font-size: .7rem; font-weight: 400; vertical-align: 1px; white-space: nowrap; }
+html[data-theme-family="modern"] .set-badge { border-radius: var(--m-radius-sm); font-size: 11px; }
+/* 진행 · 연출 — 이 게임 / 모든 게임의 기본값 (js/play-prefs.js) */
+.set-scope-hint { margin-top: 8px; font-size: .8rem; color: var(--s-dim); word-break: keep-all; } .set-seg[hidden] + .set-scope-hint { margin-top: 0; }
+.set-reset { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--s-dim); font: inherit; font-size: .78rem; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .set-reset:hover, .set-reset:focus-visible { color: var(--s-text); }
+.set-row[hidden] { display: none; }
+/* 새로 시작의 "게임 설정" — 진행 · 연출만 보인다 */
+html.settings-new-game body.has-side-nav :is(.side-nav, .set-crumbs) { display: none; }

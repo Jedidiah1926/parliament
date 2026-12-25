@@ -51,7 +51,7 @@
         const chance = { watch: .02, talk: .008, restrict: .09, disperse: .4 }[p.stance] * (.5 + a / 2) * (p.kind === 'march' || p.kind === 'sitin' ? 1.4 : 1);
         if (n > 50 && Math.random() < chance) clash(p, key, p.stance === 'disperse' ? 1 : p.stance === 'restrict' ? .4 : .15);
         const scale = clamp(n / P.nationPop() * 1000, 0, 12); // 인구 0.1%가 1
-        if (D().link) {
+        if (D().link && HemiPlay.on('street')) {
             acc.appr -= scale * .03; if (p.lean) P.addProb(p.lean, scale * .01);
             if (p.kind === 'strike' || p.kind === 'general') { acc.growth -= scale * .004 * (p.kind === 'general' ? 1.5 : 1); acc.mood -= scale * .03; }
         }
@@ -66,7 +66,7 @@
         p.hurt += hurt; p.arrest += arrest; p.mood = clamp(p.mood + 4 + hard * 8); D().tension = clamp(D().tension + 1 + hard * 4); D().crackdown += hard > .9 ? 1 : 0; acc.appr -= hard * .5;
         M.log('clash', L('lClash', { name: p.name }), L('lClashT', { hurt: fmt(hurt), arrest: fmt(arrest) }), { pid: p.id, key, hard });
     }
-    function flush() { if (Math.abs(acc.appr) >= .1) { P.addAppr(acc.appr); acc.appr = 0; } if (Math.abs(acc.growth) >= .01) { P.addEcon('growth', acc.growth); acc.growth = 0; } if (Math.abs(acc.mood) >= .1) { P.addEcon('mood', acc.mood); acc.mood = 0; } }
+    function flush() { if (acc.appr <= -.1) acc.appr = P.wearAppr(acc.appr) ? 0 : Math.max(-1, acc.appr); if (Math.abs(acc.growth) >= .01) { P.addEcon('growth', acc.growth); acc.growth = 0; } if (Math.abs(acc.mood) >= .1) { P.addEcon('mood', acc.mood); acc.mood = 0; } }
     function day(c) {
         const days = Math.min(c.days, 365); let k = c.before;
         for (let i = 0; i < days; i++) { k = P.keyAdd(k, 1); if (!active().length && !D().tension) break; active().forEach(p => step(p, k)); D().tension = clamp(D().tension - .3); }
@@ -78,7 +78,7 @@
         if (STANCE.includes(how)) { if (p.stance === how) return; p.stance = how; M.log('answer', L('lStance', { name: p.name, how: L('s_' + how) }), '', { pid: p.id }); if (how === 'disperse') { clash(p, P.nowKey(), 1); p.force *= .7; flush(); } return; }
         if (how === 'offer') { // 협상안 — 분노가 낮고 요구가 가벼울수록 받아들인다
             const chance = clamp(75 - p.mood * .6 - (p.goal === 'resign' ? 25 : p.goal === 'election' ? 10 : 0) + (p.stance === 'talk' ? 15 : 0), 3, 95), ok = Math.random() * 100 < chance;
-            if (ok) { P.addAppr(.8); end(p, 'deal'); } else { p.mood = clamp(p.mood + 3); M.log('answer', L('lReject', { name: p.name }), '', { pid: p.id }); }
+            if (ok) { P.addAppr(.8, 'affair'); end(p, 'deal'); } else { p.mood = clamp(p.mood + 3); M.log('answer', L('lReject', { name: p.name }), '', { pid: p.id }); }
             P.toast(ok ? L('dealOk') : L('dealNo')); return;
         }
         if (how === 'yield') {
@@ -87,7 +87,7 @@
                 if (b) P.dropBill(b);
                 if (p.goal === 'resign' && typeof setNoRuling === 'function') setNoRuling();
                 if (p.goal === 'policy') P.bill('civil', 'policy', { name: p.name }, { title: p.demand || L('policyBill', { name: p.name }), content: goalText(p), tags: [] });
-                end(p, 'won', L('y_' + p.goal)); D().tension = clamp(D().tension - 15); P.addAppr(p.goal === 'resign' ? 0 : 1); M.done(); refreshUI();
+                end(p, 'won', L('y_' + p.goal)); D().tension = clamp(D().tension - 15); P.addAppr(p.goal === 'resign' ? 0 : 1, 'affair'); M.done(); refreshUI();
                 if (p.goal === 'election') { switchMainTab('election'); elecSwitchSub('overview'); }
             };
             showCustomConfirm(L('yieldAsk_' + p.goal, { name: p.name, title: (P.billOf(p.billId) || {}).title || '' }), go);
@@ -126,7 +126,7 @@
             const wait = bills.filter(b => b.pv && b.pv.mod === 'civil' && !b.pv.done);
             return `<div class="nw-dim">${esc(ruleBreak() ? L('lawDirect') : L('lawByBill'))}</div>${lv('assembly', 5, 'asm')}${lv('labour', 4, 'lab')}
                 ${wait.length ? H.sec(L('lawWait'), wait.map(b => H.row(`<span>${esc(b.title)}</span>${H.btn('goVote', L('toVote'), '', b.id)}`)).join('')) : ''}
-                ${H.sec(L('linkT'), H.check('d/link', D().link, L('link')) + (P.martial() ? H.dim(L('martialOn')) : ''))}`;
+                ${H.sec(L('linkT'), H.check('d/link', D().link, L('link')) + (HemiPlay.note('street') ? H.dim(HemiPlay.note('street')) : '') + (P.martial() ? H.dim(L('martialOn')) : ''))}`;
         },
         log() { const l = D().log.slice().reverse().slice(0, 150); return l.length ? H.log(l) : H.empty(L('noLog')); },
     };
@@ -148,7 +148,7 @@
     const pr = id => D().protests.find(p => same(p.id, id)), two = v => { const i = v.indexOf('|'); return [v.slice(0, i), v.slice(i + 1)]; };
     const M = P.module({
         key: 'civil', text: 'sim.civil.', main: 'election', sub: 'civil', after: 'elecSubTabMapproval', fresh, views: ['now', 'orgs', 'law', 'log'], view, count: v => (v === 'now' ? active().length : 0), day, lock: 'opinion',
-        clean(d) { d.orgs = arr(d.orgs).filter(o => o && o.id).map(o => ({ name: '', kind: 'civic', members: 1000, lean: '', ...o, areas: arr(o.areas).map(String) })); d.protests = arr(d.protests).filter(p => p && p.id && KIND[p.kind]).map(p => ({ mood: 50, join: 50, force: .6, stance: 'watch', hurt: 0, arrest: 0, ...p, areas: arr(p.areas).map(String), fixed: P.obj(p.fixed), hist: arr(p.hist) })); d.law = { assembly: clamp(num(P.obj(d.law).assembly, 1), 0, 4), labour: clamp(num(P.obj(d.law).labour, 1), 0, 3) }; d.tension = clamp(num(d.tension)); d.link = d.link !== false; },
+        clean(d) { acc.appr = acc.growth = acc.mood = 0; d.orgs = arr(d.orgs).filter(o => o && o.id).map(o => ({ name: '', kind: 'civic', members: 1000, lean: '', ...o, areas: arr(o.areas).map(String) })); d.protests = arr(d.protests).filter(p => p && p.id && KIND[p.kind]).map(p => ({ mood: 50, join: 50, force: .6, stance: 'watch', hurt: 0, arrest: 0, ...p, areas: arr(p.areas).map(String), fixed: P.obj(p.fixed), hist: arr(p.hist) })); d.law = { assembly: clamp(num(P.obj(d.law).assembly, 1), 0, 4), labour: clamp(num(P.obj(d.law).labour, 1), 0, 3) }; d.tension = clamp(num(d.tension)); d.link = d.link !== false; },
         changed(path, val, old, elm) {
             const m = path.match(/^d\/(orgs|protests)\/#([^/]+)\/(\w+)/); if (!m) return; const o = D()[m[1]].find(x => same(x.id, m[2]));
             if (m[3] === 'areaPick') { delete o.areaPick; const id = elm.dataset.area; o.areas = val ? [...new Set([...o.areas, id])] : o.areas.filter(x => x !== id); }

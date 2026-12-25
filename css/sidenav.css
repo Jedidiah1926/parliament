@@ -186,6 +186,7 @@ body.side-nav-collapsed .mn-search-results { display: none; }
 .mn-group[data-tone="pink"] { --tone: #ff7ac8; } /* 세계(teaser65): 분홍 */
 .mn-group[data-tone="royal"] { --tone: #5b8cff; } /* 사법: 파랑 */
 .mn-group[data-tone="lime"] { --tone: #b8f03c; } /* 경제: 연두 — 네온의 의회(형광 청록)와 확실히 다르게 */
+.mn-group[data-tone="story"] { --tone: #e8edf3; } /* 시나리오: 은백 — 형광색이 많은 네온에서 다른 묶음과 겹치지 않고 읽기 쉽게 */
 .mn-group-head {
     background: color-mix(in srgb, var(--tone) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
@@ -239,14 +240,10 @@ body.side-nav-collapsed .mn-group.active .mn-group-head {
 
 
 /* ---- 메뉴 간단 / 전체 (js/sidenav.js SIMPLE) ---- */
-.mn-mode { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; margin: 0 6px 4px; border: 1px solid var(--tno-border); overflow: hidden; }
-.mn-mode button { min-width: 0; height: 28px; padding: 0 4px; background: transparent; border: 0; border-radius: 0; color: #888; font: inherit; font-size: .84rem; text-transform: none; white-space: nowrap; overflow: hidden; cursor: pointer; }
-.mn-mode button:hover { color: #ccc; }
-.mn-mode button.active { background: var(--tno-neon); color: #000; }
-.mn-mode button:focus-visible, .mn-more:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: -2px; }
 .mn-more { flex: 0 0 auto; margin: 2px 0 0; padding: 7px 4px; background: transparent; border: 0; color: #888; font: inherit; font-size: .78rem; text-transform: none; text-align: center; cursor: pointer; }
 .mn-more:hover { color: #ccc; text-decoration: underline; }
+.mn-more:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: -2px; }
 .mn-more[hidden] { display: none; }
 .side-nav.mn-simple :is(.mn-locked, .mn-group-locked) { display: none; } /* 잠긴 항목은 전체에서 */
 /* 접힌 사이드바에는 글자가 없으므로 단추도 숨긴다 (고른 메뉴는 그대로) */
-body.side-nav-collapsed :is(.mn-mode, .mn-more) { display: none; }
+body.side-nav-collapsed .mn-more { display: none; }

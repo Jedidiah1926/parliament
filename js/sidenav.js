@@ -16,7 +16,7 @@
     const CLOSED_GROUPS_KEY = 'hemiSideNavClosedGroups', OPEN_SUBS_KEY = 'hemiSideNavOpenSubs';
     const VIEWS = window.HemiSideViews = window.HemiSideViews || {};
     // Chrome 탭 그룹처럼 그룹마다 구분색 — 실제 색은 테마별 CSS가 data-tone에 맞춰 정한다
-    const GROUP_TONES = { campaign: 'gold', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'royal' };
+    const GROUP_TONES = { campaign: 'story', setup: 'info', law: 'purple', nation: 'orange', vote: 'danger', election: 'gold', cabinet: 'success', help: 'muted', world: 'pink', economy: 'lime', court: 'royal' };
 
     const WARN_ICON = '<span class="mn-item-icon"><svg data-px="warning" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">'
         + '<path d="M10 2.8 18.2 17H1.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
@@ -35,6 +35,7 @@
             // 1.7.9 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다
             { main: 'nation', id: 'subTabAnnals', label: i18n('sim.sidenav.pv.annals'), ver: '1.7.9', after: 'subTabPoliticians' },
             { main: 'nation', id: 'subTabLinks', label: i18n('sim.sidenav.pv.links'), ver: '1.7.9', after: 'subTabAnnals' },
+            { main: 'election', id: 'elecSubTabIssues', label: i18n('sim.sidenav.pv.issues'), ver: '1.7.9', after: 'elecSubTabOverview' },
             { main: 'setup', id: 'subTabTimeline', label: i18n('sim.history.196'), ver: '1.6.5', after: 'subTabList' },
             { main: 'setup', id: 'subTabWikibox', label: i18n('sim.history.198'), ver: '1.6.5', after: 'subTabTimeline' },
             { main: 'law', id: 'subTabSiege', label: i18n('sim.siege.54'), ver: '1.6.4', after: 'subTabVote' },
@@ -221,7 +222,7 @@
     let refresh = () => {};
     // 보는 화면이나 숫자가 바뀌었을 때만 다시 맞춘다 (화면을 그릴 때마다 불러도 가볍게)
     let seen = '';
-    window.HemiSideNav = { sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
+    window.HemiSideNav = { mode: () => menuMode, sync() { refresh(); }, refresh() { let sig = ''; try { sig = JSON.stringify(Object.values(VIEWS).map(v => [v.now(), v.list()])); } catch (e) { sig = ''; } if (sig === seen) return; seen = sig; refresh(); } };
     function closedGroups() {
         try { return new Set(JSON.parse(safeGet(CLOSED_GROUPS_KEY) || '[]')); } catch (e) { return new Set(); }
     }
@@ -268,7 +269,6 @@
                 <input type="search" id="mnSearchInput" placeholder="${escapeHtmlText(i18n('sim.sidenav.12'))}" autocomplete="off" spellcheck="false" aria-label="${escapeHtmlText(i18n('sim.sidenav.13'))}" aria-controls="mnSearchResults">
                 <div class="mn-search-results" id="mnSearchResults" role="listbox" hidden></div>
             </div>
-            <div class="mn-mode" role="group" aria-label="${escapeHtmlText(i18n('sim.sidenav.mode'))}"><button type="button" data-mode="simple" title="${escapeHtmlText(i18n('sim.sidenav.modeSimpleTip'))}">${escapeHtmlText(i18n('sim.sidenav.modeSimple'))}</button><button type="button" data-mode="full">${escapeHtmlText(i18n('sim.sidenav.modeFull'))}</button></div>
             <div class="mn-groups" id="mnGroups"></div></div>`;
         document.body.insertBefore(nav, controls);
 
@@ -364,14 +364,13 @@
 
         setupSearch(nav, groups);
 
-        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 새 세이브의 처음 값은 시작하기 창에서 고른다 (js/new-save.js)
+        // 간단 / 전체 — 세이브마다 따로 (js/main.js menuMode). 처음 값은 시작하기 창에서 고르고(js/new-save.js), 게임 안에서는 설정 › 진행 · 연출의 "이 게임"에서 바꾼다. 사이드바에는 간단일 때만 맨 아래에 "전체 보기"가 있다
         const more = document.createElement('button');
         more.type = 'button'; more.className = 'mn-more';
         groupsEl.appendChild(more);
         const setMode = m => { changeSaveView({ menuMode: m }); sync(); };
         const mode = () => menuMode;
-        nav.querySelectorAll('.mn-mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-        more.addEventListener('click', () => { setMode('full'); nav.querySelector('.mn-mode [data-mode="full"]').focus(); });
+        more.addEventListener('click', () => { setMode('full'); (nav.querySelector('.mn-item.active') || nav.querySelector('#mnSearchInput')).focus(); });
         document.addEventListener('hemi-tutorial', () => scheduleSync());
 
         const nationSrc = document.getElementById('nationNameDisp');
@@ -381,7 +380,6 @@
             let activeGroup = null, activeDir = '', activeItem = null, activeView = '', tuckedN = 0;
             simple = mode() === 'simple' && !inTutorial();
             nav.classList.toggle('mn-simple', simple);
-            nav.querySelectorAll('.mn-mode button').forEach(b => { const on = b.dataset.mode === mode(); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
             groups.forEach(grp => {
                 const { icon, label } = splitIcon(grp.mainBtn.textContent);
                 grp.head.querySelector('.mn-icon').textContent = icon;
@@ -510,7 +508,7 @@
         subTabBill: ['법안', '발의', '조항', '개정안'], subTabCommittee: ['상임위원회', '위원회 심사', '위원장'], subTabTable: ['상정', '직권상정', '안건'],
         subTabVote: ['표결', '본회의', '찬성', '반대', '기권'], subTabSiege: ['공성전', '봉쇄 돌파', '의장석 점거', '몸싸움', '국회선진화법', '경호권'],
         subTabArchive: ['표결 기록'], subTabLawbook: ['법령', '법률', '법령집'], subTabConstitution: ['헌법', '개헌', '헌법 개정'],
-        elecSubTabOverview: ['여론 종합', '시민 이민자'], elecSubTabTendency: ['지역구 - 시민', '성향', '지역구 성향', '권역 성향'], elecSubTabProb: ['지지율 - 시민', '지지율', '봉쇄조항', '연동형', '병립형', '무당파', '오차', '비례대표 방식'],
+        elecSubTabOverview: ['여론 종합', '시민 이민자'], elecSubTabIssues: ['이슈', '사건', '사고', '재난', '현안', '대처', '행동 연동', '정당 성향'], elecSubTabTendency: ['지역구 - 시민', '성향', '지역구 성향', '권역 성향'], elecSubTabProb: ['지지율 - 시민', '지지율', '봉쇄조항', '연동형', '병립형', '무당파', '오차', '비례대표 방식'],
         elecSubTabMtendency: ['이민자 성향'], elecSubTabMprob: ['이민자 지지율'],
         subTabElecPresidential: ['대선', '대통령 선거', '결선투표', '총리 직선'], subTabElecGeneral: ['총선', '개표', '보궐선거', '의회 반영'],
         subTabElecLocal: ['지선', '지방선거', '단체장', '시장', '도지사', '현직 단체장', '지방자치'], subTabReferendum: ['국민투표', '찬반 투표'],

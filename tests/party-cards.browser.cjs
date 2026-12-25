@@ -7,7 +7,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
     try {
         const errors = [], p = await (await browser.newContext({ viewport: { width: 1000, height: 760 } })).newPage();
         p.setDefaultTimeout(20000); p.on('pageerror', e => errors.push(e.message));
-        const ready = () => p.waitForFunction(() => location.pathname.includes('main') && typeof activeSlotId !== 'undefined' && !!activeSlotId && document.readyState === 'complete' && !document.getElementById('hemiLoad') && !!document.querySelector('.mn-mode .active'));
+        const ready = () => p.waitForFunction(() => location.pathname.includes('main') && typeof activeSlotId !== 'undefined' && !!activeSlotId && document.readyState === 'complete' && !document.getElementById('hemiLoad') && !!document.querySelector('.mn-more'));
         const start = async (ui, name) => {
             await p.goto(base + '/index.html'); await p.evaluate(() => openSaveSelectModal('new'));
             if (ui) await p.click(`[data-pick="partyUi"] [data-value="${ui}"]`);

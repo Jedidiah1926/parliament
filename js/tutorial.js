@@ -1950,6 +1950,43 @@
                 },
             ],
         },
+        {
+            id: 'issues', locked: '1.7.9',
+            title: i18n('tut.issues.1'),
+            summary: i18n('tut.issues.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('issues', 'make')],
+                    target: '#elecSubIssues',
+                    allow: ['#elecSubIssues'],
+                    title: i18n('tut.issues.3'),
+                    text: i18n('tut.issues.4'),
+                    task: () => { const m = pvMod('issues'); return !!m && m.D.live.length > 0; },
+                    done: i18n('tut.issues.5'),
+                },
+                {
+                    before: [closePanels, pvView('issues', 'now')],
+                    target: '#elecSubIssues',
+                    allow: ['#elecSubIssues'],
+                    title: i18n('tut.issues.6'),
+                    text: i18n('tut.issues.7'),
+                    task: () => { const m = pvMod('issues'); return !!m && m.D.live.some(x => x.pick != null); },
+                    done: i18n('tut.issues.8'),
+                },
+                {
+                    before: [closePanels, pvView('issues', 'react')],
+                    target: '#elecSubIssues',
+                    title: i18n('tut.issues.9'),
+                    text: i18n('tut.issues.10'),
+                },
+                {
+                    before: [closePanels, pvView('issues', 'party')],
+                    target: '#elecSubIssues',
+                    title: i18n('tut.issues.11'),
+                    text: i18n('tut.issues.12'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
@@ -1961,7 +1998,7 @@
         { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links', 'issues'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {

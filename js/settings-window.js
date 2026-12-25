@@ -46,7 +46,8 @@
     }
 
     const settings = frameWindow({ id: 'settingsPanelLayer', titleKey: 'sim.tabBar.10', closer: 'closeSettingsPanel', onOpen() { if (hooks().open) hooks().open(); }, onClose() { if (hooks().close) hooks().close(); } });
-    window.openSettingsPanel = section => { settings.open('settings.html?embed=1#' + (typeof section === 'string' ? section : 'theme')); if (window.HemiThemeShow) window.HemiThemeShow.prepare(); };
+    // scope: 'game' 이 게임의 진행 · 연출도 정할 수 있게 (게임 화면이면 저절로) · 'new' 새 게임의 진행 · 연출만 (시작하기 창)
+    window.openSettingsPanel = (section, scope) => { const inGame = typeof window.getAppState === 'function' && !document.body.classList.contains('no-open-tab'), sc = scope === 'new' || inGame ? `&for=${scope === 'new' ? 'new' : 'game'}` : ''; settings.open(`settings.html?embed=1${sc}#` + (typeof section === 'string' ? section : 'theme')); const t = i18n(scope === 'new' ? 'saveSelect.play' : 'sim.tabBar.10'), box = document.querySelector('#settingsPanelLayer .settings-frame-box'); box.querySelector('.settings-frame-head span').textContent = t; box.setAttribute('aria-label', t); if (window.HemiThemeShow) window.HemiThemeShow.prepare(); };
     window.closeSettingsPanel = settings.close;
 
     const roadmap = frameWindow({ id: 'roadmapLayer', titleKey: 'home.menu.roadmap', closer: 'closeRoadmap', wide: true });
