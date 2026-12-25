@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { pack } = require('./pack-presets.js'); // 되풀이되는 사진은 한 번만 적는다
 
 const args = process.argv.slice(2);
 const langIdx = args.indexOf('--lang');
@@ -32,7 +33,7 @@ fs.writeFileSync(out,
     `// 내장 프리셋 데이터 — tools/make-preset.js로 ${path.basename(input)}에서 만든 파일. js/presets.js가 <script>로 불러온다\n` +
     `// (데스크톱 앱은 file://로 열려 fetch로 JSON을 읽을 수 없으므로 JS로 감싸 둠)\n` +
     `window.HEMI_PRESET_DATA = window.HEMI_PRESET_DATA || {};\n` +
-    `window.HEMI_PRESET_DATA['${id}'] = ${JSON.stringify(state)};\n`);
+    `window.HEMI_PRESET_DATA['${id}'] = ${JSON.stringify(pack(state))};\n`);
 
 const c = state.config || {};
 const date = c.nationDateYear

@@ -95,13 +95,14 @@
     function fresh() {
         return {
             v: 1, turn: 0, unit: 'quarter',
-            settings: { bills: true, opinion: true, autoEvents: false, pkgLimit: 3, budgetView: 'hemi', currency: '달러', scale: '억', rankFollow: true, indep: false },
+            settings: { bills: true, opinion: true, autoEvents: false, pkgLimit: 3, budgetView: 'hemi', currency: '달러', scale: '억', rankFollow: true, indep: false, cycle: 1, treasury: '' },
             sys: 0.65,
             nat: { gdp: 10000, growth: 2, infl: 2.5, inflE: 2.5, unemp: 6, rate: 3.5, print: 1.5, cur: 100, conf: 65, debt: 50, balance: 0, yield: 4.5, reserves: 0, mood: 50, gap: 0, rev: 0, spend: 0 },
             spend: Object.fromEntries(BUILTIN_ITEMS.map(i => [i.id, i.s0])),
             taxes: Object.fromEntries(BUILTIN_TAXES.map(t => [t.id, t.rate0])),
             assets: Object.fromEntries(BUILTIN_ASSETS.map(a => [a.id, 50])),
             temps: [], pkgUsed: 0, prevG: null, prevRev: null, prevCur: 100,
+            wave: 0, cost: 0, desk: null, // 경기의 물결(성장 %/년) · 물가 충격(%p) · 고른 정책 방향
             draft: null, budgetBill: null, budgetNo: 0,
             dist: {}, tribute: 10,
             defs: { items: [], assets: [], taxes: [] }, tagPrefs: {},
@@ -378,8 +379,8 @@
     // 이번 턴의 세입 · 세출(연간, GDP 대비 %) — 화면 표시와 계산이 같은 식을 쓴다
     function budgetOf(S2, nat, keys) {
         const taxes = effTaxes(S2), spend = effSpend(S2), defs = taxDefs();
-        const rev = {};
-        defs.forEach(t => { rev[t.id] = taxRevenue(t, taxes[t.id] ?? t.rate0); });
+        const rev = {}, tide = 1 + 0.012 * clamp(S2.nat.gap || 0, -10, 10); // 경기가 나쁘면 세금이 덜 걷힌다
+        defs.forEach(t => { rev[t.id] = taxRevenue(t, taxes[t.id] ?? t.rate0) * tide; });
         rev._other = 1.0;
         if (window.HemiVassals && (window.HemiVassals.vassals || []).length) {
             const vp = sum(Object.keys(window.HemiVassals.vassalOf || {}).map(k => popOf(k) || 0));
@@ -387,7 +388,8 @@
             rev._tribute = Math.min(5, (S2.tribute || 0) / 100 * (vp / hp) * 30);
         }
         const N = nationalFromDist(S2, keys);
-        const mand = { interest: S2.nat.debt * S2.nat.yield / 100, pension: N.old * 25, unemp: nat.unemp * 0.15 };
+        const aging = S2.ageFrom == null || !Number(S2.settings.cycle ?? 1) ? 0 : clamp((S2.clock || 0) - S2.ageFrom, 0, 40) * 0.02; // 고령화 — 연금은 해마다 조금씩 무거워진다
+        const mand = { interest: S2.nat.debt * S2.nat.yield / 100, pension: N.old * 25 * (1 + aging), unemp: nat.unemp * 0.15 };
         const zf = zoneFx(); if (zf && zf.cost) mand.zones = zf.cost; // 경제권 정책 · 투자 · 물류
         return { rev, spend, mand, totalRev: sum(Object.values(rev)), totalSpend: sum(Object.values(spend)) + sum(Object.values(mand)) };
     }
@@ -461,6 +463,7 @@
         const o = opts || {};
         const dt = DT[S2.unit] || 0.25, N = S2.nat;
         const keys = o.keys || distList();
+        if (S2.ageFrom == null) S2.ageFrom = S2.clock || 0;
         // 이벤트 — 시작할 때 한 번 (신뢰도 · 통화가치 · 부채 탕감)
         const ev = schedEffects(S2);
         if (ev.conf) N.conf = clamp(N.conf + ev.conf, 0, 100);
@@ -496,6 +499,15 @@
         const taxes = effTaxes(S2);
         const taxSide = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).growth || 0))) * dt;
         const noise = r ? gauss(r) * (0.5 + 0.8 * sys) * Math.sqrt(dt) : 0;
+        // 경기 순환 — 몇 분기씩 이어지는 호황 · 불황과 원자재값. 시장 경제일수록 크고, 가끔 세계 경기 침체가 온다. 흔들림 없는 예측(r 없음)에서는 잦아들기만 한다
+        const lvl = clamp(Number(S2.settings.cycle ?? 1) || 0, 0, 2);
+        S2.wave = (Number(S2.wave) || 0) * Math.exp(-0.9 * dt); S2.cost = (Number(S2.cost) || 0) * Math.exp(-1.1 * dt);
+        if (r && lvl) {
+            S2.wave += gauss(r) * 1.5 * (0.5 + 0.7 * sys) * lvl * Math.sqrt(dt); S2.cost += gauss(r) * 0.9 * lvl * Math.sqrt(dt);
+            if (r() < 0.05 * lvl * dt) { S2.wave -= 3 + 3 * r(); if (r() < 0.4) S2.cost += 1 + 2 * r(); }
+        }
+        S2.wave = clamp(S2.wave, -9, 6); S2.cost = clamp(S2.cost, -3, 6);
+        const wave = S2.wave * dt;
         // 지역구마다
         const jobsBy = {};
         itemDefs().forEach(d => { jobsBy[d.id] = ((spend[d.id] ?? d.s0) - d.s0) * (d.jobs || 0); });
@@ -503,19 +515,21 @@
         const agriJobs = jobsBy.agri || 0;
         const un = 3 + 4 * sys + assetEffect(S2, 'unemp');
         const before = sum(keys.map(k => S2.dist[k].gdp));
-        const dlnBy = {};
+        const dlnBy = {}, uPart = { cyc: 0, pull: 0, w: 0 };
         keys.forEach(k => {
             const d = S2.dist[k];
             const rs = (d.ind[0] * RATE_SENS[0] + d.ind[1] * RATE_SENS[1] + d.ind[2] * RATE_SENS[2]) / 0.65;
             const fs = (d.ind[0] * FX_SENS[0] + d.ind[1] * FX_SENS[1] + d.ind[2] * FX_SENS[2]) / 0.7;
             const fis = 1 + 0.1 * (3 - d.income);
             const local = r ? gauss(r) * 0.15 * Math.sqrt(dt) : 0;
-            const dln = pot * dt + fiscal * fis + monetary * rs + money + fx * fs + taxSide + noise + local + hyperDrag + evG + zoneG(k);
+            const dln = pot * dt + fiscal * fis + monetary * rs + money + fx * fs + taxSide + noise + wave + local + hyperDrag + evG + zoneG(k);
             dlnBy[k] = dln;
             d.gdp *= Math.exp(dln / 100);
             // 실업 — 오쿤의 법칙 + 자연실업률로 수렴 (농업보조는 농업 지역 일자리에 더 크게)
             const unK = un + jobs - agriJobs + agriJobs * d.ind[0] * 8 + (d.uBase || 0) * 0.8 + ev.u;
-            d.unemp = clamp(d.unemp - 0.4 * (dln - pot * dt - 0.8 * zoneG(k)) + (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), 0.5, 60);
+            const uc = -0.4 * (dln - pot * dt - 0.8 * zoneG(k)), up = (unK - d.unemp) * (1 - Math.exp(-0.8 * dt)), uw = d.pop || 1;
+            uPart.cyc += uc * uw; uPart.pull += up * uw; uPart.w += uw;
+            d.unemp = clamp(d.unemp + uc + up, 0.5, 60);
         });
         const after = sum(keys.map(k => S2.dist[k].gdp));
         const dlnNat = Math.log(after / before) * 100;
@@ -543,7 +557,7 @@
         // 수요 견인(총수요) — 산출 갭(경기 과열)이 클수록 더 가파르게: 과열 쪽은 볼록 (총수요가 공급 능력을 넘으면 물가가 급히 오름)
         const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
         const pTax = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0))) + assetEffect(S2, 'infl');
-        let target = inflE + pGap + pMoney + pImport + pTax + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
+        let target = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
         if (m > 40) target *= 1 + (m - 40) / 40;
         const k = 1 - Math.exp(-2.5 * dt);
         const inflPrev = N.infl;
@@ -604,13 +618,17 @@
             d.income = clamp(d.income + (0.03 * (gA - 1.5) - 0.02 * Math.max(0, d.unemp - 7) + (welfareGap > 0 ? 0.01 * welfareGap : 0)) * dt, 1, 5);
         });
         N.mood = nationalFromDist(S2, keys).mood;
+        // 민심이 어디로 가고 있는지 — 전국 값으로 어림한 요인 (왜 창)
+        const moodPart = { unemp: -1.5 * (N.unemp - 5), infl: -0.8 * Math.max(0, N.infl - 3 - safeX) - 0.1 * Math.max(0, N.infl - 15 - 2 * safeX), growth: 0.8 * clamp(dlnNat / dt, -10, 10), spend: moodItems + moodWelfare + assetMood,
+            tax: sum(taxList.map(t => { const s = t.side || {}; return ((taxes[t.id] ?? t.rate0) - t.rate0) * ((s.moodHigh || 0) * 0.35 + (s.moodLow || 0) * 0.3); })), other: (zf ? zf.moodAll : 0) - (shutdown ? 5 : 0) };
         // 9. 패키지 정책 남은 턴
         S2.temps = (S2.temps || []).map(tp => ({ ...tp, left: tp.left - 1 })).filter(tp => tp.left > 0);
         S2.pkgUsed = 0;
         return {
             dec: {
-                g: { pot: pot + hyperDrag / dt + zNat / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, event: evG / dt },
-                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
+                g: { pot: pot + hyperDrag / dt + zNat / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, cycle: S2.wave, event: evG / dt },
+                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, cost: S2.cost, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
+                u: { cyc: uPart.cyc / (uPart.w || 1), pull: uPart.pull / (uPart.w || 1) }, m: moodPart,
             },
             bud: { rev: b.rev, spend: b.spend, mand: b.mand, disc, shutdown },
             realRate, m, dlnBy,
@@ -752,7 +770,7 @@
         for (let i = 0; i < n; i++) {
             E._pendingEv = [];
             syncDistricts(true);
-            const prev = { ...E.nat }, prevDist = Object.fromEntries(distList().map(k => [k, E.dist[k].mood]));
+            const prev = { ...E.nat }, prevWave = Number(E.wave) || 0, prevDist = Object.fromEntries(distList().map(k => [k, E.dist[k].mood]));
             const seed = hash(`${E.turn}:${E.nat.gdp.toFixed(3)}:${Date.now()}`);
             const rec = step(E, rng(seed));
             E.turn++;
@@ -765,6 +783,8 @@
             E.nat.unemp = nationalFromDist(E, distList()).unemp;
             crisisCheck(prev);
             opinionFeedback(prev.mood, prevDist);
+            if (prevWave > -2.5 && E.wave <= -2.5) addEvent('cycle', i18n.ref('econ.desk.slump')); // 세계 경기가 꺾였다
+            treasuryTurn();
             pushHist(E, rec, null, E._pendingEv.slice());
             evAll.push(...E._pendingEv);
             E._pendingEv = null;
@@ -948,17 +968,18 @@
     }
     const fiscalView = () => (billsOn() && E.draft ? E.draft : E);
     const budgetPending = () => !!(E.budgetBill && E.budgetBill.status === 'pending');
-    function draftChanges() {
-        if (!E.draft) return [];
+    const draftChanges = () => (E.draft ? changesOf(E.draft) : []);
+    function changesOf(dr) {
         const out = [];
-        itemDefs().forEach(d => { const a = E.spend[d.id] ?? d.s0, b = E.draft.spend[d.id] ?? a; if (Math.abs(a - b) > 1e-6) out.push({ kind: 'spend', id: d.id, label: d.name, from: a, to: b }); });
-        taxDefs().forEach(t => { const a = E.taxes[t.id] ?? t.rate0, b = E.draft.taxes[t.id] ?? a; if (Math.abs(a - b) > 1e-6) out.push({ kind: 'tax', id: t.id, label: t.name, from: a, to: b }); });
-        (E.draft.temps || []).forEach(tp => out.push({ kind: 'temp', id: tp.type, label: TEMP_NAME[tp.type], from: 0, to: tp.left }));
+        itemDefs().forEach(d => { const a = E.spend[d.id] ?? d.s0, b = dr.spend[d.id] ?? a; if (Math.abs(a - b) > 1e-6) out.push({ kind: 'spend', id: d.id, label: d.name, from: a, to: b }); });
+        taxDefs().forEach(t => { const a = E.taxes[t.id] ?? t.rate0, b = dr.taxes[t.id] ?? a; if (Math.abs(a - b) > 1e-6) out.push({ kind: 'tax', id: t.id, label: t.name, from: a, to: b }); });
+        (dr.temps || []).forEach(tp => out.push({ kind: 'temp', id: tp.type, label: TEMP_NAME[tp.type], from: 0, to: tp.left }));
         return out;
     }
     const TEMP_NAME = { qe: i18n('econ.forecast.12'), qt: i18n('econ.budget.1'), taxcut: i18n('econ.budget.2'), taxhike: i18n('econ.budget.3') };
     function yearLabel() { const d = readDate(); return d ? i18n('econ.budget.4', { y: d.y }) : i18n('econ.budget.5', { turn: E.turn }); }
-    function submitBudget() {
+    function submitBudget(quiet) { // quiet: 재무부에 맡겼을 때 — 창을 띄우지 않고 기록만
+        quiet = quiet === true;
         if (budgetPending()) { showCustomAlert(i18n('econ.budget.6')); return; }
         const ch = draftChanges();
         if (!ch.length) { showCustomAlert(i18n('econ.budget.7')); return; }
@@ -971,8 +992,9 @@
             version: 1, parentBillId: null, isAmendment: false, voteHistory: [], econBudget: true,
         };
         try { bills.push(bill); renderBillList(); if (typeof syncBillSelect === 'function') syncBillSelect(); } catch (e) { showCustomAlert(i18n('econ.budget.15')); return; }
-        E.budgetBill = { id: bill.id, status: 'pending', draft: deep(E.draft), title: bill.title };
+        E.budgetBill = { id: bill.id, status: 'pending', draft: deep(E.draft), title: bill.title }; E.desk = null;
         addEvent('budget', i18n.ref('econ.budget.16', { title: bill.title }));
+        if (quiet) return;
         refreshAll();
         showCustomAlert(i18n('econ.budget.17', { title: bill.title, unit: UNIT_WORD[E.unit] }));
     }
@@ -987,7 +1009,7 @@
             E.spend = { ...E.spend, ...bb.draft.spend }; E.taxes = { ...E.taxes, ...bb.draft.taxes };
             (bb.draft.temps || []).forEach(tp => E.temps.push({ ...tp }));
             bb.status = 'passed'; E.budgetNo++;
-            E.draft = null;
+            E.draft = null; E.desk = null;
             addEvent('budget', i18n.ref('econ.budget.passed', { title: bb.title }));
             try { if (window.HemiHistory && typeof window.HemiHistory.record === 'function') window.HemiHistory.record(i18n('econ.budget.19', { title: bb.title })); } catch (e) { /* 없음 */ }
             refreshAll();
@@ -1113,7 +1135,7 @@
         const world = document.getElementById('mainContentWorld');
         nationContent.parentElement.insertBefore(host, world || nationContent.nextSibling);
         const bar = host.querySelector('.sub-tab-container');
-        [['overview', 'EcoOverview', i18n('econ.ui.6')], ['analysis', 'EcoAnalysis', i18n('econ.ui.7')], ['monetary', 'EcoMonetary', i18n('econ.ui.8')], ['fiscal', 'EcoFiscal', i18n('econ.ui.9')], ['region', 'EcoRegion', i18n('econ.ui.10')], ['scenario', 'EcoScenario', i18n('econ.ui.11')], ['events', 'EcoEvents', i18n('econ.ui.12')], ['items', 'EcoItems', i18n('econ.ui.13')]].forEach(([sub, id, label], i) => {
+        [['overview', 'EcoOverview', i18n('econ.ui.6')], ['fiscal', 'EcoFiscal', i18n('econ.ui.9')], ['monetary', 'EcoMonetary', i18n('econ.ui.8')], ['region', 'EcoRegion', i18n('econ.ui.10')], ['analysis', 'EcoAnalysis', i18n('econ.ui.7')], ['scenario', 'EcoScenario', i18n('econ.ui.11')], ['events', 'EcoEvents', i18n('econ.ui.12')], ['items', 'EcoItems', i18n('econ.ui.13')]].forEach(([sub, id, label], i) => {
             bar.appendChild(el(`<button class="sub-tab-btn${i ? '' : ' active'}" onclick="switchSubTab('economy','${sub}')" id="subTab${id.charAt(0).toUpperCase() + id.slice(1)}">${label}</button>`));
             host.appendChild(el(`<div id="content${id.charAt(0).toUpperCase() + id.slice(1)}" class="sub-tab-content econ-content${i ? '' : ' active'}"></div>`));
         });
@@ -1162,7 +1184,7 @@
     function setValue(path, v, live) {
         const [a, b, c] = path.split('.');
         if (lockOf(path)) { showCustomAlert(`🔒 ${lockOf(path)}`); refreshAll(); return; }
-        if (a === 'spend' || a === 'taxes') { const tgt = fiscalTarget(); tgt[a][b] = Number(v); }
+        if (a === 'spend' || a === 'taxes') { const tgt = fiscalTarget(); tgt[a][b] = Number(v); E.desk = null; }
         else if (a === 'nat') E.nat[b] = Number(v);
         else if (a === 'settings') { E.settings[b] = v; if (b === 'bills' && !v && E.draft) { E.spend = { ...E.draft.spend }; E.taxes = { ...E.draft.taxes }; E.draft = null; } }
         else if (a === 'sys') E.sys = Number(v);
@@ -1208,51 +1230,143 @@
         box.innerHTML = `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft);
     }
 
-    // ---- 개요 ----
+    // ---- 개요 ---- 지금 어떤지 → 왜 그런지 → 뭘 하면 되는지 (계산은 js/economy-advice.js)
+    const A = window.HemiEcoAdvice, D = (k, v) => i18n('econ.desk.' + k, v), DE = (k, v) => esc(D(k, v));
+    const yearTurns = () => Math.max(1, Math.round(1 / DT[E.unit]));
+    const adviceCtx = () => ({ E, items: itemDefs(), taxes: taxDefs(), statusOf, locked: p => !!lockOf(p), project: (m, n) => project(m, n), year: yearTurns(), safeInfl: inflSafeExtra(growthTrend(E.nat)), fiscalBusy: budgetPending() });
+    const DESK_UNIT = { growth: '%', infl: '%', unemp: '%', balance: '%', mood: '' }, DESK_GO = { growth: 'fiscal', infl: 'monetary', unemp: 'fiscal', balance: 'fiscal', mood: 'fiscal' }, DESK_METRIC = { balance: 'debt' };
+    const TAB_LABEL = { fiscal: i18n('econ.ui.9'), monetary: i18n('econ.ui.8') };
+    const flat1 = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
+    function sparkSvg(k) {
+        const v = E.hist.slice(-(2 * yearTurns() + 1)).map(h => h.n[k]).filter(Number.isFinite); if (v.length < 2) return '<span class="econ-sk"></span>';
+        const lo = Math.min(...v), hi = Math.max(...v), pad = Math.max(hi - lo, k === 'mood' ? 6 : 1.2), mid = (lo + hi) / 2, pt = v.map((y, i) => `${(2 + i / (v.length - 1) * 52).toFixed(1)},${(9 - (y - mid) / pad * 14).toFixed(1)}`);
+        return `<svg class="econ-sk" viewBox="0 0 56 18" width="56" height="18" aria-hidden="true"><polyline points="${pt.join(' ')}"/><circle cx="${pt[pt.length - 1].split(',')[0]}" cy="${pt[pt.length - 1].split(',')[1]}" r="2"/></svg>`;
+    }
+    function whyHtml(k) {
+        const w = A.why(k, adviceCtx()); if (!w || !w.parts.length) return `<div class="econ-dim econ-small">${DE('why.none')}</div>`;
+        const top = Math.max(...w.parts.map(p => Math.abs(p.v)), 0.5), good = A.GOOD[k];
+        return `<div class="econ-why-h">${DE('why.' + k)}</div>${w.parts.map(p => { const wd = Math.abs(p.v) / top * 50; return `<div class="econ-why-r"><span>${DE('w.' + p.id)}</span><i class="econ-why-t"><b class="${p.v * good >= 0 ? 'pos' : 'neg'}" style="width:${wd.toFixed(1)}%;${p.v >= 0 ? 'left:50%' : `right:50%`}"></b></i><em>${sgn(p.v)}${w.unit}</em></div>`; }).join('')}`;
+    }
+    // 효과 조각 — "실업 6.1 → 5.4%"
+    const fxChips = list => (list.length ? list.slice(0, 4).map(e => `<span class="econ-fx ${e.good ? 'good' : 'bad'}">${DE('k.' + e.k)} ${flat1(e.from)} → <b>${flat1(e.to)}${DESK_UNIT[e.k]}</b></span>`).join('') : `<span class="econ-dim">${DE('noEffect')}</span>`);
+    function actionTitle(ch) {
+        const up = ch.to > ch.from;
+        if (ch.type === 'rate') return D(up ? 'do.rateUp' : 'do.rateDown', { to: r2(ch.to) });
+        if (ch.type === 'print') return D('do.print');
+        return D(ch.type === 'spend' ? (up ? 'do.spendUp' : 'do.spendDown') : (up ? 'do.taxUp' : 'do.taxDown'), { name: ch.name, from: r2(ch.from), to: r2(ch.to), money: ch.type === 'spend' ? money(Math.abs(ch.to - ch.from)) : '' });
+    }
+    // 할 일은 정책을 수십 가지 바꿔 1년을 미리 돌려 보는 계산이라, 화면을 먼저 그린 뒤에 채운다. 같은 상태면 지난 답을 쓴다
+    const adviceMemo = { key: '', list: null };
+    const adviceKey = () => [simBase(), budgetPending(), distList().length].join('\u0001');
+    function adviceList() { const key = adviceKey(); if (adviceMemo.key !== key) { adviceMemo.key = key; adviceMemo.list = A.actions(adviceCtx()); } return adviceMemo.list; }
+    function fillActions(box) {
+        const host = box.querySelector('[data-todo]'); if (!host) return;
+        const paint = () => {
+            if (!host.isConnected) return;
+            let list = []; try { list = adviceList(); } catch (e) { console.error(e); }
+            host.innerHTML = list.length ? list.map((x, i) => `<div class="econ-do"><div class="econ-do-m"><b>${esc(actionTitle(x.ch))}</b><small>${DE('aim.' + x.aim)}</small><div class="econ-fxs">${fxChips(x.effects)}</div></div><button type="button" class="econ-btn econ-sm" data-do="${i}">${x.group === 'rate' || !billsOn() ? DE('apply') : DE('toDraft')}</button></div>`).join('')
+                : `<div class="econ-dim">${budgetPending() ? DE('todoPending') : DE('todoNone')}</div>`;
+            host.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => doAction(list[Number(b.dataset.do)]); });
+        };
+        if (adviceMemo.key === adviceKey()) paint(); else { host.innerHTML = `<div class="econ-dim">${DE('thinking')}</div>`; setTimeout(paint, 30); }
+    }
+    function doAction(x) {
+        if (!x) return;
+        const title = actionTitle(x.ch), fiscal = x.ch.type === 'spend' || x.ch.type === 'tax';
+        A.applyChange(fiscal ? fiscalTarget() : E, x.ch);
+        if (fiscal && billsOn()) { E.desk = null; if (typeof window.showKbdToast === 'function') window.showKbdToast(D('drafted', { title })); }
+        else { addEvent('policy', title); if (typeof window.showKbdToast === 'function') window.showKbdToast(D('applied', { title })); }
+        recomputeBudget(E); refreshAll();
+    }
+    // 방향을 고르면 예산안 초안이 바로 만들어진다 (법안 방식이 아니면 "바로 적용"을 눌러야 바뀐다)
+    function pickDirection(dir, k) {
+        if (E.desk && E.desk.dir === dir && E.desk.k === k) { E.desk = null; E.draft = null; }
+        else { E.desk = { dir, k }; const d = A.direction(dir, k, adviceCtx()); if (billsOn()) E.draft = d; }
+        refreshAll();
+    }
+    const deskPlan = () => (billsOn() ? E.draft : E.desk ? A.direction(E.desk.dir, E.desk.k, adviceCtx()) : null);
+    function voteLine(draft) {
+        const preds = predictVotes(draft); if (!preds.length) return '';
+        const n = v => sum(preds.filter(x => x.vote === v).map(x => x.p.seatsHouse || 0)), yea = n('yea'), nay = n('nay'), all = n('yea') + n('nay') + n('abs') || 1;
+        return `<div class="econ-votes"><div class="econ-votebar" role="img" aria-label="${DE('votes', { yea, nay })}"><i class="y" style="width:${yea / all * 100}%"></i><i class="a" style="width:${(all - yea - nay) / all * 100}%"></i><i class="n" style="width:${nay / all * 100}%"></i></div><span>${DE('votes', { yea, nay })} · <b class="${yea > nay ? 'good' : 'bad'}">${yea > nay ? DE('pass') : DE('fail')}</b></span></div>`;
+    }
+    function planHtml() {
+        const pending = budgetPending();
+        if (pending) return `<div class="econ-dim">${budgetStatusText()}</div>${voteLine(E.budgetBill.draft)}<div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="govote">${DE('goVote')}</button><button type="button" class="econ-btn" data-act="fill">${esc(i18n('econ.ui.133'))}</button></div>`;
+        const cur = E.desk || {}, k = cur.k || 1, plan = deskPlan(), changes = plan ? changesOf(plan) : [];
+        const effect = changes.length ? A.compare(adviceCtx(), S2 => { S2.spend = { ...plan.spend }; S2.taxes = { ...plan.taxes }; }) : [];
+        return `<div class="econ-dirs">${A.DIRECTIONS.map(d => `<button type="button" data-dir="${d}" aria-pressed="${cur.dir === d}" class="${cur.dir === d ? 'on' : ''}"><b>${DE('dir.' + d)}</b><small>${DE('dirHint.' + d)}</small></button>`).join('')}</div>
+            ${cur.dir ? `<div class="econ-power"><span class="econ-dim">${DE('power')}</span>${[0.5, 1, 2].map(x => `<button type="button" data-power="${x}" aria-pressed="${k === x}" class="${k === x ? 'on' : ''}">${DE('power' + x)}</button>`).join('')}</div>` : ''}
+            ${changes.length ? `<div class="econ-plan"><div class="econ-plan-h">${DE('planChanges', { n: changes.length })}</div><div class="econ-planlist">${changes.map(c => `<span>${esc(c.label)}${c.kind === 'temp' ? '' : ` ${r2(c.from)} → <b>${r2(c.to)}%</b>`}</span>`).join('')}</div>
+                <div class="econ-plan-h">${DE('afterYear')}</div><div class="econ-fxs">${fxChips(effect)}</div>${billsOn() ? voteLine(plan) : ''}
+                <div class="econ-actions"><button type="button" class="econ-btn econ-primary" data-act="${billsOn() ? 'submit' : 'applyplan'}">${billsOn() ? esc(i18n('econ.ui.130')) : DE('applyNow')}</button>${billsOn() ? `<button type="button" class="econ-btn" data-act="tune">${DE('tune')}</button>` : ''}<button type="button" class="econ-btn" data-act="dropplan">${esc(i18n('econ.ui.132'))}</button></div></div>`
+                : `<div class="econ-dim econ-small">${budgetStatusText()}</div>`}`;
+    }
     function renderOverview() {
         const box = contentOf('overview'); if (!box) return;
-        const N = E.nat, rt = E.rating || ratingOf(E), last = E.hist[E.hist.length - 2];
-        const kp = [['growth', i18n('econ.ui.24'), N.growth, '%', 'analysis'], ['infl', i18n('econ.def.25'), N.infl, '%', 'monetary'], ['unemp', i18n('econ.forecast.2'), N.unemp, '%', 'region'], ['debt', i18n('econ.ui.25'), N.debt, '%', 'fiscal'], ['mood', i18n('econ.def.26'), N.mood, '', 'region'], ['conf', i18n('econ.def.27'), N.conf, '', 'monetary']];
-        const sig = signals(E).filter(s => s.on);
-        const revolt = N.mood < E.thresholds.revolt;
+        const N = E.nat, rt = E.rating || ratingOf(E), ago = E.hist[E.hist.length - 1 - yearTurns()] || E.hist[0], c = adviceCtx();
+        const V = A.verdict(c), rows = A.rows(c), sig = signals(E).filter(s => s.on), revolt = N.mood < E.thresholds.revolt, open = E.ui.why;
+        const val = { growth: pct(N.growth), infl: pct(N.infl), unemp: pct(N.unemp), balance: pct(Math.abs(N.balance)), debt: pct(N.debt, 0), mood: N.mood.toFixed(0), conf: N.conf.toFixed(0) };
+        const say = r => (r.k === 'balance' ? D(N.balance < 0 ? 'say.deficit' : 'say.surplus', { v: val.balance, money: money(Math.abs(N.balance)), debt: val.debt }) : r.k === 'growth' ? D(N.growth < 0 ? 'say.shrink' : 'say.growth', { v: pct(Math.abs(N.growth)) }) : D('say.' + r.k, { v: val[r.k] }));
         box.innerHTML = `
-            <div class="econ-intro">${esc(i18n('econ.ui.26'))} ${UNIT_WORD[E.unit]}${esc(i18n('econ.ui.27'))}</div>
             <div class="econ-top">
-                <div class="econ-rating econ-grade-${rt[0].replace(/[^A-Z]/g, '').length > 2 ? 'top' : rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><span>${rt[1]}</span></div>
-                <div class="econ-turninfo"><div class="econ-turn-now">${esc(turnLabel(E, E.turn))}</div><div class="econ-dim">${readDate() ? i18n('econ.ui.31', { label: E.turn ? i18n('econ.ui.29', { label: esc(E.hist[0].label) }) : esc(i18n('econ.ui.30')) }) : esc(i18n('econ.ui.32', { turn: spanLabel(E.turn) }))} · GDP ${esc(gdpText())}</div>
-                    <label class="econ-dim">${esc(i18n('econ.ui.33'))} <select data-act="unit">${Object.entries(UNIT_NAME).map(([k, v]) => `<option value="${k}" ${E.unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+                <div class="econ-rating econ-grade-${rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><span>${rt[1]}</span></div>
+                <div class="econ-turninfo"><div class="econ-turn-now">${esc(turnLabel(E, E.turn))}</div><div class="econ-dim">GDP ${esc(gdpText())}</div></div>
                 <button type="button" class="econ-btn econ-primary econ-next" data-act="next">${esc(i18n('econ.ui.34'))} ${UNIT_NAME[E.unit]}</button>
             </div>
-            <div class="econ-sys"><span>${esc(i18n('econ.ui.35'))}</span><input type="range" min="0" max="1" step="0.05" value="${E.sys}" data-path="sys" aria-label="${esc(i18n('econ.ui.36'))}"><span>${esc(i18n('econ.ui.37'))}</span><b data-out="sys">${sysText()}</b></div>
-            <div class="econ-dim econ-small">${esc(i18n('econ.ui.38'))}</div>
+            <div class="econ-verdict econ-verdict-${V.tone}"><b>${DE('v.' + V.tone)}</b><p>${DE('r.' + V.k + (V.side ? '.' + V.side : ''), { v: V.k === 'balance' && V.side === 'debt' ? val.debt : V.k === 'growth' ? pct(Math.abs(N.growth)) : val[V.k] || '' })}${V.count > 1 ? ' ' + DE('more', { n: V.count - 1 }) : ''}</p></div>
             ${revolt ? `<div class="econ-alert"><b>${C.STATUS.critical.icon} ${esc(i18n('econ.ui.39'))}${N.mood.toFixed(0)})</b> ${esc(i18n('econ.ui.40'))}
                 ${document.getElementById('subTabCoup') ? `<button type="button" class="econ-btn" data-act="go-coup">${esc(i18n('econ.ui.41'))}</button>` : ''}${document.getElementById('subTabRevolution') ? `<button type="button" class="econ-btn" data-act="go-rev">${esc(i18n('econ.ui.42'))}</button>` : ''}</div>` : ''}
-            <div class="econ-kpis">${kp.map(([k, l, v, u, go]) => {
-                const st = statusOf(k, v), prev = last ? last.n[k] : null, dv = prev != null ? v - prev : null;
-                return `<button type="button" class="econ-kpi" data-go="${go}"><span class="econ-kpi-l">${l}</span><b>${v.toFixed(1)}${u}</b><span class="econ-kpi-d">${dv == null ? '' : (dv > 0 ? '▲' : dv < 0 ? '▼' : '–') + Math.abs(dv).toFixed(1)}</span>${stDot(st)}</button>`;
-            }).join('')}</div>
-            <div class="econ-signals">${sig.length ? sig.map(s => `<span class="econ-signal">${stDot(s.status)} ${esc(s.label)}</span>`).join('') : `<span class="econ-dim">${esc(i18n('econ.ui.43'))}</span>`}</div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.22'))} ${UNIT_NAME[E.unit]} ${esc(i18n('econ.ui.44'))} <span class="econ-dim">${esc(i18n('econ.ui.45'))}</span></div>
-                ${forecastRows(['growth', 'infl', 'unemp', 'debt', 'mood'], false)}</div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.47'))} <span class="econ-dim">${billsOn() ? esc(i18n('econ.ui.48')) : esc(i18n('econ.ui.49'))}</span></div>
-                <div class="econ-dim">${budgetStatusText()}</div></div>
-            <details class="econ-card econ-settings"><summary>${esc(i18n('econ.ui.50'))}</summary>
+            <div class="econ-card econ-now"><div class="econ-card-h">${DE('now')} <span class="econ-dim">${DE('nowHint')}</span></div>
+                ${rows.map(r => { const v = r.v, dv = ago && ago !== E.hist[E.hist.length - 1] ? v - ago.n[r.k] : null, on = open === r.k; return `<div class="econ-ind${on ? ' open' : ''}"><button type="button" data-why="${r.k}" aria-expanded="${on}">
+                    <span class="econ-ind-l">${DE('k.' + r.k)}</span>${sparkSvg(r.k)}<b>${flat1(v)}${DESK_UNIT[r.k]}</b><span class="econ-ind-d ${dv == null || Math.abs(dv) < 0.05 ? '' : dv * A.GOOD[r.k] > 0 ? 'good' : 'bad'}">${dv == null ? '' : Math.abs(dv) < 0.05 ? '–' : (dv > 0 ? '▲' : '▼') + Math.abs(dv).toFixed(1)}</span>${stDot(r.st)}</button>
+                    ${on ? `<div class="econ-ind-b"><p>${esc(say(r))}</p>${whyHtml(r.k)}<div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-graph="${DESK_METRIC[r.k] || r.k}">${DE('graph')}</button><button type="button" class="econ-btn econ-sm" data-go="${DESK_GO[r.k]}">${DE('goTab', { tab: TAB_LABEL[DESK_GO[r.k]] })}</button></div></div>` : ''}</div>`; }).join('')}
+                ${sig.length ? `<div class="econ-signals">${sig.map(s => `<span class="econ-signal">${stDot(s.status)} ${esc(s.label)}</span>`).join('')}</div>` : ''}</div>
+            <div class="econ-card econ-todo"><div class="econ-card-h">${DE('todo')} <span class="econ-dim">${DE('todoHint')}</span></div><div data-todo></div></div>
+            <div class="econ-card econ-direction"><div class="econ-card-h">${DE('direction')} <span class="econ-dim">${billsOn() ? DE('directionBill') : DE('directionNow')}</span></div>${planHtml()}</div>
+            <div class="econ-card econ-auto"><div class="econ-card-h">${DE('auto')}</div>
+                <label class="econ-check"><input type="checkbox" data-path="settings.indep" ${E.settings.indep ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
+                <label class="econ-check"><input type="checkbox" data-path="settings.treasury" ${E.settings.treasury ? 'checked' : ''}> <span><b>${DE('autoBudget')}</b><small>${billsOn() ? DE('autoBudgetHint') : DE('autoBudgetNow')}</small></span></label></div>
+            <details class="econ-card econ-settings" ${E.ui.setOpen ? 'open' : ''}><summary>${esc(i18n('econ.ui.50'))}</summary>
+                <label class="econ-row">${esc(i18n('econ.ui.33'))} <select data-act="unit">${Object.entries(UNIT_NAME).map(([k, v]) => `<option value="${k}" ${E.unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                <label class="econ-row">${DE('cycle')} <select data-act="cycle">${[0, 1, 2].map(v => `<option value="${v}" ${Number(E.settings.cycle ?? 1) === v ? 'selected' : ''}>${DE('cycle' + v)}</option>`).join('')}</select></label><div class="econ-dim econ-small">${DE('cycleHint')}</div>
+                <div class="econ-sys"><span>${esc(i18n('econ.ui.35'))}</span><input type="range" min="0" max="1" step="0.05" value="${E.sys}" data-path="sys" aria-label="${esc(i18n('econ.ui.36'))}"><span>${esc(i18n('econ.ui.37'))}</span><b data-out="sys">${sysText()}</b></div>
+                <div class="econ-dim econ-small">${esc(i18n('econ.ui.38'))}</div>
                 <label class="econ-check"><input type="checkbox" data-path="settings.bills" ${E.settings.bills ? 'checked' : ''}> ${esc(i18n('econ.ui.51'))} ${regimeBypass() ? `<span class="econ-dim">${esc(i18n('econ.ui.52'))}</span>` : ''}</label>
                 <label class="econ-check"><input type="checkbox" data-path="settings.opinion" ${E.settings.opinion ? 'checked' : ''}> ${esc(i18n('econ.ui.53'))}</label>
                 <label class="econ-check"><input type="checkbox" data-path="settings.autoEvents" ${E.settings.autoEvents ? 'checked' : ''}> ${esc(i18n('econ.ui.54'))}</label>
                 <label class="econ-check"><input type="checkbox" data-path="settings.rankFollow" ${E.settings.rankFollow ? 'checked' : ''}> ${esc(i18n('econ.ui.55'))}</label>
                 <label class="econ-row">${UNIT_NAME[E.unit]}${esc(i18n('econ.ui.56'))} <input type="number" min="1" max="9" value="${E.settings.pkgLimit}" data-path="settings.pkgLimit" class="econ-num">${esc(i18n('econ.ui.57'))}</label>
                 <label class="econ-row">${esc(i18n('econ.ui.58'))} <select data-path="settings.budgetView"><option value="hemi" ${E.settings.budgetView === 'hemi' ? 'selected' : ''}>${esc(i18n('econ.ui.59'))}</option><option value="bars" ${E.settings.budgetView === 'bars' ? 'selected' : ''}>${esc(i18n('econ.ui.60'))}</option></select></label>
-            </details>
-            <div class="econ-actions"><button type="button" class="econ-btn" data-act="disp">${esc(i18n('econ.ui.61'))}</button><button type="button" class="econ-btn" data-act="analysis">${esc(i18n('econ.ui.62'))}</button></div>`;
+            </details>`;
         bindInputs(box);
-        box.querySelector('[data-act="next"]').onclick = () => nextTurn();
+        const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => { b.onclick = () => fn(b); });
+        on('[data-act="next"]', () => nextTurn());
         box.querySelector('[data-act="unit"]').onchange = e => { E.unit = e.target.value; E.dateBase = null; ensureDateBase(); refreshAll(); };
-        box.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => switchSubTab('economy', b.dataset.go); });
-        box.querySelector('[data-act="disp"]').onclick = () => { showDisp('overview'); toggleFull(true); };
-        box.querySelector('[data-act="analysis"]').onclick = () => switchSubTab('economy', 'analysis');
-        box.querySelector('[data-act="go-coup"]')?.addEventListener('click', () => switchSubTab('cabinet', 'coup'));
-        box.querySelector('[data-act="go-rev"]')?.addEventListener('click', () => switchSubTab('cabinet', 'revolution'));
+        box.querySelector('[data-act="cycle"]').onchange = e => { E.settings.cycle = Number(e.target.value); refreshAll(); };
+        box.querySelector('.econ-settings').ontoggle = e => { E.ui.setOpen = e.target.open; };
+        on('[data-why]', b => { E.ui.why = E.ui.why === b.dataset.why ? null : b.dataset.why; renderOverview(); contentOf('overview').querySelector(`[data-why="${b.dataset.why}"]`)?.focus({ preventScroll: true }); });
+        on('[data-graph]', b => showMetric(b.dataset.graph));
+        on('[data-go]', b => switchSubTab('economy', b.dataset.go));
+        on('[data-dir]', b => pickDirection(b.dataset.dir, (E.desk && E.desk.k) || 1));
+        on('[data-power]', b => { if (E.desk) pickDirection(E.desk.dir, Number(b.dataset.power) === E.desk.k ? E.desk.k : Number(b.dataset.power)); });
+        on('[data-act="submit"]', () => submitBudget());
+        on('[data-act="applyplan"]', () => { const p = deskPlan(); if (!p) return; const title = D('dirApplied', { dir: D('dir.' + E.desk.dir) }); E.spend = p.spend; E.taxes = p.taxes; E.desk = null; addEvent('policy', title); recomputeBudget(E); refreshAll(); });
+        on('[data-act="tune"]', () => switchSubTab('economy', 'fiscal'));
+        on('[data-act="dropplan"]', () => { E.desk = null; E.draft = null; refreshAll(); });
+        on('[data-act="govote"]', () => { try { switchSubTab('law', 'vote'); if (typeof selectBillForVote === 'function') selectBillForVote(E.budgetBill.id); } catch (e) { /* 입법 화면 없음 */ } });
+        on('[data-act="fill"]', () => fillPredicted());
+        on('[data-act="go-coup"]', () => switchSubTab('cabinet', 'coup'));
+        on('[data-act="go-rev"]', () => switchSubTab('cabinet', 'revolution'));
+        fillActions(box);
+    }
+    // 재무부에 맡기기 — 해가 바뀔 때 할 일 가운데 지출 · 세율을 골라 예산안으로 낸다 (의회 표결은 그대로 거친다)
+    const yearAt = t => (E.dateBase ? Math.floor((E.dateBase.key + t) / (E.unit === 'year' ? 1 : E.unit === 'quarter' ? 4 : HemiCalendar.months())) : Math.floor(t * DT[E.unit] + 1e-6));
+    function treasuryTurn() {
+        if (!E.settings.treasury || budgetPending() || (E.draft && draftChanges().length) || yearAt(E.turn) === yearAt(E.turn - 1)) return;
+        const list = A.actions(adviceCtx(), 9).filter(x => x.ch.type === 'spend' || x.ch.type === 'tax'); if (!list.length) return;
+        list.forEach(x => A.applyChange(fiscalTarget(), x.ch));
+        if (billsOn()) submitBudget(true); else { addEvent('budget', D('treasuryDone', { list: list.map(x => actionTitle(x.ch)).join(' · ') })); recomputeBudget(E); }
     }
     function budgetStatusText() {
         const bb = E.budgetBill;
@@ -1301,37 +1415,40 @@
     // ---- 통화 ----
     function renderMonetary() {
         const box = contentOf('monetary'); if (!box) return;
-        const N = E.nat, lr = lockOf('nat.rate'), lp = lockOf('nat.print');
+        const N = E.nat, lr = lockOf('nat.rate'), lp = lockOf('nat.print'), auto = !!E.settings.indep;
         const used = E.pkgUsed || 0, lim = E.settings.pkgLimit;
         box.innerHTML = `
-            <div class="econ-intro">${esc(i18n('econ.ui.99'))}</div>
             <div class="econ-card">
                 <div class="econ-card-h">${esc(i18n('econ.forecast.3'))} <b data-out="nat.rate">${r2(N.rate)}%</b></div>
-                <input type="range" min="0" max="40" step="0.25" value="${N.rate}" data-path="nat.rate" ${lr ? 'disabled' : ''} aria-label="${esc(i18n('econ.forecast.3'))}">
+                <input type="range" min="0" max="${Math.max(20, Math.ceil(N.rate / 10) * 10)}" step="0.25" value="${N.rate}" data-path="nat.rate" ${lr || auto ? 'disabled' : ''} aria-label="${esc(i18n('econ.forecast.3'))}">
+                <div class="econ-ends"><span>${DE('rateLow')}</span><span>${DE('rateHigh')}</span></div>
                 ${lr ? `<div class="econ-lock">🔒 ${esc(lr)}</div>` : ''}
+                <label class="econ-check"><input type="checkbox" data-path="settings.indep" ${auto ? 'checked' : ''}> <span><b>${DE('autoRate')}</b><small>${DE('autoRateHint')}</small></span></label>
                 <div class="econ-dim econ-small">${esc(i18n('econ.ui.100'))} ${(N.rate - N.inflE).toFixed(1)}${esc(i18n('econ.ui.101'))} ${N.inflE.toFixed(1)}${esc(i18n('econ.ui.102'))} ${N.yield.toFixed(1)}%</div>
-                <label class="econ-check"><input type="checkbox" data-path="settings.indep" ${E.settings.indep ? 'checked' : ''}> ${esc(i18n('econ.ui.103'))}</label>
             </div>
-            <div class="econ-card">
-                <div class="econ-card-h">${esc(i18n('econ.ui.104'))} <b data-out="nat.print">${r2(N.print)}${esc(i18n('econ.ui.105'))} ${printBand(N.print)}</b></div>
+            <div class="econ-preview econ-card" data-draft="0"></div>
+            ${fold('print', esc(i18n('econ.ui.104')), `<b data-out="nat.print">${r2(N.print)}${esc(i18n('econ.ui.105'))} ${printBand(N.print)}</b>`, `
                 <input type="range" min="-5" max="50" step="0.5" value="${N.print}" data-path="nat.print" ${lp ? 'disabled' : ''} aria-label="${esc(i18n('econ.ui.104'))}" class="econ-print">
                 <div class="econ-bands">${PRINT_BANDS.slice(1).map(b => `<span>${b[0]}~ ${b[1]}</span>`).join('')}</div>
                 ${lp ? `<div class="econ-lock">🔒 ${esc(lp)}</div>` : ''}
-                <div class="econ-dim econ-small">${esc(i18n('econ.ui.106'))} ${(N.print * 4).toFixed(0)}${esc(i18n('econ.ui.107'))}</div>
-            </div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.108'))} <span class="econ-dim">${esc(i18n('econ.ui.109'))} ${UNIT_WORD[E.unit]} ${used}/${lim}</span></div>
+                <div class="econ-dim econ-small">${DE('printHint')} ${esc(i18n('econ.ui.106'))} ${(N.print * 4).toFixed(0)}${esc(i18n('econ.ui.107'))}</div>`, N.print > 10)}
+            ${fold('pkg', esc(i18n('econ.ui.108')), `<span class="econ-dim">${esc(i18n('econ.ui.109'))} ${UNIT_WORD[E.unit]} ${used}/${lim}</span>`, `
                 <div class="econ-pkgs">
                     <button type="button" class="econ-pkg" data-pkg="qe" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.forecast.12'))}</b><span>${spanLabel(4)} ${esc(i18n('econ.ui.110'))}</span></button>
                     <button type="button" class="econ-pkg" data-pkg="qt" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.budget.1'))}</b><span>${spanLabel(4)} ${esc(i18n('econ.ui.111'))}</span></button>
                     <button type="button" class="econ-pkg" data-pkg="devalue" ${used >= lim ? 'disabled' : ''}><b>${esc(i18n('econ.forecast.13'))}</b><span>${esc(i18n('econ.ui.112'))}</span></button>
                 </div>
-                ${(E.temps || []).length ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.113'))} ${E.temps.map(tp => esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))).join(' · ')}</div>` : ''}
-            </div>
-            <div class="econ-preview econ-card" data-draft="0"></div>`;
-        bindInputs(box);
+                ${(E.temps || []).length ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.113'))} ${E.temps.map(tp => esc(i18n('econ.ui.114', { type: TEMP_NAME[tp.type], left: spanLabel(tp.left) }))).join(' · ')}</div>` : ''}`, (E.temps || []).some(t => /^q/.test(t.type)))}`;
+        bindInputs(box); bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(b => { b.onclick = () => usePackage(b.dataset.pkg); });
         box.querySelectorAll('.econ-preview').forEach(renderPreview);
     }
+    // 접는 묶음 — 연 것은 다시 그려도 열린 채로 (E.ui.folds), 처음에는 must일 때만 연다
+    function fold(id, title, side, body, must) {
+        const f = (E.ui.folds || {})[id];
+        return `<details class="econ-card econ-fold" data-fold="${esc(id)}" ${(f == null ? must : f) ? 'open' : ''}><summary><span>${title}</span>${side}</summary><div class="econ-fold-b">${body}</div></details>`;
+    }
+    const bindFolds = box => box.querySelectorAll('[data-fold]').forEach(d => { d.addEventListener('toggle', () => { E.ui.folds = { ...(E.ui.folds || {}), [d.dataset.fold]: d.open }; }); });
     function usePackage(type) {
         if ((E.pkgUsed || 0) >= E.settings.pkgLimit) { showCustomAlert(i18n('econ.ui.115', { unit: UNIT_WORD[E.unit], pkgLimit: E.settings.pkgLimit })); return; }
         if (type === 'devalue') { E.nat.cur *= 0.88; E.nat.conf = Math.max(0, E.nat.conf - 5); addEvent('policy', i18n.ref('econ.ui.116')); }
@@ -1355,7 +1472,7 @@
         const preds = (E.draft && changes.length) || pending ? predictVotes(pending ? bb.draft : E.draft) : [];
         const yea = sum(preds.filter(x => x.vote === 'yea').map(x => x.p.seatsHouse || 0)), nay = sum(preds.filter(x => x.vote === 'nay').map(x => x.p.seatsHouse || 0));
         box.innerHTML = `
-            <div class="econ-intro">${esc(i18n('econ.ui.118'))} ${billsOn() ? `${esc(i18n('econ.ui.119'))} <b>${esc(i18n('econ.ui.120'))}</b>${esc(i18n('econ.ui.121'))}` : esc(i18n('econ.ui.122'))}</div>
+            <div class="econ-intro econ-intro-short">${esc(i18n('econ.ui.118'))} ${billsOn() ? `${esc(i18n('econ.ui.119'))} <b>${esc(i18n('econ.ui.120'))}</b>${esc(i18n('econ.ui.121'))}` : esc(i18n('econ.ui.122'))}</div>
             <div class="econ-card econ-budgetbox">
                 <div class="econ-deficit ${E.nat.balance < 0 ? 'neg' : 'pos'}"><span>${E.nat.balance < 0 ? esc(i18n('econ.ui.123')) : esc(i18n('econ.ui.124'))}</span><b>${pct(Math.abs(E.nat.balance))}</b><span class="econ-dim">${esc(i18n('econ.ui.125'))} ${money(Math.abs(E.nat.balance))}</span></div>
                 <div class="econ-dim econ-small">${esc(i18n('econ.ui.126'))} ${pct(b.totalRev)} ${esc(i18n('econ.ui.127'))} ${pct(b.totalSpend)} ${esc(i18n('econ.ui.128'))} ${pct(sum(Object.values(b.mand)))})${E.draft && changes.length ? esc((" " + i18n('econ.ui.129', { totalSpend: sgn(bv.totalRev - bv.totalSpend) }))) : ''}</div>
@@ -1369,37 +1486,36 @@
                     ${preds.map(x => `<tr><td><i class="econ-pdot" style="background:${esc(x.p.color)}"></i>${esc(x.p.name)}</td><td class="econ-v-${x.vote}">${{ yea: esc(i18n('econ.ui.142')), nay: esc(i18n('econ.ui.143')), abs: esc(i18n('econ.ui.144')) }[x.vote]}</td><td title="${esc(i18n('econ.budget.voteTip', { gov: sgn(x.gov), tag: sgn(x.tag, 2), tax: sgn(x.tax, 2) }))}">${sgn(x.score, 2)}</td><td>${x.members ? esc(i18n('econ.ui.147', { defect: x.defect, members: x.members })) : '—'}</td></tr>`).join('')}
                     </tbody></table><div class="econ-dim econ-small">${esc(i18n('econ.ui.148'))}</div></details>` : ''}
             </div>
+            <div class="econ-preview econ-card" data-draft="1"></div>
+            <div class="econ-sec-h">${DE('spendHead')} <b>${pct(b.totalSpend)}</b></div>
             ${groupsSeen.map(g => {
-                const items = defs.filter(d => (d.group || i18n('econ.ui.117')) === g), gs = sum(items.map(d => V.spend[d.id] ?? d.s0));
-                return `<div class="econ-card"><div class="econ-card-h">${esc(groupLabel(g))} <b>${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>
-                    <button type="button" class="econ-btn econ-sm" data-austerity="${esc(g)}" title="${esc(i18n('econ.ui.149'))}">${esc(i18n('econ.ui.150'))}</button></div>
+                const items = defs.filter(d => (d.group || i18n('econ.ui.117')) === g), gs = sum(items.map(d => V.spend[d.id] ?? d.s0)), was = sum(items.map(d => E.spend[d.id] ?? d.s0));
+                return fold('g:' + g, esc(groupLabel(g)), `<b data-gsum="${esc(g)}">${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>${Math.abs(gs - was) > 0.005 ? `<em class="econ-chg">${sgn(gs - was, 2)}%p</em>` : ''}`, `
                     ${items.map(d => { const lk = lockOf('spend.' + d.id); const v = V.spend[d.id] ?? d.s0; return `<div class="econ-slider">
                         <div class="econ-slider-h"><span>${esc(d.name)}${d.asset ? ` <em class="econ-dim">→ ${esc(assetDefs().find(a => a.id === d.asset)?.name || '')} ${(E.assets[d.asset] ?? 50).toFixed(0)}</em>` : ''}</span><b data-out="spend.${d.id}">${r2(v)}% · ${money(v)}</b></div>
                         <input type="range" min="0" max="${d.max}" step="0.05" value="${v}" data-path="spend.${d.id}" ${lk ? 'disabled' : ''} aria-label="${esc(d.name)}">
-                        ${Math.abs(v - (E.spend[d.id] ?? d.s0)) > 1e-6 ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.151'))} ${r2(E.spend[d.id] ?? d.s0)}${esc(i18n('econ.ui.152'))} ${r2(v)}%</div>` : ''}${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}</div>`;
+                        ${Math.abs(v - (E.spend[d.id] ?? d.s0)) > 1e-6 ? `<div class="econ-dim econ-small">${esc(i18n('econ.ui.151'))} ${r2(E.spend[d.id] ?? d.s0)}${esc(i18n('econ.ui.152'))} ${r2(v)}%</div>` : ''}${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
+                    <div class="econ-actions"><button type="button" class="econ-btn econ-sm" data-austerity="${esc(g)}" title="${esc(i18n('econ.ui.149'))}">${esc(i18n('econ.ui.150'))}</button></div>`);
             }).join('')}
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.153'))} <span class="econ-dim">${esc(i18n('econ.ui.154'))}</span></div>
+            ${fold('mand', esc(i18n('econ.ui.153')), `<b>${pct(sum(Object.values(b.mand)))}</b><span class="econ-dim">${money(sum(Object.values(b.mand)))}</span>`, `<div class="econ-dim econ-small">${esc(i18n('econ.ui.154'))}</div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.155'))}</span><b>${pct(b.mand.interest)} · ${money(b.mand.interest)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.156'))}</span><b>${pct(b.mand.pension)} · ${money(b.mand.pension)}</b></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.157'))}</span><b>${pct(b.mand.unemp)} · ${money(b.mand.unemp)}</b></div>${b.mand.zones ? `<div class="econ-kv"><span>${esc(i18n('sim.ez.budget'))}</span><b>${pct(b.mand.zones, 2)} · ${money(b.mand.zones)}</b></div>` : ''}</div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.forecast.11'))} <span class="econ-dim">${esc(i18n('econ.ui.158'))}</span></div>
+                <div class="econ-kv"><span>${esc(i18n('econ.ui.157'))}</span><b>${pct(b.mand.unemp)} · ${money(b.mand.unemp)}</b></div>${b.mand.zones ? `<div class="econ-kv"><span>${esc(i18n('sim.ez.budget'))}</span><b>${pct(b.mand.zones, 2)} · ${money(b.mand.zones)}</b></div>` : ''}`)}
+            <div class="econ-sec-h">${DE('revHead')} <b>${pct(b.totalRev)}</b></div>
+            ${fold('tax', esc(i18n('econ.forecast.11')), `<b>${pct(sum(taxDefs().map(t => taxRevenue(t, V.taxes[t.id] ?? t.rate0))))}</b><span class="econ-dim">${DE('taxKinds', { n: taxDefs().length })}</span>`, `<div class="econ-dim econ-small">${esc(i18n('econ.ui.158'))}</div>
                 ${taxDefs().map(t => { const lk = lockOf('taxes.' + t.id); const v = V.taxes[t.id] ?? t.rate0; return `<div class="econ-slider">
                     <div class="econ-slider-h"><span>${esc(t.name)} <em class="econ-dim">${esc(i18n('econ.ui.159'))} ${pct(taxRevenue(t, v))} · ${money(taxRevenue(t, v))}</em></span><b data-out="taxes.${t.id}">${r2(v)}%</b></div>
                     <input type="range" min="0" max="${t.max}" step="0.5" value="${v}" data-path="taxes.${t.id}" ${lk ? 'disabled' : ''} aria-label="${esc(t.name)}">${lk ? `<div class="econ-lock">🔒 ${esc(lk)}</div>` : ''}</div>`; }).join('')}
                 <div class="econ-actions"><button type="button" class="econ-btn" data-pkg="taxcut">${esc(i18n('econ.ui.160'))}${spanLabel(4)})</button><button type="button" class="econ-btn" data-pkg="taxhike">${esc(i18n('econ.ui.161'))}${spanLabel(4)})</button></div>
-                ${window.HemiVassals && (window.HemiVassals.vassals || []).length ? `<label class="econ-row">${esc(i18n('econ.ui.162'))} <input type="number" class="econ-num" min="0" max="50" step="1" value="${E.tribute}" data-path="root.tribute">% <span class="econ-dim">${esc(i18n('econ.ui.126'))} ${pct(b.rev._tribute || 0, 2)}</span></label>` : ''}
-            </div>
-            <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.163'))}</div>
+                ${window.HemiVassals && (window.HemiVassals.vassals || []).length ? `<label class="econ-row">${esc(i18n('econ.ui.162'))} <input type="number" class="econ-num" min="0" max="50" step="1" value="${E.tribute}" data-path="root.tribute">% <span class="econ-dim">${esc(i18n('econ.ui.126'))} ${pct(b.rev._tribute || 0, 2)}</span></label>` : ''}`)}
+            ${fold('debt', esc(i18n('econ.ui.163')), `<b>${pct(E.nat.debt)}</b><span class="econ-dim">${money(E.nat.debt)}</span>`, `
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.164'))}</span><b>${money(E.nat.reserves)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.reserves)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.166'))}</span><b>${money(E.nat.debt)} ${esc(i18n('econ.ui.165'))} ${pct(E.nat.debt)}</b></div>
                 <div class="econ-kv"><span>${esc(i18n('econ.ui.167'))}</span><b>${E.nat.balance < 0 ? esc((i18n('econ.ui.168') + " ")) : esc((i18n('econ.ui.169') + " "))}${money(Math.abs(E.nat.balance))} ${esc(i18n('econ.ui.165'))} ${pct(Math.abs(E.nat.balance))}</b></div>
                 <div class="econ-actions"><button type="button" class="econ-btn" data-act="repay" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.170'))}</button><button type="button" class="econ-btn" data-act="invest" ${E.nat.reserves > 0 ? '' : 'disabled'}>${esc(i18n('econ.ui.171'))}</button>
                     <label class="econ-check"><input type="checkbox" data-path="root.autoRepay" ${E.autoRepay ? 'checked' : ''}> ${esc(i18n('econ.ui.172'))}</label></div>
-                <div class="econ-kv"><span>${esc(i18n('econ.ui.166'))}</span><b>${pct(E.nat.debt)} · ${money(E.nat.debt)}</b></div>
-                <label class="econ-row">${esc(i18n('econ.ui.173'))} <input type="number" class="econ-num" min="0" max="500" step="5" value="${E.ceiling ?? ''}" placeholder="${esc(i18n('econ.ui.174'))}" data-act="ceiling">% <span class="econ-dim">${esc(i18n('econ.ui.175'))}</span></label>
-            </div>
-            <div class="econ-preview econ-card" data-draft="1"></div>`;
-        bindInputs(box);
+                <label class="econ-row">${esc(i18n('econ.ui.173'))} <input type="number" class="econ-num" min="0" max="500" step="5" value="${E.ceiling ?? ''}" placeholder="${esc(i18n('econ.ui.174'))}" data-act="ceiling">% <span class="econ-dim">${esc(i18n('econ.ui.175'))}</span></label>`)}`;
+        bindInputs(box); bindFolds(box);
         box.querySelectorAll('[data-pkg]').forEach(bt => { bt.onclick = () => usePackage(bt.dataset.pkg); });
         box.querySelectorAll('[data-austerity]').forEach(bt => { bt.onclick = () => {
             const g = bt.dataset.austerity, tgt = fiscalTarget();
@@ -1941,7 +2057,8 @@
     function renderToolbar() {
         const tb = document.getElementById('econToolbar'); if (!tb) return;
         // 경제권은 세계 › 경제권(지도상의 경제 지역, js/world-map.js) — 여기서는 그 화면으로 가는 버튼
-        tb.innerHTML = `<span class="econ-seg">${[['overview', esc(i18n('econ.ui.6'))], ['analysis', esc(i18n('econ.ui.7'))], ['region', esc(i18n('econ.ui.10'))]].map(([k, l]) => `<button type="button" data-view="${k}" class="${E.ui.view === k ? 'on' : ''}">${l}</button>`).join('')}<button type="button" class="econ-link" data-econ-zones title="${esc(i18n('econ.disp.9'))}">${esc(i18n('econ.disp.10'))}</button></span>
+        // 화면은 사이드바(개요 · 지역 · 분석)에서 고른다 — 크게 볼 때는 사이드바가 없으니 여기에
+        tb.innerHTML = `${!E.ui.full ? '' : `<span class="econ-seg">${[['overview', esc(i18n('econ.ui.6'))], ['analysis', esc(i18n('econ.ui.7'))], ['region', esc(i18n('econ.ui.10'))]].map(([k, l]) => `<button type="button" data-view="${k}" class="${E.ui.view === k ? 'on' : ''}">${l}</button>`).join('')}<button type="button" class="econ-link" data-econ-zones title="${esc(i18n('econ.disp.9'))}">${esc(i18n('econ.disp.10'))}</button></span>`}
             ${E.ui.view === 'analysis' ? `<span class="econ-dim">${esc(E.ui.preset === 'custom' ? esc(i18n('econ.disp.11')) : PRESET_MODS[E.ui.preset]?.name || '')}</span>` : ''}
             <span class="econ-seg">${RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${String(E.ui.range) === k && !E.ui.zoom ? 'on' : ''}">${l}</button>`).join('')}</span>
             ${E.ui.zoom ? `<button type="button" class="econ-btn econ-sm" data-act="unzoom">${esc(i18n('econ.disp.12'))}</button>` : ''}
@@ -1950,7 +2067,7 @@
             <button type="button" class="econ-btn econ-sm" data-act="csv" title="${esc(i18n('econ.disp.14'))}">CSV</button>
             <button type="button" class="econ-btn econ-sm" data-act="full" title="${esc(i18n('econ.disp.15'))}">${E.ui.full ? esc(i18n('econ.disp.17')) : esc(i18n('econ.disp.18'))}</button>`;
         tb.querySelectorAll('[data-view]').forEach(b => { b.onclick = () => { E.ui.view = b.dataset.view; renderDisp(); }; });
-        tb.querySelector('[data-econ-zones]').onclick = () => { try { switchSubTab('world', 'econblocs'); } catch (e) { /* 세계 탭 없음 */ } };
+        const zonesBtn = tb.querySelector('[data-econ-zones]'); if (zonesBtn) zonesBtn.onclick = () => { try { switchSubTab('world', 'econblocs'); } catch (e) { /* 세계 탭 없음 */ } };
         tb.querySelectorAll('[data-range]').forEach(b => { b.onclick = () => { E.ui.range = b.dataset.range; E.ui.zoom = null; renderDisp(); if (curSub() === 'analysis') renderTab('analysis'); }; });
         tb.querySelector('[data-act="unzoom"]')?.addEventListener('click', () => { E.ui.zoom = null; renderDisp(); });
         tb.querySelector('[data-act="csv"]').onclick = () => C.csv(tableSpec());
@@ -1981,10 +2098,10 @@
         const spark = k => E.hist.slice(-8).map(h => h.n[k]);
         // 첫 줄: 신용등급 + 경제 경고 신호 (켜진 신호는 상태색 · 꺼진 신호는 흐리게) / 둘째 줄: 계기 6개
         const rt = E.rating || ratingOf(E);
-        const sigAll = signals(E);
+        const sigAll = signals(E), lit = sigAll.filter(x => x.on);
         const top = el(`<div class="econ-toprow">
             <div class="econ-rating econ-rating-row econ-grade-${rt[0].startsWith('A') ? 'a' : rt[0].startsWith('B') ? 'b' : 'c'}" title="${esc(i18n('econ.ui.28'))}"><b>${rt[0]}</b><div><span>${rt[1]}</span><em>${esc(turnLabel(E, E.turn))} · GDP ${esc(gdpText())}</em></div></div>
-            <div class="econ-warnsigns"><div class="econ-warn-h">${esc(i18n('econ.disp.20'))}</div><div class="econ-warn-list">${sigAll.map(s => `<span class="econ-warn ${s.on ? 'on econ-warn-' + s.status : ''}" title="${s.on ? STATUS_WORD[s.status] : esc(i18n('econ.disp.21'))}">${s.on ? `<i class="econ-wi econ-st-${s.status}">${C.STATUS[s.status].icon}</i>` : '○'} ${esc(s.label)}</span>`).join('')}</div></div>
+            <div class="econ-warnsigns"><div class="econ-warn-h">${esc(i18n('econ.disp.20'))}</div>${lit.length ? `<div class="econ-warn-list">${lit.map(s => `<span class="econ-warn on econ-warn-${s.status}" title="${STATUS_WORD[s.status]}"><i class="econ-wi econ-st-${s.status}">${C.STATUS[s.status].icon}</i> ${esc(s.label)}</span>`).join('')}</div>` : `<div class="econ-warn-none">${esc(i18n('econ.desk.noWarn', { n: sigAll.length }))}</div>`}</div>
         </div>`);
         box.appendChild(top);
         const gs = document.createElement('div'); gs.className = 'econ-gauges'; box.appendChild(gs);
@@ -1997,23 +2114,6 @@
                 onClick: e => { if (e && e.shiftKey) showMetric(k); else { keepDisp = true; switchSubTab('economy', go); } } });
         });
         box.appendChild(el(`<div class="econ-dim econ-small">${esc(i18n('econ.disp.23'))} <b>${esc(i18n('econ.disp.24'))}</b>${esc(i18n('econ.disp.25'))}</div>`));
-        // 셋째 줄: 금액 — 비율(GDP 대비)만으로는 실제 규모를 알 수 없으니 화폐 단위로 (세입 · 세출 · 이자는 연간)
-        const bq = budgetOf(E, N, distList()), prevN = last ? last.n : null;
-        const chg = (now, before) => (before == null || !Number.isFinite(before) ? '' : `<em class="${now >= before ? 'up' : 'down'}">${now >= before ? '▲' : '▼'} ${Math.round(Math.abs(now - before)).toLocaleString()}</em>`);
-        const amt = pctGdp => pctGdp * N.gdp / 100, amtThen = (k) => (prevN && Number.isFinite(prevN[k]) ? prevN[k] * prevN.gdp / 100 : null);
-        const fin = [
-            ['GDP', gdpText(), i18n('econ.disp.26', { growth: pct(N.growth) }), chg(N.gdp, prevN?.gdp)],
-            [i18n('econ.ui.166'), money(N.debt), i18n('econ.disp.27', { debt: pct(N.debt, 0) }), chg(amt(N.debt), amtThen('debt')), N.debt > E.thresholds.default ? 'critical' : N.debt > 90 ? 'serious' : ''],
-            [i18n('econ.ui.164'), money(N.reserves), N.reserves > 0 ? i18n('econ.disp.28', { reserves: pct(N.reserves) }) : i18n('econ.disp.29'), chg(amt(N.reserves), amtThen('reserves'))],
-            [i18n('econ.disp.30'), money(N.rev), i18n('econ.disp.31', { rev: pct(N.rev) }), ''],
-            [i18n('econ.disp.32'), money(N.spend), i18n('econ.disp.33', { spend: pct(N.spend) }), ''],
-            [N.balance < 0 ? i18n('econ.disp.34') : i18n('econ.disp.35'), money(Math.abs(N.balance)), i18n('econ.disp.36', { balance: pct(Math.abs(N.balance)) }), '', N.balance < -6 ? 'serious' : ''],
-            [i18n('econ.disp.37'), money(bq.mand.interest), i18n('econ.disp.38', { yield: pct(N.yield) }), ''],
-        ];
-        box.appendChild(el(`<div class="econ-fin" aria-label="${esc(i18n('econ.disp.39'))}">${fin.map(([l, v, sub, d, st]) => `<div class="econ-fin-i ${st ? 'econ-fin-' + st : ''}"><span>${l}</span><b>${esc(v)}</b><small>${esc(sub)} ${d}</small></div>`).join('')}</div>`));
-        // 이대로면 다음 칸 — 재정 금액 줄 다음에, 왼쪽 개요의 미리보기를 크게 (지금 · 흔들림 없는 다음 칸 예측)
-        const pv = el('<div class="econ-preview econ-preview-big econ-card"></div>');
-        box.appendChild(pv); renderPreview(pv);
         // 큰 그래프 — 같은 단위(%)인 지표만 겹쳐 봄 (두 눈금 겹치지 않게)
         const body = section(box, i18n('econ.disp.40'), i18n('econ.disp.41'));
         const chips = el(`<div class="econ-chips">${CHIP_VARS.map(k => `<button type="button" data-chip="${k}" class="econ-chip ${E.ui.chips.includes(k) ? 'on' : ''}" aria-pressed="${E.ui.chips.includes(k)}"><i style="background:${VAR[k].color}"></i>${VAR[k].label}</button>`).join('')}</div>`);
@@ -2031,6 +2131,23 @@
         });
         const [i0] = rangeIdx(n);
         C.lines(chart, { x: xs, t: ts, series: ser, unit: '%', height: 260, zero: true, markers: markersOf(H), shade: recessions(H), fan: sel.length ? [fanFor(sel[0], n, h, fc[sel[0]])] : [], range: [i0, xs.length - 1] });
+        // 이대로면 다음 칸 — 지금과 다음 칸 예측
+        const pv = el('<div class="econ-preview econ-preview-big econ-card"></div>');
+        box.appendChild(pv); renderPreview(pv);
+        // 금액 — 비율(GDP 대비)만으로는 실제 규모를 알 수 없으니 화폐 단위로 (세입 · 세출 · 이자는 연간)
+        const bq = budgetOf(E, N, distList()), prevN = last ? last.n : null;
+        const chg = (now, before) => (before == null || !Number.isFinite(before) ? '' : `<em class="${now >= before ? 'up' : 'down'}">${now >= before ? '▲' : '▼'} ${Math.round(Math.abs(now - before)).toLocaleString()}</em>`);
+        const amt = pctGdp => pctGdp * N.gdp / 100, amtThen = (k) => (prevN && Number.isFinite(prevN[k]) ? prevN[k] * prevN.gdp / 100 : null);
+        const fin = [
+            ['GDP', gdpText(), i18n('econ.disp.26', { growth: pct(N.growth) }), chg(N.gdp, prevN?.gdp)],
+            [i18n('econ.ui.166'), money(N.debt), i18n('econ.disp.27', { debt: pct(N.debt, 0) }), chg(amt(N.debt), amtThen('debt')), N.debt > E.thresholds.default ? 'critical' : N.debt > 90 ? 'serious' : ''],
+            [i18n('econ.ui.164'), money(N.reserves), N.reserves > 0 ? i18n('econ.disp.28', { reserves: pct(N.reserves) }) : i18n('econ.disp.29'), chg(amt(N.reserves), amtThen('reserves'))],
+            [i18n('econ.disp.30'), money(N.rev), i18n('econ.disp.31', { rev: pct(N.rev) }), ''],
+            [i18n('econ.disp.32'), money(N.spend), i18n('econ.disp.33', { spend: pct(N.spend) }), ''],
+            [N.balance < 0 ? i18n('econ.disp.34') : i18n('econ.disp.35'), money(Math.abs(N.balance)), i18n('econ.disp.36', { balance: pct(Math.abs(N.balance)) }), '', N.balance < -6 ? 'serious' : ''],
+            [i18n('econ.disp.37'), money(bq.mand.interest), i18n('econ.disp.38', { yield: pct(N.yield) }), ''],
+        ];
+        box.appendChild(el(`<div class="econ-fin" aria-label="${esc(i18n('econ.disp.39'))}">${fin.map(([l, v, sub, d, st]) => `<div class="econ-fin-i ${st ? 'econ-fin-' + st : ''}"><span>${l}</span><b>${esc(v)}</b><small>${esc(sub)} ${d}</small></div>`).join('')}</div>`));
         // 예산
         const bb = section(box, i18n('econ.disp.43', { unit: unitText() }), E.settings.budgetView === 'hemi' ? i18n('econ.disp.44') : i18n('econ.disp.45'));
         const sp = budgetPies();
@@ -2171,7 +2288,7 @@
                 C.stackBars(b, { x: xs, t: ts, range: [range[0], range[1]], unit: '%p', net: { label: i18n('econ.disp.79'), values: padF(col(hh => hh.n.gq ?? hh.n.growth)) }, parts: [
                     { id: 'pot', label: i18n('econ.disp.80'), color: 'var(--s1)', values: g('pot') }, { id: 'fiscal', label: i18n('econ.disp.81'), color: 'var(--s2)', values: g('fiscal') },
                     { id: 'monetary', label: i18n('econ.disp.82'), color: 'var(--s3)', values: g('monetary') }, { id: 'money', label: i18n('econ.disp.83'), color: 'var(--s4)', values: g('money') },
-                    { id: 'fx', label: i18n('econ.disp.84'), color: 'var(--s5)', values: g('fx') }, { id: 'tax', label: i18n('econ.disp.85'), color: 'var(--s6)', values: g('tax') }, { id: 'noise', label: i18n('econ.disp.86'), color: 'var(--s7)', values: g('noise') }, { id: 'event', label: i18n('econ.disp.87'), color: 'var(--s8)', values: g('event') },
+                    { id: 'fx', label: i18n('econ.disp.84'), color: 'var(--s5)', values: g('fx') }, { id: 'tax', label: i18n('econ.disp.85'), color: 'var(--s6)', values: g('tax') }, { id: 'noise', label: i18n('econ.disp.86'), color: 'var(--s7)', values: padF(H.map(hh => (hh.dec ? hh.dec.g.noise + (hh.dec.g.cycle || 0) : null))) }, { id: 'event', label: i18n('econ.disp.87'), color: 'var(--s8)', values: g('event') },
                 ] });
             }
             if (m === 'inflP') {
@@ -2187,7 +2304,7 @@
                 const g = k => padF(H.map(hh => (hh.dec ? hh.dec.p[k] : null)));
                 C.stackBars(b, { x: xs, t: ts, range: [range[0], range[1]], unit: '%p', net: { label: i18n('econ.def.25'), values: padF(col(hh => hh.n.infl)) }, parts: [
                     { id: 'exp', label: i18n('econ.disp.93'), color: 'var(--s1)', values: g('exp') }, { id: 'gap', label: i18n('econ.disp.94'), color: 'var(--s2)', values: g('gap') },
-                    { id: 'money', label: i18n('econ.disp.95'), color: 'var(--s3)', values: g('money') }, { id: 'imp', label: i18n('econ.disp.96'), color: 'var(--s4)', values: g('imp') },
+                    { id: 'money', label: i18n('econ.disp.95'), color: 'var(--s3)', values: g('money') }, { id: 'imp', label: i18n('econ.disp.96'), color: 'var(--s4)', values: padF(H.map(hh => (hh.dec ? hh.dec.p.imp + (hh.dec.p.cost || 0) : null))) },
                     { id: 'other', label: i18n('econ.disp.97'), color: 'var(--s5)', values: g('other') }, { id: 'adj', label: i18n('econ.disp.98'), color: 'var(--s7)', values: g('adj') },
                 ] });
             }
@@ -2661,6 +2778,40 @@
         .econ-kv { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--econ-text); padding: 3px 0; } .econ-kv b { font-weight: 500; font-variant-numeric: tabular-nums; }
         .econ-deficit { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--econ-text); }
         .econ-deficit b { font-size: 1.5rem; } .econ-deficit.neg b { color: var(--critical); } .econ-deficit.pos b { color: var(--good); }
+        .econ-verdict { border: 1px solid var(--econ-line); border-left: 4px solid var(--good); background: var(--econ-soft); padding: 11px 13px; margin-bottom: 10px; }
+        html[data-theme-family="modern"] .econ-verdict { border-radius: var(--m-radius-sm, 8px); }
+        .econ-verdict b { display: block; font-size: 1.05rem; color: var(--econ-text); } .econ-verdict p { margin: 4px 0 0; font-size: .82rem; line-height: 1.55; color: var(--econ-text); opacity: .85; }
+        .econ-verdict-warning { border-left-color: var(--warning); } .econ-verdict-serious { border-left-color: var(--serious); } .econ-verdict-critical { border-left-color: var(--critical); }
+        .econ-now .econ-card-h, .econ-todo .econ-card-h, .econ-direction .econ-card-h, .econ-auto .econ-card-h { font-weight: 600; } .econ-card-h .econ-dim { font-weight: 400; font-size: .74rem; }
+        .econ-ind { border-top: 1px solid var(--econ-line); } .econ-ind:first-of-type { border-top: 0; }
+        .econ-ind > button { display: grid; grid-template-columns: minmax(4.4em, 1fr) 56px 3.6em 3.1em 2.9em; gap: 6px; align-items: center; width: 100%; padding: 9px 2px; background: none; border: 0; color: var(--econ-text); font: inherit; text-align: left; cursor: pointer; }
+        .econ-ind > button:hover .econ-ind-l { color: var(--econ-acc); } .econ-ind > button:focus-visible { outline: 2px solid var(--econ-acc); outline-offset: 1px; }
+        .econ-ind-l { font-size: .86rem; } .econ-ind-l::before { content: '▸'; display: inline-block; width: 1em; font-size: .7em; color: var(--econ-dim2); transition: transform .15s; } .econ-ind.open .econ-ind-l::before { transform: rotate(90deg) translateX(1px); }
+        .econ-ind b { font-size: .98rem; text-align: right; font-variant-numeric: tabular-nums; } .econ-ind-d { font-size: .74rem; text-align: right; color: var(--econ-dim2); font-variant-numeric: tabular-nums; } .econ-ind-d.good { color: var(--good); } .econ-ind-d.bad { color: var(--critical); }
+        .econ-ind .econ-st { justify-content: flex-end; white-space: nowrap; }
+        .econ-sk { width: 56px; height: 18px; } .econ-sk polyline { fill: none; stroke: var(--econ-dim2); stroke-width: 1.5; stroke-linejoin: round; } .econ-sk circle { fill: var(--econ-text); }
+        .econ-ind-b { padding: 0 2px 12px 14px; } .econ-ind-b p { margin: 0 0 8px; font-size: .82rem; line-height: 1.55; color: var(--econ-text); }
+        .econ-why-h { font-size: .74rem; color: var(--econ-dim2); margin-bottom: 4px; }
+        .econ-why-r { display: grid; grid-template-columns: minmax(6em, 1.2fr) 1fr 4.4em; gap: 8px; align-items: center; font-size: .78rem; color: var(--econ-text); padding: 2px 0; } .econ-why-r em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+        .econ-why-t { position: relative; height: 10px; } .econ-why-t::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--econ-line); } .econ-why-t b { position: absolute; top: 1px; bottom: 1px; min-width: 2px; } .econ-why-t b.pos { background: var(--pos); } .econ-why-t b.neg { background: var(--neg); }
+        .econ-todo .econ-dim, .econ-direction > .econ-dim { font-size: .8rem; line-height: 1.55; }
+        .econ-do { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--econ-line); } .econ-do:first-child { border-top: 0; padding-top: 2px; } .econ-do:last-child { padding-bottom: 2px; }
+        .econ-do-m > b { display: block; font-size: .86rem; color: var(--econ-text); font-weight: 600; } .econ-do-m small { display: block; font-size: .74rem; color: var(--econ-dim2); margin: 2px 0 5px; line-height: 1.45; }
+        .econ-fxs { display: flex; flex-wrap: wrap; gap: 4px 10px; } .econ-fx { font-size: .74rem; color: var(--econ-dim2); font-variant-numeric: tabular-nums; white-space: nowrap; } .econ-fx b { font-weight: 600; } .econ-fx.good b { color: var(--good); } .econ-fx.bad b { color: var(--critical); }
+        .econ-dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .econ-dirs button { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 9px 10px; background: transparent; border: 1px solid var(--econ-line); color: var(--econ-text); font: inherit; cursor: pointer; }
+        html[data-theme-family="modern"] .econ-dirs button, html[data-theme-family="modern"] .econ-power button { border-radius: var(--m-radius-sm, 8px); }
+        .econ-dirs b { display: block; font-size: .86rem; font-weight: 600; } .econ-dirs small { display: block; margin-top: 2px; font-size: .72rem; color: var(--econ-dim2); line-height: 1.4; }
+        .econ-dirs button:hover, .econ-power button:hover { border-color: var(--econ-acc); } .econ-dirs button.on, .econ-power button.on { border-color: var(--econ-acc); box-shadow: inset 0 0 0 1px var(--econ-acc); }
+        .econ-power { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .78rem; } .econ-power span { margin-right: auto; } .econ-power button { padding: 5px 12px; background: transparent; border: 1px solid var(--econ-line); color: var(--econ-text); font: inherit; cursor: pointer; }
+        .econ-plan { margin-top: 12px; border-top: 1px solid var(--econ-line); padding-top: 10px; } .econ-plan-h { font-size: .74rem; color: var(--econ-dim2); margin: 0 0 4px; } .econ-planlist { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--econ-text); margin-bottom: 10px; font-variant-numeric: tabular-nums; } .econ-planlist b { font-weight: 600; }
+        .econ-votes { margin-top: 10px; font-size: .78rem; color: var(--econ-text); } .econ-votes b.good { color: var(--good); } .econ-votes b.bad { color: var(--critical); } .econ-votebar { display: flex; gap: 2px; height: 8px; margin-bottom: 5px; } .econ-votebar i { min-width: 0; } .econ-votebar .y { background: var(--good); } .econ-votebar .a { background: var(--econ-dim2); opacity: .5; } .econ-votebar .n { background: var(--critical); }
+        .econ-check > span > b { font-weight: 600; } .econ-check > span > small { display: block; font-size: .74rem; color: var(--econ-dim2); line-height: 1.5; margin-top: 1px; }
+        .econ-ends { display: flex; justify-content: space-between; gap: 10px; font-size: .7rem; color: var(--econ-dim2); margin: 2px 0 8px; }
+        .econ-content .econ-fold { padding: 0; } .econ-content .econ-fold > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; list-style: none; } .econ-fold > summary::-webkit-details-marker { display: none; }
+        .econ-fold > summary > span:first-child { margin-right: auto; } .econ-fold > summary > span:first-child::before { content: '▸'; display: inline-block; width: 1.1em; font-size: .75em; color: var(--econ-dim2); } .econ-fold[open] > summary > span:first-child::before { content: '▾'; }
+        .econ-fold > summary b { font-weight: 600; font-variant-numeric: tabular-nums; } .econ-fold > summary .econ-dim { font-size: .76rem; } .econ-fold > summary:hover { color: var(--econ-acc); } .econ-fold-b { padding: 0 12px 12px; } .econ-chg { font-style: normal; font-size: .74rem; color: var(--econ-acc); font-variant-numeric: tabular-nums; }
+        .econ-sec-h { display: flex; justify-content: space-between; margin: 14px 2px 6px; font-size: .8rem; color: var(--econ-dim2); } .econ-sec-h b { color: var(--econ-text); font-variant-numeric: tabular-nums; }
+        .econ-warn-none { font-size: .82rem; opacity: .7; }
         .econ-pred summary { margin-top: 8px; }
         .econ-mini { width: 100%; border-collapse: collapse; font-size: .74rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
         .econ-mini th, .econ-mini td { padding: 4px 5px; border-bottom: 1px solid var(--econ-line); text-align: left; color: var(--econ-text); white-space: nowrap; }

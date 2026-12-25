@@ -14,7 +14,7 @@ on:
       version:
         description: '앱 버전 (예: 1.7.1-obt.7 — 앞의 v 없이)'
         required: true
-        default: '1.7.4'
+        default: '1.7.8'
 
 permissions:
   contents: read
@@ -67,6 +67,38 @@ jobs:
           test -f dist/win-unpacked/resources/app.asar.unpacked/node_modules/steamworks.js/dist/win64/steam_api64.dll
           npx --yes @electron/asar extract-file dist/win-unpacked/resources/app.asar electron/steam.json
           node -e "const s = JSON.parse(require('fs').readFileSync('steam.json','utf8')); if (!s.appId) { console.error('appId가 비어 있습니다'); process.exit(1); } console.log('steam.json appId', s.appId);"
+
+      # 용량 — 무엇이 얼마나 차지하는지 실행 기록에 남긴다
+      - name: Size report
+        shell: bash
+        run: |
+          du -sm dist/win-unpacked | cut -f1 | xargs -I{} echo "앱 폴더 {} MB"
+          ls dist/win-unpacked/locales
+          find dist/win-unpacked -type f -size +1M -printf '%s %P\n' | sort -nr | head -20 | awk '{printf "%7.1f MB  %s\n", $1/1048576, $2}'
+
+      # Steam이 켜져 있지 않은 컴퓨터에서도 앱이 켜지는지 — 20초 뒤에도 살아 있고 창이 떠 있어야 한다
+      - name: Launch check
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist/win-unpacked/Hemicycle.exe" | Out-Null
+          Start-Sleep -Seconds 20
+          $w = Get-Process Hemicycle -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle }
+          if (-not $w) { Write-Error "앱 창이 뜨지 않았습니다"; exit 1 }
+          Write-Host "창: $($w.MainWindowTitle)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("$PWD/launch.png")
+          Get-Process Hemicycle | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-check
+          path: launch.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:

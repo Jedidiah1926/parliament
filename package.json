@@ -1,7 +1,7 @@
 {
   "name": "hemicycle",
   "productName": "Hemicycle",
-  "version": "1.7.4",
+  "version": "1.7.8",
   "description": "Hemicycle — desktop build",
   "private": true,
   "main": "electron/main.js",
@@ -26,6 +26,11 @@
     "appId": "com.pilcrow1926.hemicycle",
     "productName": "Hemicycle",
     "asar": true,
+    "electronLanguages": [
+      "ko",
+      "en-US",
+      "ja"
+    ],
     "asarUnpack": [
       "node_modules/steamworks.js/**/*"
     ],
@@ -39,6 +44,7 @@
       "lang/**/*",
       "icons/**/*",
       "!electron/smoketest.js",
+      "!node_modules/steamworks.js/dist/{linux64,osx}/**",
       "!README.md",
       "!package.json",
       "!package-lock.json"

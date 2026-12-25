@@ -95,15 +95,15 @@
     /* global emergencyPowers, presElectionMode */
     const devOn = () => !!(window.HemiDev && window.HemiDev.isOn());
     const DEMO_BUILD = () => !!(window.HEMI_BUILD && window.HEMI_BUILD.demo); // Steam 데모 빌드 (맵 메이커 대신 맵 프리셋)
-    // 미리보기 화면마다 담긴 기능 버전 (teaser7N은 1.7.5 ~ 1.7.N)
-    const PAGE_HAS = Object.fromEntries(['5', '6', '7', '8', '9'].map(n => ['7' + n, ['5', '6', '7', '8', '9'].filter(x => x <= n).map(x => '1.7.' + x)]));
+    // 미리보기 화면마다 담긴 기능 버전 (지금은 teaser79 하나)
+    const PAGE_HAS = Object.fromEntries(['9'].map(n => ['7' + n, ['9'].filter(x => x <= n).map(x => '1.7.' + x)]));
     const PREVIEW_PAGES = Object.keys(PAGE_HAS);
     const previewPageFor = l => { const m = /^1\.(\d)\.(\d)$/.exec((l && l.locked) || ''); return m && PAGE_HAS[m[1] + m[2]] ? m[1] + m[2] : PREVIEW_PAGES[PREVIEW_PAGES.length - 1]; }; // 그 기능이 처음 들어간 버전의 Teaser 화면
     const curPage = () => document.documentElement.getAttribute('data-teaser');
     // 지금 화면이 미리보기 화면인지 — 과정을 주면 그 과정의 기능이 있는 화면인지
     const onPreviewPage = l => PREVIEW_PAGES.includes(curPage()) && (!l || !l.locked || (PAGE_HAS[curPage()] || []).includes(l.locked));
     const previewName = l => `Teaser 1.${previewPageFor(l).split('').join('.')}`;
-    // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회, 그리고 Teaser 화면의 js/preview/*.js
+    // 새 기능 도구(js/feature-kit.js)를 쓰는 과정용 도우미 — 시민사회 · 지방정부 · 연정 협상 · 선거운동 · 정치인 · 사법, 그리고 Teaser 화면의 js/preview/*.js
     const pvMod = k => (window.HemiKit && window.HemiKit.mods[k]) || null;
     const pvView = (k, v) => () => { const m = pvMod(k); if (m) m.go(v); };
     const pvLen = (k, f) => { const m = pvMod(k), v = m && m.D[f]; return v ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0; };
@@ -750,6 +750,19 @@
                     text: i18n('tut.economy.6'),
                     task: () => ecoTurn() > (T.ecoTurn0 || 0),
                     done: i18n('tut.economy.7'),
+                },
+                {
+                    before: [go('economy', 'overview')],
+                    target: () => document.querySelector('#contentEcoOverview .econ-now') || '#contentEcoOverview',
+                    allow: ['#contentEcoOverview .econ-now'],
+                    title: i18n('tut.economy.25'),
+                    text: i18n('tut.economy.26'),
+                },
+                {
+                    before: [go('economy', 'overview')],
+                    target: () => document.querySelector('#contentEcoOverview .econ-direction') || '#contentEcoOverview',
+                    title: i18n('tut.economy.27'),
+                    text: i18n('tut.economy.28'),
                 },
                 {
                     before: [go('economy', 'overview'), showEco('overview')],
@@ -1645,9 +1658,9 @@
                 },
             ],
         },
-        // ===================== 다음 업데이트 (잠긴 과정) =====================
+        // ===================== 1.7.5 ~ 1.7.8 =====================
         {
-            id: 'localgov', locked: '1.7.5',
+            id: 'localgov', since: '1.7.5',
             title: i18n('tut.localgov.1'),
             summary: i18n('tut.localgov.2'),
             steps: [
@@ -1688,7 +1701,7 @@
             ],
         },
         {
-            id: 'compact', locked: '1.7.6',
+            id: 'compact', since: '1.7.6',
             title: i18n('tut.compact.1'),
             summary: i18n('tut.compact.2'),
             steps: [
@@ -1733,7 +1746,7 @@
             ],
         },
         {
-            id: 'campaigning', locked: '1.7.7',
+            id: 'campaigning', since: '1.7.7',
             title: i18n('tut.campaigning.1'),
             summary: i18n('tut.campaigning.2'),
             steps: [
@@ -1788,7 +1801,7 @@
             ],
         },
         {
-            id: 'politicians', locked: '1.7.8',
+            id: 'politicians', since: '1.7.8',
             title: i18n('tut.politicians.1'),
             summary: i18n('tut.politicians.2'),
             steps: [
@@ -1827,7 +1840,7 @@
             ],
         },
         {
-            id: 'judiciary', locked: '1.7.8',
+            id: 'judiciary', since: '1.7.8',
             title: i18n('tut.judiciary.1'),
             summary: i18n('tut.judiciary.2'),
             steps: [
@@ -1861,6 +1874,7 @@
                 },
             ],
         },
+        // ===================== 다음 업데이트 (잠긴 과정) =====================
         {
             id: 'annals', locked: '1.7.9',
             title: i18n('tut.annals.1'),
@@ -1902,18 +1916,52 @@
                 },
             ],
         },
+        {
+            id: 'links', locked: '1.7.9',
+            title: i18n('tut.links.1'),
+            summary: i18n('tut.links.2'),
+            steps: [
+                {
+                    before: [closePanels, pvView('links', 'now')],
+                    target: '#contentLinks',
+                    allow: ['#contentLinks'],
+                    title: i18n('tut.links.3'),
+                    text: i18n('tut.links.4'),
+                    task: () => !!document.querySelector('#dispPanelPvLinks.active'),
+                    done: i18n('tut.links.5'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'now')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.6'),
+                    text: i18n('tut.links.7'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'spread')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.8'),
+                    text: i18n('tut.links.9'),
+                },
+                {
+                    before: [closePanels, pvView('links', 'all')],
+                    target: '#contentLinks',
+                    title: i18n('tut.links.10'),
+                    text: i18n('tut.links.11'),
+                },
+            ],
+        },
     ];
     // 목록 순서와 번호는 여기서 정한다. 기본은 순서대로, 심화는 폴더별로 (새 과정을 만들면 여기에 id를 넣는다)
     const BASIC = ['tour', 'parties', 'law', 'election', 'cabinet', 'country', 'date', 'save'];
     const FOLDERS = [
-        { id: 'parliament', title: i18n('tut.folder.parliament'), lessons: ['ideology', 'party-adv', 'partypol', 'assembly'] },
+        { id: 'parliament', title: i18n('tut.folder.parliament'), lessons: ['ideology', 'party-adv', 'partypol', 'compact', 'assembly'] },
         { id: 'law', title: i18n('tut.folder.law'), lessons: ['law-adv', 'siege'] },
-        { id: 'election', title: i18n('tut.folder.election'), lessons: ['opinion', 'civil', 'election-adv', 'electoral', 'union', 'fraud'] },
-        { id: 'government', title: i18n('tut.folder.government'), lessons: ['government', 'coup', 'revolution', 'royal'] },
-        { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'unrecovered', 'vassals', 'people', 'citizens'] },
+        { id: 'election', title: i18n('tut.folder.election'), lessons: ['opinion', 'civil', 'campaigning', 'election-adv', 'electoral', 'union', 'fraud'] },
+        { id: 'government', title: i18n('tut.folder.government'), lessons: ['government', 'judiciary', 'coup', 'revolution', 'royal'] },
+        { id: 'country', title: i18n('tut.folder.country'), lessons: ['map', 'localgov', 'unrecovered', 'vassals', 'people', 'politicians', 'citizens'] },
         { id: 'world', title: i18n('tut.folder.world'), lessons: ['economy', 'world', 'econbloc'] },
         { id: 'record', title: i18n('tut.folder.record'), lessons: ['history', 'wiki', 'view'] },
-        { id: 'next', title: i18n('tut.folder.next'), lessons: ['localgov', 'compact', 'campaigning', 'politicians', 'judiciary', 'annals'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
+        { id: 'next', title: i18n('tut.folder.next'), lessons: ['annals', 'links'] }, // 미리보기 — 본편에 들어가면 알맞은 폴더로 옮기고 locked를 지운다
     ];
     const ORDER = [...BASIC, ...FOLDERS.flatMap(f => f.lessons)];
     LESSONS.forEach(l => {
