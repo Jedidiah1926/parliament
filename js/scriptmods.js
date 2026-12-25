@@ -244,7 +244,7 @@
                 });
                 dirty = true; return;
             }
-            case 'party_status': { const p = partyRef(v.party); if (!p) return warn(mod, i18n('sim.scriptmods.12', { party: v.party })); if (['active', 'banned', 'dissolved'].includes(v.to)) { p.status = v.to; dirty = true; } return; }
+            case 'party_status': { const p = partyRef(v.party); if (!p) return warn(mod, i18n('sim.scriptmods.12', { party: v.party })); if (['active', 'banned', 'dissolved'].includes(v.to)) { if (v.to === 'dissolved') dropPartyFromGovernment(p); p.status = v.to; dirty = true; } return; }
             case 'rename_party': { const p = partyRef(v.party); if (!p) return warn(mod, i18n('sim.scriptmods.13', { party: v.party })); if (v.name) p.name = String(v.name).slice(0, 60); if (v.abbr != null) p.abbr = String(v.abbr).slice(0, 20); dirty = true; return; }
             case 'party_color': { const p = partyRef(v.party); if (p && /^#[0-9a-f]{6}$/i.test(v.color || '')) { p.color = v.color; dirty = true; } return; }
             case 'economy': {

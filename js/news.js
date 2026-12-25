@@ -1127,7 +1127,7 @@
         .nw-x { cursor: pointer; background: none; border: 1px solid #3a3f46; color: #888; width: 26px; height: 26px; font: inherit; }
         .nw-eff-row { display: flex; align-items: center; gap: 6px; }
         .nw-pick { border: 1px solid #2a3138; padding: 6px; }
-        .nw-pick-list { max-height: 200px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px 8px; margin-top: 6px; }
+        .nw-pick-list { max-height: 200px; overflow: auto; scrollbar-gutter: stable; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 2px 8px; margin-top: 6px; }
         .nw-photo { max-height: 70px; max-width: 120px; object-fit: cover; border: 1px solid #333; }
         .nw-foot { position: sticky; bottom: calc(-1 * var(--cc-y, 0px)); z-index: 2; margin: 6px calc(-1 * var(--cc-x, 0px)) calc(-1 * var(--cc-y, 0px)); padding: 10px var(--cc-x, 0px); background: var(--tno-panel, #1a1d26); border-top: 1px solid #2a3138; } /* 패널 바닥 · 양옆까지 꽉 채운다 — 아래로 내용이 비치지 않게 */
         .nw-card { display: flex; gap: 10px; padding: 9px; border: 1px solid #2a2f36; border-left: 3px solid #555; background: rgba(255,255,255,.015); }

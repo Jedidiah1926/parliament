@@ -40,6 +40,7 @@
                         [i18n('sim.contentParty.1'), i18n('sim.help.7')],
                         [i18n('sim.contentParty.2'), i18n('sim.help.8')],
                         [i18n('sim.contentParty.3'), i18n('sim.help.9')],
+                        [i18n('sim.help.partyList'), i18n('sim.help.partyListText')],
                     ],
                 },
                 {
@@ -279,6 +280,11 @@
                     btn: 'elecSubTabPolls', open: goElec('polls'),
                     desc: i18n('sim.help.polls'),
                 },
+                {
+                    btn: 'elecSubTabCivil', open: goElec('civil'),
+                    desc: i18n('sim.help.civil'),
+                    inner: [[i18n('sim.help.civilAnswer'), i18n('sim.help.civilAnswerText')], [i18n('sim.help.civilLaw'), i18n('sim.help.civilLawText')]],
+                },
             ],
         },
         cabinet: {
@@ -411,6 +417,10 @@
                 {
                     path: i18n('sim.help.160'), title: i18n('sim.help.161'),
                     desc: i18n('sim.help.162'),
+                },
+                {
+                    path: i18n('sim.help.160'), title: i18n('sim.help.menuMode'),
+                    desc: i18n('sim.help.menuModeText'),
                 },
                 {
                     path: i18n('sim.help.160'), title: i18n('sim.help.163'),

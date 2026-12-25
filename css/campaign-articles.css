@@ -1,6 +1,6 @@
 /* Campaign narrative article reader. The game news editor and news state are independent. */
 .ca-overlay {position:fixed;inset:0;z-index:100004;background:rgba(0,0,0,.82);display:grid;place-items:center;padding:20px;}
-.ca-paper {width:min(720px,100%);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box;background:var(--tno-panel,#1a1d26);color:var(--tno-text,#e0e0e0);border:2px solid var(--tno-border,#4a5a6a);padding:24px 30px;box-shadow:0 0 24px var(--tno-neon-dim);font-family:inherit;}
+.ca-paper {width:min(720px,100%);max-height:calc(100dvh - 40px);overflow:auto;scrollbar-gutter:stable;box-sizing:border-box;background:var(--tno-panel,#1a1d26);color:var(--tno-text,#e0e0e0);border:2px solid var(--tno-border,#4a5a6a);padding:24px 30px;box-shadow:0 0 24px var(--tno-neon-dim);font-family:inherit;}
 .ca-masthead {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px double var(--tno-neon,#00ffff);padding-bottom:14px;color:var(--tno-neon,#00ffff);font-size:1.25rem;letter-spacing:2px;}
 .ca-meta {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.75rem;color:#8a94a3;margin:12px 0 22px;}
 .ca-paper h1 {font:inherit;font-size:clamp(1.4rem,4vw,2.15rem);line-height:1.4;margin:0 0 12px;color:inherit;overflow-wrap:anywhere;}

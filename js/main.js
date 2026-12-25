@@ -123,7 +123,7 @@
         // 대통령/총리/국무위원의 당적 선택 <select> 옵션 — 무소속 가상 정당은 목록에서 제외하고
         // 빈 값("")을 기본 "무소속"으로 취급한다 (의석에 영향 없는 표시 전용 소속이므로)
         function partySelectOptionsHtml(selectedId) {
-            const real = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+            const real = livingParties([selectedId]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
             return `<option value="">${escapeHtmlText(i18n('sim.core.4'))}</option>` + real.map(p =>
                 `<option value="${p.id}" ${String(p.id) === String(selectedId) ? 'selected' : ''}>${p.name}</option>`
             ).join('');
@@ -5293,6 +5293,7 @@
         function applyStateSafely(state) {
             if(stateIsComplete(state)) withHiddenMapsLater(() => setAppState(state));
             else applyStateFromScratch(state);
+            if(!state.ui?.menuMode) setSaveView(null); // 이 설정이 생기기 전의 세이브 — 전체 메뉴 · 기존 카드
         }
         window.addEventListener('pagehide', () => { if(!suppressAutosaveOnUnload) flushSaveSoon(); });
         document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && !suppressAutosaveOnUnload) flushSaveSoon(); });
@@ -5343,7 +5344,7 @@
                 // (그 사이 자동저장이 돌면 이전에 열려 있던 세이브를 엉뚱한 상태로 덮어쓰게 됨)
                 if(bootImportedJSON || bootNewSaveName || bootPresetId) activeSlotId = null;
                 if(bootImportedJSON) {
-                    try { applyStateSafely(JSON.parse(bootImportedJSON)); restored = true; bootImported = true; }
+                    try { const st = JSON.parse(bootImportedJSON); applyStateSafely(st); if(!st.ui?.menuMode) setSaveView(HemiNewSave); restored = true; bootImported = true; }
                     catch(e) { restored = false; }
                 } else if(bootNewSaveName || bootPresetId) {
                     restored = false;
@@ -5402,6 +5403,7 @@
                 HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
+                setSaveView(HemiNewSave);
                 // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
                 HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
@@ -5441,11 +5443,27 @@
             try { return JSON.stringify(getAppState()); }
             finally { appStateCloneOff = false; }
         }
+        // 이 세이브를 보는 방식 — 메뉴(간단 'simple' · 전체 'full')와 정당 화면(기존 카드 'cards' · 목록과 파일 'file', 베타).
+        // 새 세이브는 시작하기 창에서 고른 것(js/new-save.js), 이 설정이 생기기 전 세이브는 전체 · 카드
+        let menuMode = HemiNewSave.menuMode, partyUi = HemiNewSave.partyUi;
+        function setSaveView(v) {
+            menuMode = v?.menuMode === 'simple' ? 'simple' : 'full';
+            partyUi = v?.partyUi === 'file' ? 'file' : 'cards';
+            noteStateTouched();
+            renderPartyInfoList(); window.HemiSideNav?.sync();
+        }
+        // 게임 안에서 바꿀 때 — 저장은 하되 실행 취소 기록에는 넣지 않는다 (취소해도 화면이 그대로라 헛누름이 된다)
+        function changeSaveView(v) {
+            commitUndoBatch();
+            setSaveView({ menuMode, partyUi, ...v });
+            clearTimeout(undoBatchTimer); pendingUndoSnapshot = null;
+            setSaveDirty(true);
+        }
         function getAppState() {
             const systemType = document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral';
             return {
                 meta: { app: SAVE_APP_ID, version: "1.3", savedAt: new Date().toISOString(), dataLang: dataLang || null },
-                ui: { currentMainTab, currentSubTab },
+                ui: { currentMainTab, currentSubTab, menuMode, partyUi },
                 config: {
                     systemType,
                     highlightGov:  document.getElementById('chkGovHighlight')?.checked ?? true,
@@ -5893,6 +5911,7 @@
             renderAllChamberLeaderDisplays();
 
             // ── 탭 복원 (마지막) ──
+            if(!isApplyingHistory && state.ui?.menuMode) setSaveView(state.ui); // 실행 취소로는 바꾸지 않는다
             let uiMain = state.ui?.currentMainTab || 'setup';
             const uiSub  = state.ui?.currentSubTab  || { setup:'party', law:'bill' };
             currentSubTab = { setup:'party', ...uiSub };
@@ -5970,7 +5989,7 @@
             }
             autosaveNow(); // 지금 세이브의 진행 상황을 먼저 남겨둠 (자동저장이 켜져 있으면)
             const prev = getAppState();
-            try { applyStateSafely(obj); }
+            try { applyStateSafely(obj); if(!obj.ui?.menuMode) setSaveView(HemiNewSave); }
             catch(e) { try { setAppState(prev); } catch(e2) { /* 되돌리기 실패 */ } throw e; }
             simulate(); refreshUI();
             const name = uniqueSaveName(String(file.name || '').replace(/\.(hemi|json)$/i, '').trim() || i18n('sim.run.1'));
@@ -6555,10 +6574,9 @@
             const query = (document.getElementById('saveSlotSearchInput')?.value || '').trim().toLowerCase();
             const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
             const named = all.filter(s => !s.isAutosave).sort(byTime);
-            // 시작 화면과 같은 순서: 즐겨찾기 → 최근 저장 순, 전용 자동저장은 부모 바로 아래
+            // 즐겨찾기 → 최근 저장 순
             const tops = [...named.filter(n => fav.has(n.id)), ...named.filter(n => !fav.has(n.id))];
-            const ordered = [];
-            tops.forEach(n => ordered.push(n));
+            const ordered = tops;
             const shown = ordered.filter(s => !query || String(s.name || '').toLowerCase().includes(query));
             if(ordered.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.saveList.12'))}</div>`; return; }
             if(shown.length === 0) { container.innerHTML = `<div style="color:#444;font-size:0.78rem;padding:6px 0;">${escapeHtmlText(i18n('sim.bill.56'))}</div>`; return; }
@@ -6566,17 +6584,15 @@
             const isCurrent = s => !s.isAutosave && s.id === activeSlotId;
             container.innerHTML = shown.map(s => {
                 const isFav = fav.has(s.id);
-                const isCompanion = s.isAutosave && s.parentId;
-                const cur = isCurrent(s);
-                return `
-                <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0a0c10;border:1px solid ${cur ? 'var(--tno-neon)' : (s.isAutosave ? '#2a4444' : '#222')};margin-bottom:4px;${isCompanion ? 'margin-left:18px;' : ''}">
-                    ${isCompanion ? '' : `<button class="save-fav-btn${isFav ? ' on' : ''}" onclick="toggleSaveFavorite('${s.id}')" title="${isFav ? escapeHtmlText(i18n('sim.saveList.13')) : escapeHtmlText(i18n('sim.saveList.14'))}" aria-pressed="${isFav}" style="background:transparent;border:none;cursor:pointer;font-size:1rem;padding:0 2px;color:${isFav ? 'var(--tno-gold)' : '#555'};">${isFav ? '★' : '☆'}</button>`}
-                    <div style="flex:1;min-width:0;overflow:hidden;cursor:pointer;" onclick="openSaveSlot('${s.id}')" title="${escapeHtmlText(i18n('sim.saveList.15'))}">
-                        <div class="save-slot-name" data-slot-id="${s.id}" style="color:${s.isAutosave ? 'var(--tno-neon)' : '#ccc'};font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.isAutosave ? '🔄 ' : ''}${escapeHtmlText(s.name)}${cur ? ` <span style="color:var(--tno-gold);font-size:0.72rem;">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</div>
-                        <div style="color:#555;font-size:0.7rem;">${s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR') : '-'}</div>
-                    </div>
-                    ${s.isAutosave ? '' : `<button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>`}
-                    ${s.isAutosave ? '' : `<button data-ic class="remove-btn" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button>`}
+                const cur = isCurrent(s), favTip = escapeHtmlText(i18n(isFav ? 'sim.saveList.13' : 'sim.saveList.14'));
+                return `<div class="sl-row${cur ? ' on' : ''}">
+                    <button type="button" class="sl-open" onclick="openSaveSlot('${s.id}')" title="${escapeHtmlText(i18n('sim.saveList.15'))}"><span class="sl-text">
+                        <span class="sl-name"><b class="save-slot-name" data-slot-id="${s.id}">${escapeHtmlText(s.name)}</b>${cur ? `<span class="sl-tag">${escapeHtmlText(i18n('sim.saveList.16'))}</span>` : ''}</span>
+                        <span class="sl-meta"><span>${escapeHtmlText(i18n('saveSelect.savedAgo', { t: HemiSaveList.ago(s.savedAt) || '-' }))}</span></span>
+                    </span></button>
+                    <div class="sl-tools"><button type="button" data-ic class="sl-tool sl-fav${isFav ? ' on' : ''}" onclick="toggleSaveFavorite('${s.id}')" title="${favTip}" aria-label="${favTip}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
+                    <button type="button" data-ic class="sl-tool" title="${escapeHtmlText(i18n('sim.saveList.9'))}" onclick="startRenameSaveSlotInList('${s.id}')">✎</button>
+                    <button type="button" data-ic class="sl-tool sl-del" title="${escapeHtmlText(i18n('common.delete'))}" onclick="deleteNamedSlot('${s.id}')">✕</button></div>
                 </div>`;
             }).join('');
         }
@@ -6886,7 +6902,7 @@
             autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
             // 새 세이브는 지금 화면을 복사하지 않고 완전히 처음(기본 상태)부터 — 프리셋이면 기본 상태 위에 프리셋을 적용
             const prevState = getAppState();
-            try { applyStateFromScratch(presetId ? presetState : null); }
+            try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); }
             catch(e) {
                 try { setAppState(prevState); } catch(e2) { /* 되돌리기 실패 — 아래 안내만 */ }
                 showCustomAlert(presetId ? i18n('sim.preset.8') : i18n('sim.preset.9'));
@@ -7411,7 +7427,6 @@
             if(sub === 'fraud') { renderFraudTab(); }
             if(sub === 'elecLocal' && window.PopVote) PopVote.renderLocal();
             if(sub === 'referendum' && window.PopVote) PopVote.renderRef();
-            if(sub === 'party') { switchPartyGroupInnerTab('info'); }
             if(sub === 'ideology') { renderIdeologyList(); }
             if(sub === 'settings') { switchSetupInnerTab('house'); }
             if(sub === 'system') {
@@ -7490,21 +7505,8 @@
             flushLazyLists(); // 방금 보이게 된 원의 정당 목록
         }
 
-        // 의회 > 정당 내부 탭 (정보/당수) — 구 정당 메인탭이 의회로 통합됨. 이념은 의회 > 이념으로 분리
-        let partyGroupInnerTab = 'info';
-        function switchPartyGroupInnerTab(inner) {
-            if(inner === 'ideology') { switchSubTab('setup', 'ideology'); return; } // 구버전 호출 호환
-            partyGroupInnerTab = inner;
-            if(!['info','leader','logo'].includes(inner)) inner = 'info';
-            ['info','leader','logo'].forEach(k => {
-                document.getElementById('innerTabParty'+k.charAt(0).toUpperCase()+k.slice(1))?.classList.toggle('active', k===inner);
-                document.getElementById('innerContentParty'+k.charAt(0).toUpperCase()+k.slice(1))?.classList.toggle('active', k===inner);
-            });
-            if(inner==='info') renderPartyInfoList();
-            else if(inner==='logo') renderPartyLogoList();
-            else renderLeaderList();
-        }
-
+        // 의회 › 정당 — 기존 카드(js/party-cards.js) 또는 목록과 파일(js/party-file.js, 베타). 어느 쪽을 그릴지는 party-file.js가 partyUi를 보고 정한다
+        function renderPartyInfoList() { window.HemiPartyFile?.render(); }
 
         function toggleSystem() {
             const hasSenate = hasSenateChamber();
@@ -7717,7 +7719,6 @@
             ['partyListThird', () => renderPartyList('third')],
             ['coalitionList', () => renderCoalitions()],
             ['partyInfoList', () => renderPartyInfoList()],
-            ['leaderList', () => renderLeaderList()],
         ];
         const lazyListDirty = new Set();
         const lazyListShown = id => { const el = document.getElementById(id); return !!el && el.getClientRects().length > 0; };
@@ -7750,7 +7751,6 @@
             syncIndependents();
             syncListMembers();
             LAZY_LISTS.forEach(([id, draw]) => { if(lazyListShown(id)) { lazyListDirty.delete(id); draw(); } else lazyListDirty.add(id); });
-            renderPartyLogoList();
             renderListMemberList();
             renderMembersList();
         }
@@ -7857,13 +7857,6 @@
             simulate(); refreshUI();
         }
 
-        function togglePartyCollapse(pid) {
-            const p = parties.find(x=>x.id===pid);
-            if(!p) return;
-            p._collapsed = !p._collapsed;
-            renderPartyInfoList();
-        }
-
         function renderIdeologyList() {
             const container = document.getElementById('ideologyList');
             container.innerHTML = '';
@@ -7935,7 +7928,7 @@
             const inKey = inKeyFor(type);
 
             const visibleParties = parties.map((p,idx)=>({...p,originalIdx:idx}))
-                .filter(p => p[inKey]);
+                .filter(p => p[inKey] && (p.status !== 'dissolved' || p[seatKeyFor(type)] > 0));
 
             if(visibleParties.length === 0) {
                 container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.7'))}</div>`;
@@ -7958,7 +7951,7 @@
                     <div style="display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:3px;align-items:center;">
                         <span class="drag-handle" style="grid-row:1/3;">⋮⋮</span>
                         <!-- 당 로고 (정사각형, 2행에 걸쳐 표시) — 올리기는 의회 › 정당 › 로고 -->
-                        <div class="leader-photo-box" title="${escapeHtmlText(i18n('sim.party.8'))}" onclick="openPartyLogoTab()" style="grid-row:1/3;width:45px;height:45px;flex-shrink:0;">
+                        <div class="leader-photo-box" title="${escapeHtmlText(i18n('sim.party.8'))}" onclick="openPartyLogoTab(${p.id})" style="grid-row:1/3;width:45px;height:45px;flex-shrink:0;">
                             ${photo
                                 ? `<img src="${photo}" alt="${escapeHtmlText(i18n('sim.contentParty.3'))}" style="${logoImgStyle(p)}">`
                                 : `<div style="width:100%;height:100%;background:${p.color}22;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:${p.color}88;">⚑</div>`}
@@ -8012,11 +8005,11 @@
         // 의회>설정 하원/상원/삼원 리스트는 전체 정당 중 필터링된 부분집합만 보여주므로,
         // 화면상 순서를 전역 parties 배열에 정확히 반영하는 전용 드래그 유틸리티
         function reorderGlobalPartiesForChamber(type, newOrderIds) {
-            const inKey = inKeyFor(type);
+            const shown = new Set(newOrderIds); // 목록에 없는 정당(그 원에 없거나 해산됨)은 제자리에
             let insertAt = -1;
             const remaining = [];
             parties.forEach(p => {
-                if(p[inKey]) {
+                if(shown.has(p.id)) {
                     if(insertAt === -1) insertAt = remaining.length;
                 } else {
                     remaining.push(p);
@@ -8155,7 +8148,8 @@
                 div.style.borderLeftColor = coal.color;
                 // "무소속" 정당은 여러 무소속 의원을 뭉뚱그린 가상 정당이라 연정 체크박스 목록에서는 제외 —
                 // 개별 무소속 의원 배정은 아래 memberIndRows/extIndRows(무소속 탭 관리)로만 표시한다.
-                const nonIndParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+                // 해산된 정당은 빼되, 예전 세이브에서 이미 들어 있던 것은 체크를 풀 수 있게 남긴다
+                const nonIndParties = livingParties([...coal.members, ...(coal.externalSupporters || [])]).filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
                 const memberParties = nonIndParties.filter(p=>coal.members.includes(p.id));
                 let memberChecks = nonIndParties.map(p=>{
                     const hasFactions = (p.factions||[]).length > 0;
@@ -8267,7 +8261,7 @@
             singleHeader.style.cssText = 'margin-top:20px;border-top:1px dashed #444;color:#666;padding-top:8px;';
             singleHeader.innerText = i18n('sim.party.24');
             container.appendChild(singleHeader);
-            parties.forEach(p => {
+            parties.filter(p => p.status !== 'dissolved' || p.isRuling).forEach(p => {
                 const div = document.createElement('div');
                 div.className = `ruling-selector ${p.isRuling?'active':''}`;
                 div.onclick = () => setRuling('party', p.id);
@@ -8283,74 +8277,27 @@
             const reader = new FileReader();
             reader.onload = e => {
                 const p = parties.find(x=>x.id===pid);
-                if(p){ p.logoPhoto = e.target.result; simulate(); refreshUI(); renderPartyLogoList(); }
+                if(p){ p.logoPhoto = e.target.result; simulate(); refreshUI(); }
             };
             reader.readAsDataURL(file);
         }
         function removeLogoPhoto(pid) {
             const p = parties.find(x=>x.id===pid);
-            if(p){ p.logoPhoto = ''; simulate(); refreshUI(); renderPartyLogoList(); }
+            if(p){ p.logoPhoto = ''; simulate(); refreshUI(); }
         }
         function removeFactionLogo(partyIdx, factionId) {
             const f = parties[partyIdx]?.factions?.find(x=>x.id===factionId);
-            if(f){ f.logoPhoto = ''; refreshUI(); renderPartyLogoList(); }
+            if(f){ f.logoPhoto = ''; refreshUI(); }
         }
-        function openPartyLogoTab() { switchSubTab('setup', 'party'); switchPartyGroupInnerTab('logo'); }
+        function openPartyLogoTab(pid) { switchSubTab('setup', 'party'); window.HemiPartyFile?.open(pid, 'logo'); }
 
-        // 의회 › 정당 › 로고 — 정당마다 로고(정사각형)를 올리고, 그 아래에 파벌 로고 (통계 카드에 로고를 쓸지는 정보 탭의 "통계 표시")
         // 로고 바탕(당색 · 흰색) — 정당이면 factionId는 null
         function setLogoBg(partyId, factionId, mode) {
             const p = parties.find(x => String(x.id) === String(partyId)); if(!p) return;
             const t = factionId == null ? p : (p.factions || []).find(f => f.id === factionId); if(!t) return;
             t.logoBg = mode === 'white' ? 'white' : mode === 'none' ? 'none' : 'party';
-            renderPartyLogoList();
             refreshUI();
         }
-        function renderPartyLogoList() {
-            const container = document.getElementById('partyLogoList');
-            if(!container || !document.getElementById('innerContentPartyLogo')?.classList.contains('active')) return;
-            if(parties.length === 0) { container.innerHTML = `<div style="text-align:center;color:#555;padding:20px;">${escapeHtmlText(i18n('sim.party.25'))}</div>`; return; }
-            // 로고 바탕: 당색(기본) · 흰색(바탕이 흰 로고용) — #fefefe는 테마가 인라인 #fff를 바꾸지 않게
-            const box = (src, color, size, onchange, title, logoBg) => `
-                <div class="leader-photo-box" title="${title}" style="width:${size}px;height:${size}px;flex-shrink:0;">
-                    ${src ? `<img src="${src}" alt="${escapeHtmlText(i18n('sim.contentParty.3'))}" style="width:100%;height:100%;object-fit:contain;display:block;background:${logoBg === 'white' ? '#fefefe' : logoBg === 'none' ? 'transparent' : color};padding:4px;box-sizing:border-box;">`
-                          : `<div style="width:100%;height:100%;background:${color}22;display:flex;align-items:center;justify-content:center;font-size:${size > 50 ? 1.6 : 1}rem;color:${color}88;">⚑</div>`}
-                    <input type="file" accept="image/*" onchange="${onchange}">
-                </div>`;
-            const rmBtn = onclick => `<button onclick="${onclick}" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentAssembly.7'))}</button>`;
-            const idArg = v => JSON.stringify(v).replace(/"/g, '&quot;');
-            const bgToggle = (cur, pid, fid) => `<span class="system-radio-group logo-bg-toggle" title="${escapeHtmlText(i18n('sim.party.26'))}" style="margin:0;display:inline-flex;align-items:center;"><span style="font-size:0.72rem;color:#777;padding:0 4px;">${escapeHtmlText(i18n('sim.party.27'))}</span>
-                ${[['party', escapeHtmlText(i18n('sim.party.28'))], ['white', escapeHtmlText(i18n('sim.party.29'))], ['none', escapeHtmlText(i18n('sim.party.30'))]].map(([k, t]) => `<button type="button" class="system-radio-btn ${(cur === 'white' || cur === 'none' ? cur : 'party') === k ? 'active' : ''}" style="font-size:0.72rem;padding:2px 8px;white-space:nowrap;flex:none;" onclick="setLogoBg(${idArg(pid)},${idArg(fid)},'${k}')">${t}</button>`).join('')}</span>`;
-            container.innerHTML = parties.map((p, idx) => {
-                const factions = (p.factions || []).map(f => {
-                    const fc = f.usePartyColor ? p.color : f.color;
-                    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#060810;border:1px solid #1e2030;border-left:3px solid ${fc};">
-                        ${box(f.logoPhoto, fc, 40, `uploadFactionPhoto(this,${idx},'${f.id}','logoPhoto')`, i18n('sim.party.31'), f.logoBg)}
-                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-                            <span style="color:#aaa;font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(f.name)}</span>
-                            ${f.logoPhoto ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${bgToggle(f.logoBg, p.id, f.id)}${rmBtn(`removeFactionLogo(${idx},'${f.id}')`)}</div>` : ''}
-                        </div>
-                    </div>`;
-                }).join('');
-                return `<div class="card-item ${p.isRuling ? 'is-ruling' : ''}" style="border-left-color:${p.color};">
-                    <div style="display:flex;gap:10px;align-items:center;">
-                        ${box(p.logoPhoto, p.color, 64, `uploadLogoPhoto(this,${p.id})`, i18n('sim.party.32'), p.logoBg)}
-                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
-                            <span style="display:flex;align-items:center;gap:6px;min-width:0;">
-                                <span style="width:9px;height:9px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlText(p.name)}</span>
-                            </span>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                                ${p.logoPhoto ? bgToggle(p.logoBg, p.id, null) + rmBtn(`removeLogoPhoto(${p.id})`) : `<span style="color:#555;font-size:0.75rem;">${escapeHtmlText(i18n('sim.party.33'))}</span>`}
-                            </div>
-                        </div>
-                    </div>
-                    ${factions ? `<div style="margin-top:8px;border-top:1px dashed #222;padding-top:6px;display:flex;flex-direction:column;gap:6px;">
-                        <div style="color:#555;font-size:0.75rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.party.34'))}</div>${factions}</div>` : ''}
-                </div>`;
-            }).join('');
-        }
-
         // ─────────────────────────────────────────
         // 하원/상원 탭 - 반원/지역구 view 전환
         // ─────────────────────────────────────────
@@ -8567,10 +8514,10 @@
 
         function updateLeaderField(pid, field, val) {
             const p = parties.find(x=>x.id===pid);
-            if(p){ p[field]=val; simulate(); }
+            if(p){ p[field]=val; simulate(); renderPartyInfoList(); }
         }
 
-        // ── 당수 ↔ 의석 정보 복사: 당수 탭에서 편집한 이름·사진을 고른 의석에 붙여넣거나,
+        // ── 당수 ↔ 의석 정보 복사: 정당 파일에서 편집한 이름·사진을 고른 의석에 붙여넣거나,
         // 반대로 의원 카드에서 "당수로 지정"을 눌러 그 의원 정보를 당수로 끌어올림. 양쪽 다 1회성 복사이며
         // 이후에는 서로 독립적으로 값이 유지됨 (자동 동기화하지 않음) ──────────────
         function writeLinkedSeatInfo(link, name, photo) {
@@ -8599,7 +8546,7 @@
             }
         }
 
-        // 당수 탭에서 고른 의석 선택 드롭다운 — 해당 정당 소속 의원만 나열
+        // 정당 파일에서 고른 의석 선택 드롭다운 — 해당 정당 소속 의원만 나열
         function partyMemberPickerOptionsHtml(partyId, onlyChamber) {
             const party = parties.find(p => p.id === partyId);
             const opts = [`<option value="">${escapeHtmlText(i18n('sim.party.38'))}</option>`];
@@ -8628,7 +8575,7 @@
             return opts.join('');
         }
 
-        // 당수 탭에서 편집 중인 이름·사진을 고른 의석에 1회 붙여넣기
+        // 정당 파일에서 편집 중인 이름·사진을 고른 의석에 1회 붙여넣기
         function pasteLeaderToSeat(pid, val) {
             const link = parseMemberPickerValue(val);
             if(!link) return;
@@ -8662,7 +8609,7 @@
             if(!p) return;
             p.leaderName = name || '';
             p.leaderPhoto = photo || '';
-            renderLeaderList();
+            renderPartyInfoList();
             refreshUI();
         }
 
@@ -8749,7 +8696,10 @@
             // 새 정당의 기본 이념: 무소속 이념은 제외하고 마지막 일반 이념을 사용 (무소속은 목록 맨 뒤에 자동 추가되므로)
             const nonIndIdeologies = ideologies.filter(i => i.id !== IND_IDEOLOGY_ID);
             const defaultIdeologyId = nonIndIdeologies.length > 0 ? nonIndIdeologies[nonIndIdeologies.length - 1].id : ideologies[0]?.id;
-            parties.push({id:Date.now(), name:i18n('sim.party.41'), color:"#555555", seatsHouse:0, seatsSenate:0, seatsThird:0, ideologyId:defaultIdeologyId, isRuling:false, ...flags, leaderName: "", leaderPhoto: "", logoPhoto: "", showLogoInStats: false, hideStatsPhoto: false, factions: [] }); refreshUI(); }
+            parties.push({id:Date.now(), name:i18n('sim.party.41'), color:"#555555", seatsHouse:0, seatsSenate:0, seatsThird:0, ideologyId:defaultIdeologyId, isRuling:false, ...flags, leaderName: "", leaderPhoto: "", logoPhoto: "", showLogoInStats: false, hideStatsPhoto: false, factions: [] });
+            const made = parties[parties.length - 1].id; refreshUI();
+            window.HemiPartyFile?.open(made, 'base'); // 새 정당은 의석이 없어 원외 묶음에 들어가므로 바로 연다
+        }
         function addIndependentParty() {
             if(!ideologies.find(i=>i.id===IND_IDEOLOGY_ID)) addIndependentIdeology();
             parties.push({id:Date.now(), name:"무소속", color:"#999999", seatsHouse:1, seatsSenate:0, seatsThird:0, ideologyId:IND_IDEOLOGY_ID, isRuling:false, inHouse:true, inSenate:true, inThird:false, leaderName: "", leaderPhoto: "", logoPhoto: "", showLogoInStats: false, hideStatsPhoto: false, factions: [] });
@@ -8832,7 +8782,7 @@
         let partyMergeFactionSel = {};     // { 정당 id: Set(파벌 id) } — 정당 일부(고른 파벌만)가 떨어져 나와 합쳐지는 경우
         let partyMergeIdeologyTouched = false; // 사용자가 새 정당 이념을 직접 고르기 전까진 합쳐지는 최대 정당의 이념을 따라감
 
-        function mergeablePartyList() { return parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID); }
+        function mergeablePartyList() { return livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID); }
 
         function partySeatSummaryText(p) {
             return chamberList().map(ch => `${chamberDisplayName(ch)} ${p[seatKeyFor(ch)] || 0}`).join(' · ');
@@ -9164,6 +9114,7 @@
             }
             parties.splice(i+1, 0, clone);
             simulate(); refreshUI();
+            window.HemiPartyFile?.open(clone.id, 'base');
         }
         // simulate()가 (manualSort가 꺼져 있으면) parties 배열을 이념 순으로 재정렬하므로,
         // 반드시 정렬이 끝난 뒤에 refreshUI()를 호출해야 카드에 새겨진 인덱스(idx)가
@@ -9243,7 +9194,7 @@
         function extraParliamentaryPartyList(chamber) {
             const inKey = inKeyFor(chamber);
             const seatKey = seatKeyFor(chamber);
-            return parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey] && (p[seatKey]||0) === 0);
+            return livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey] && (p[seatKey]||0) === 0);
         }
 
         function renderExtraPartiesSection(chamber) {
@@ -9284,6 +9235,25 @@
             return '';
         }
 
+        // 해산되지 않은 정당 — 고르는 목록 · 입력 목록은 이것으로 만든다.
+        // keepIds에 든 정당은 해산됐어도 남긴다 (이미 골라 둔 값이 목록에서 사라져 엉뚱한 값으로 보이지 않게)
+        function livingParties(keepIds) {
+            const keep = new Set((keepIds || []).filter(x => x != null && x !== '').map(String));
+            return parties.filter(p => p.status !== 'dissolved' || keep.has(String(p.id)));
+        }
+        // 해산하면 이름이 "*해산됨*"으로 바뀌므로, 정당을 구별해야 하는 곳에서는 원래 이름을 쓴다
+        function partyOriginalName(p) { return (p.status === 'dissolved' && p._nameBeforeDissolution) || p.name; }
+        // 해산된 정당은 연정 · 각외협력 · 집권에서 빠진다 (파벌 단위로 들어가 있던 것도)
+        function dropPartyFromGovernment(p) {
+            const mine = x => String(x) === String(p.id) || String(x).startsWith(p.id + '__');
+            p.isRuling = false;
+            coalitions.forEach(c => {
+                c.members = (c.members || []).filter(x => !mine(x));
+                if(Array.isArray(c.externalSupporters)) c.externalSupporters = c.externalSupporters.filter(x => !mine(x));
+                if(c.leadPartyId != null && mine(c.leadPartyId)) c.leadPartyId = null;
+            });
+        }
+
         // 정당 상태 전환 — 해산되면 이름·약칭을 저장해두고 "*해산됨*"으로 고정, 의석을 모두 비움.
         // 해산에서 벗어나면(활동중/활동금지) 저장해둔 원래 이름·약칭을 복원.
         function updatePartyStatus(i, newStatus) {
@@ -9297,6 +9267,7 @@
                 p.abbr = p._abbrBeforeDissolution ?? p.abbr;
                 delete p._nameBeforeDissolution;
                 delete p._abbrBeforeDissolution;
+                delete p._collapsed;
             }
             if(newStatus === 'dissolved') {
                 p._nameBeforeDissolution = p.name;
@@ -9305,6 +9276,8 @@
                 p.abbr = i18n('sim.extraParl.2');
                 p.seatsHouse = 0; p.seatsSenate = 0; p.seatsThird = 0;
                 (p.factions||[]).forEach(f => { f.seatsHouse = 0; f.seatsSenate = 0; f.seatsThird = 0; });
+                delete p._collapsed;
+                dropPartyFromGovernment(p);
             }
             p.status = newStatus;
             simulate(); refreshUI(); elecUpdateAllBars();
@@ -9333,6 +9306,21 @@
             else c.externalSupporters = c.externalSupporters.filter(x=>x!==pid);
             simulate(); refreshUI();
         }
+        // 정당 파일의 연정 칸 — '' 없음 · 'solo' 단독 집권 · 'm:연정 id' 참여 · 'e:연정 id' 각외협력. 한 정당은 한 곳에만 (파벌 단위 참여는 그대로)
+        function setPartyCoalition(pid, value) {
+            const p = parties.find(x => String(x.id) === String(pid)); if(!p) return;
+            const [kind, cid] = [String(value).slice(0, 1), String(value).slice(2)];
+            const c = value ? coalitions.find(x => String(x.id) === cid) : null;
+            p.isRuling = false;
+            coalitions.forEach(x => {
+                x.members = x.members.filter(m => m !== p.id);
+                x.externalSupporters = (x.externalSupporters || []).filter(m => m !== p.id);
+                if(x.leadPartyId === p.id && !(c === x && kind === 'm')) x.leadPartyId = null;
+            });
+            if(c) (kind === 'e' ? c.externalSupporters : c.members).push(p.id);
+            if(value === 'solo') { setRuling('party', p.id); return; }
+            simulate(); refreshUI();
+        }
         function setRuling(t,id) {
             parties.forEach(p=>p.isRuling=false); coalitions.forEach(c=>c.isRuling=false);
             if(t==='party') parties.find(p=>p.id===id).isRuling=true;
@@ -9351,7 +9339,7 @@
             const p = parties.find(x=>x.id===partyId); if(!p) return;
             if(!p.factions) p.factions = [];
             p.factions.push({ id:'f'+Date.now(), name:i18n('sim.faction.1'), color:'#808080', ideologyId:p.ideologyId, seatsHouse:0, seatsSenate:0, seatsThird:0, leaderName:'', leaderPhoto:'', logoPhoto:'', usePartyColor:false });
-            renderPartyInfoList();
+            window.HemiPartyFile?.openFaction(p.id, p.factions[p.factions.length - 1].id);
         }
         function removeFaction(partyId, factionId) {
             const p = parties.find(x=>x.id===partyId); if(!p?.factions) return;
@@ -9419,7 +9407,7 @@
             const ni = fi + dir;
             if(ni < 0 || ni >= fs.length) return;
             [fs[fi], fs[ni]] = [fs[ni], fs[fi]];
-            renderPartyInfoList(); renderLeaderList();
+            renderPartyInfoList();
         }
 
         function uploadFactionPhoto(input, partyIdx, factionId, field) {
@@ -9428,7 +9416,7 @@
             reader.onload = e => {
                 const p = parties[partyIdx];
                 const f = p?.factions?.find(x=>x.id===factionId);
-                if(f){ f[field]=e.target.result; renderLeaderList(); renderPartyLogoList(); }
+                if(f){ f[field]=e.target.result; refreshUI(); }
             };
             reader.readAsDataURL(file);
         }
@@ -9471,7 +9459,7 @@
             const picked = [...home].map(nm).join(', ');
             return `<details class="faction-home" style="margin-bottom:5px;font-size:0.78rem;">
                 <summary style="cursor:pointer;color:#888;padding:3px 6px;background:#0a0c10;border:1px solid #222;">${escapeHtmlText(i18n('sim.faction.4'))} ${home.size ? `<span style="color:var(--tno-neon);">${picked}</span>` : `<span style="color:#555;">${escapeHtmlText(i18n('sim.faction.5'))}</span>`}</summary>
-                <div style="max-height:140px;overflow:auto;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;">
+                <div style="max-height:140px;overflow:auto;scrollbar-gutter:stable;display:flex;flex-wrap:wrap;gap:3px 10px;padding:5px 6px;border:1px solid #222;border-top:none;">
                     ${keys.map(k => `<label style="display:flex;align-items:center;gap:4px;cursor:pointer;color:#999;"><input type="checkbox" ${home.has(k) ? 'checked' : ''} onchange="toggleFactionHome(${pid},'${f.id}',${JSON.stringify(k).replace(/"/g, '&quot;')},this.checked)">${nm(k)}</label>`).join('')}
                 </div>
             </details>`;
@@ -9532,92 +9520,6 @@
                 const f = it.id != null ? p.factions.find(x => x.id === it.id) : null;
                 return { id: it.id, name: f ? f.name : i18n('sim.faction.6', { name: p.name }), color: f ? (f.usePartyColor ? p.color : f.color) : p.color, share: it.exact };
             }).filter(x => x.share > 0);
-        }
-
-        const factionListKey = pid => String(pid).replace(/[^\w-]/g, '_');
-        function renderFactionSection(p, partyIdx, chamberType) {
-            // chamberType: 'house' | 'senate' | undefined(정당탭=둘다)
-            if(!p.factions) p.factions = [];
-            const isBi = hasSenateChamber();
-            const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-
-            // 합계 검증 — chamberType 있으면 해당 의원실만
-            const showH = !chamberType || chamberType === 'house';
-            const showS = isBi && (!chamberType || chamberType === 'senate');
-            const sumH = p.factions.reduce((s,f)=>s+(f.seatsHouse||0),0);
-            const sumS = p.factions.reduce((s,f)=>s+(f.seatsSenate||0),0);
-            const okH = sumH === p.seatsHouse, okS = sumS === p.seatsSenate;
-            const hasF = p.factions.length > 0;
-            const sumHtml = ''; // 합계 검증은 의회 탭에서만 표시
-
-            // 파벌 카드 — 정당 카드와 같은 모양: 드래그 핸들(순서) · 색 · 약칭 · 복제 · X / 이름 / 이념 / 지역 기반 / 정당 색 · 신당 분리
-            const pidArg = JSON.stringify(p.id).replace(/"/g, '&quot;');
-            const factionCards = p.factions.map((f,fi)=>`
-                <div class="faction-card drag-card-faction" style="border-left-color:${f.usePartyColor?p.color:f.color};">
-                    <!-- 행1: 드래그 핸들 + 색상 + 약칭 + 복제 + X -->
-                    <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
-                        <span class="drag-handle faction-drag-handle" title="${escapeHtmlText(i18n('sim.party.1'))}">⋮⋮</span>
-                        ${f.usePartyColor
-                            ? `<div style="width:28px;height:20px;background:${p.color};border:1px solid #444;flex-shrink:0;" title="${escapeHtmlText(i18n('sim.faction.7'))}"></div>`
-                            : `<div class="color-input-group" style="flex-shrink:0;">
-                                <input type="text" class="hex-input" value="${f.color}" onchange="updateFactionColorText(this,${pidArg},'${f.id}')">
-                                <input type="color" value="${f.color}" oninput="updateFactionColorPicker(this,${pidArg},'${f.id}')">
-                               </div>`}
-                        <input type="text" value="${escapeHtmlText(f.abbr||'')}" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.faction.8'))}"
-                            style="flex:1;min-width:0;font-size:0.85rem;text-align:center;color:#aaa;"
-                            onchange="updateFaction(${pidArg},'${f.id}','abbr',this.value.trim())">
-                        <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.faction.9'))}" onclick="duplicateFaction(${pidArg},'${f.id}')">⧉</button>
-                        <button data-ic class="remove-btn" onclick="removeFaction(${pidArg},'${f.id}')">✕</button>
-                    </div>
-                    <!-- 행2: 파벌명 -->
-                    <input type="text" value="${escapeHtmlText(f.name)}" placeholder="${escapeHtmlText(i18n('sim.faction.10'))}" style="width:100%;box-sizing:border-box;font-size:0.95rem;margin-bottom:5px;"
-                        onchange="updateFaction(${pidArg},'${f.id}','name',this.value)">
-                    <!-- 행3: 이념 (의석은 의회 탭에서) -->
-                    <div style="margin-bottom:5px;">
-                        ${ideologyPairHtml(f.ideologyId, v => `updateFaction(${pidArg},'${f.id}','ideologyId',${v})`, { excludeInd: false, selStyle: 'font-size:0.8rem;' })}
-                    </div>
-                    ${factionHomeHtml(p, f)}
-                    <!-- 행4: 색상 옵션 + 신당 분리 -->
-                    <div style="display:flex;gap:5px;">
-                        <label style="flex:1;display:flex;align-items:center;gap:5px;cursor:pointer;padding:3px 6px;background:#0a0c10;border:1px solid #222;font-size:0.78rem;color:#888;">
-                            <input type="checkbox" ${f.usePartyColor?'checked':''}
-                                onchange="updateFaction(${pidArg},'${f.id}','usePartyColor',this.checked)"> ${escapeHtmlText(i18n('sim.faction.11'))}
-                        </label>
-                        <button onclick="splitFaction(${pidArg},'${f.id}')"
-                            style="flex:1;background:transparent;border:1px solid #444;color:#888;font-family:inherit;font-size:0.78rem;padding:3px 6px;cursor:pointer;">${escapeHtmlText(i18n('sim.faction.12'))}</button>
-                    </div>
-                </div>`).join('');
-
-            return `<div style="margin-top:8px;border-top:1px dashed #222;padding-top:8px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                    <span style="color:#555;font-size:0.8rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.faction.13'))}</span>
-                    <button onclick="addFaction(${p.id})" style="background:transparent;border:1px solid #333;color:#666;font-family:inherit;font-size:0.78rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.faction.14'))}</button>
-                </div>
-                ${hasF ? `<div class="faction-view-mode" style="margin-bottom:6px;">
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="color:#777;font-size:0.76rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.faction.20'))}</span>
-                        <div class="system-radio-group" style="flex:1;margin:0;">
-                            <button type="button" class="system-radio-btn ${showsFactions(p) ? 'active' : ''}" onclick="setPartyFactionView(${pidArg},'faction')">${escapeHtmlText(i18n('sim.faction.21'))}</button>
-                            <button type="button" class="system-radio-btn ${showsFactions(p) ? '' : 'active'}" onclick="setPartyFactionView(${pidArg},'party')">${escapeHtmlText(i18n('sim.faction.22'))}</button>
-                        </div>
-                    </div>
-                    <div style="color:#555;font-size:0.72rem;margin-top:3px;">${escapeHtmlText(i18n(showsFactions(p) ? 'sim.faction.23' : 'sim.faction.24'))}</div>
-                </div>
-                <div class="faction-elec-mode" style="margin-bottom:6px;">
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="color:#777;font-size:0.76rem;flex-shrink:0;">${escapeHtmlText(i18n('sim.faction.15'))}</span>
-                        <div class="system-radio-group" style="flex:1;margin:0;">
-                            <button type="button" class="system-radio-btn ${p.factionElection === 'split' ? 'active' : ''}" onclick="setPartyFactionElection(${JSON.stringify(p.id).replace(/"/g, '&quot;')},'split')">${escapeHtmlText(i18n('sim.faction.16'))}</button>
-                            <button type="button" class="system-radio-btn ${p.factionElection !== 'split' ? 'active' : ''}" onclick="setPartyFactionElection(${JSON.stringify(p.id).replace(/"/g, '&quot;')},'merge')">${escapeHtmlText(i18n('sim.faction.17'))}</button>
-                        </div>
-                    </div>
-                    <div style="color:#555;font-size:0.72rem;margin-top:3px;">${p.factionElection === 'split'
-                        ? escapeHtmlText(i18n('sim.faction.18'))
-                        : escapeHtmlText(i18n('sim.faction.19'))}</div>
-                </div>` : ''}
-                <div id="factionList_${factionListKey(p.id)}">${factionCards}</div>${sumHtml}
-            </div>`;
         }
 
         // ===== 국가 > 부정선거 탭 =====
@@ -9821,7 +9723,7 @@
         function renderFraudTab() {
             const container = document.getElementById('fraudPartyList');
             if(!container) return;
-            const list = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
+            const list = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID);
             if(list.length === 0) { container.innerHTML = `<div class="fl-empty">${escapeHtmlText(i18n('sim.fraud.27'))}</div>`; return; }
             container.innerHTML = list.map(p => `
                 <div class="fl-card" style="--pc:${p.color};">
@@ -9835,126 +9737,6 @@
             `).join('');
         }
 
-        function renderPartyInfoList() {
-            const container = document.getElementById('partyInfoList');
-            if(!container) return;
-            container.innerHTML = '';
-            const hName = document.getElementById('houseNameInput')?.value || i18n('sim.contentSettings.5');
-            const sName = document.getElementById('senateNameInput')?.value || i18n('sim.contentSettings.6');
-            const isBi  = hasSenateChamber();
-            const isTri = hasThirdChamber();
-            const tName = document.getElementById('thirdNameInput')?.value || i18n('sim.contentSettings.7');
-            const sortBar = document.createElement('div');
-            sortBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:5px 8px;background:#0a0c10;border:1px solid #222;font-size:0.8rem;';
-            sortBar.innerHTML = `
-                <span style="color:${manualSort?'var(--tno-gold)':'#555'};">${manualSort?escapeHtmlText(i18n('sim.fraud.28')):escapeHtmlText(i18n('sim.fraud.29'))}</span>
-                <button onclick="autoSortParties()" style="background:transparent;border:1px solid ${manualSort?'var(--tno-gold)':'#333'};color:${manualSort?'var(--tno-gold)':'#444'};font-family:'NeoDunggeunmo','VT323',monospace;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.fraud.30'))}</button>
-            `;
-            container.appendChild(sortBar);
-            // 무소속 이념 슬롯은 원래 시스템이 자동 관리하는 가상 정당(getIndependentParty()) 하나만 있어야 하는데,
-            // 예전엔 이 목록의 이념 선택 드롭다운에 "무소속"이 실수로 노출되어 일반 정당에 잘못 지정될 수 있었음 —
-            // 그렇게 잘못 지정된 정당은 무소속으로 취급돼 이 목록에서 통째로 숨겨져 삭제할 방법이 없었으므로,
-            // 진짜 시스템 관리 무소속 정당(첫 번째로 찾은 것) 하나만 숨기고 나머지는 정상 노출해 삭제/재지정이 가능하게 함
-            const canonicalIndParty = parties.find(x => x.ideologyId === IND_IDEOLOGY_ID);
-            parties.forEach((p, idx) => {
-                if(p === canonicalIndParty) return; // 무소속은 정당>무소속 탭에서 별도 관리
-                const div = document.createElement('div');
-                div.className = `card-item drag-card-party ${p.isRuling?'is-ruling':''}`;
-                div.style.borderLeftColor = p.color;
-                const collapsed = p._collapsed ?? false;
-                const bodyId = `partyBody_${p.id}`;
-                div.innerHTML = `
-                    <!-- 행1: 드래그핸들 + 접기토글 + 색상 + 약칭 + X (항상 보임) -->
-                    <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
-                        <span class="drag-handle">⋮⋮</span>
-                        <span onclick="togglePartyCollapse(${p.id})" style="cursor:pointer;color:#888;font-size:0.85rem;user-select:none;flex-shrink:0;">${collapsed?'▶':'▼'}</span>
-                        <div class="color-input-group" style="flex-shrink:0;">
-                            <input type="text" class="hex-input" value="${p.color}" onchange="updatePartyColorText(this,${idx})">
-                            <input type="color" value="${p.color}" oninput="updatePartyColorPicker(this,${idx})">
-                        </div>
-                        <input type="text" value="${p.abbr||''}" onchange="updateParty(${idx},'abbr',this.value)" placeholder="${escapeHtmlText(i18n('sim.main.23'))}" title="${escapeHtmlText(i18n('sim.fraud.31'))}"
-                            ${p.status==='dissolved'?'disabled':''}
-                            style="flex:1;min-width:0;font-size:0.85rem;text-align:center;color:${p.status==='dissolved'?'var(--tno-alert)':'#aaa'};${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
-                        <button data-ic class="dup-btn" title="${escapeHtmlText(i18n('sim.fraud.32'))}" onclick="duplicateParty(${idx})">⧉</button>
-                        <button data-ic class="remove-btn" onclick="removeParty(${idx})">✕</button>
-                    </div>
-                    <!-- 행2: 당명 (항상 보임) -->
-                    <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-                        <input type="text" value="${p.name}" onchange="updateParty(${idx},'name',this.value)" placeholder="${escapeHtmlText(i18n('sim.fraud.33'))}"
-                            ${p.status==='dissolved'?'disabled':''}
-                            style="flex:1;min-width:0;font-size:1rem;box-sizing:border-box;${p.status==='dissolved'?'opacity:0.5;cursor:not-allowed;':''}">
-                        ${partyStatusBadge(p)}
-                    </div>
-                    <!-- 행3: 이념 (항상 보임) -->
-                    <div style="margin-bottom:6px;">
-                        ${ideologyPairHtml(p.ideologyId, v => `updateParty(${idx},'ideologyId',${v})`)}
-                    </div>
-                    <!-- 행3.5: 정당 상태 (항상 보임) -->
-                    <div style="margin-bottom:6px;">
-                        <select onchange="updatePartyStatus(${idx},this.value)" style="width:100%;">
-                            <option value="active" ${(!p.status||p.status==='active')?'selected':''}>${escapeHtmlText(i18n('sim.fraud.34'))}</option>
-                            <option value="banned" ${p.status==='banned'?'selected':''}>${escapeHtmlText(i18n('sim.vote.32'))}</option>
-                            <option value="dissolved" ${p.status==='dissolved'?'selected':''}>${escapeHtmlText(i18n('sim.export.3'))}</option>
-                        </select>
-                    </div>
-                    <!-- 이 아래부터 접기 대상 -->
-                    <div id="${bodyId}" style="display:${collapsed?'none':'block'};">
-                    <!-- 창당일 — 의회 › 세력 변화의 당 변화(계보도)가 이 날짜에서 시작 (js/history.js) -->
-                    <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#888;font-size:0.8rem;" title="${escapeHtmlText(i18n('sim.fraud.35'))}">
-                        <span style="flex-shrink:0;">${escapeHtmlText(i18n('sim.fraud.36'))}</span>
-                        <input type="${HemiCalendar.custom ? 'text' : 'date'}" data-hemi-date value="${p.founded||''}" placeholder="YYYY-MM-DD" onchange="updateParty(${idx},'founded',this.value)" style="flex:1;min-width:0;font-size:0.85rem;">
-                    </label>
-                    <!-- 소속 의원실 (세로 리스트, 이름이 길어도 안 깨짐) — 단원제면 선택할 게 없으므로 전체 숨김 -->
-                    ${isBi?`<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;">
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#aaa;font-size:0.85rem;padding:4px 6px;background:#0a0c10;border:1px solid #222;">
-                            <input type="checkbox" ${p.inHouse?'checked':''} onchange="togglePartyParticipation(${idx},'inHouse',this.checked);syncPartyChamberAll(${idx})"> ${hName}
-                        </label>
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#aaa;font-size:0.85rem;padding:4px 6px;background:#0a0c10;border:1px solid #222;">
-                            <input type="checkbox" ${p.inSenate?'checked':''} onchange="togglePartyParticipation(${idx},'inSenate',this.checked);syncPartyChamberAll(${idx})"> ${sName}
-                        </label>
-                        ${isTri?`<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#aaa;font-size:0.85rem;padding:4px 6px;background:#0a0c10;border:1px solid #222;">
-                            <input type="checkbox" ${p.inThird?'checked':''} onchange="togglePartyParticipation(${idx},'inThird',this.checked);syncPartyChamberAll(${idx})"> ${tName}
-                        </label>`:''}
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--tno-neon);font-size:0.85rem;padding:4px 6px;background:color-mix(in srgb, var(--tno-neon) 10%, transparent);border:1px solid var(--tno-neon-dim);">
-                            <input type="checkbox" id="partyChamberAll_${idx}" onchange="setAllPartyChambers(${idx},this.checked)"> ${escapeHtmlText(i18n('sim.contentVote.21'))}
-                        </label>
-                    </div>`:''}
-                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;padding:5px 8px;background:#0a0c10;border:1px solid #222;">
-                        <span style="color:#555;font-size:0.8rem;white-space:nowrap;">${escapeHtmlText(i18n('sim.fraud.37'))}</span>
-                        <div class="system-radio-group" style="margin-bottom:0;flex:1;">
-                            <button type="button" class="system-radio-btn ${(!p.hideStatsPhoto && !p.showLogoInStats)?'active':''}"
-                                onclick="setPartyStatsPhotoMode(${idx},'leader')" style="padding:4px 6px;font-size:0.8rem;">${escapeHtmlText(i18n('sim.fraud.38'))}</button>
-                            <button type="button" class="system-radio-btn ${(!p.hideStatsPhoto && p.showLogoInStats)?'active':''}"
-                                onclick="setPartyStatsPhotoMode(${idx},'logo')" style="padding:4px 6px;font-size:0.8rem;">${escapeHtmlText(i18n('sim.fraud.39'))}</button>
-                            <button data-ic type="button" class="system-radio-btn ${p.hideStatsPhoto?'active':''}"
-                                onclick="setPartyStatsPhotoMode(${idx},'none')" style="padding:4px 6px;font-size:0.8rem;flex:0.5;">✕</button>
-                        </div>
-                    </div>
-                    <textarea placeholder="${escapeHtmlText(i18n('sim.fraud.40'))}"
-                        style="width:100%;box-sizing:border-box;background:#000;border:1px solid #2a2a2a;color:#bbb;font-family:'NeoDunggeunmo','VT323',monospace;font-size:0.85rem;padding:6px;resize:vertical;min-height:60px;outline:none;line-height:1.5;"
-                        onchange="updateParty(${idx},'description',this.value)">${p.description||''}</textarea>
-                    ${renderFactionSection(p, idx)}
-                    </div>
-                `;
-                container.appendChild(div);
-                startDragReorder(div.querySelector('.drag-handle'), 'partyInfoList', '.drag-card-party', parties, renderPartyInfoList);
-                // 파벌 순서도 정당처럼 끌어서
-                div.querySelectorAll('.faction-drag-handle').forEach(h => startDragReorder(h, `factionList_${factionListKey(p.id)}`, '.drag-card-faction', p.factions, () => { renderPartyInfoList(); if(typeof renderLeaderList === 'function') renderLeaderList(); }));
-            });
-            // 전체 체크박스 초기 동기화
-            parties.forEach((p, idx) => syncPartyChamberAll(idx));
-        }
-
-        // 정당별 소속 의원실 "전체" 체크박스 동기화
-        function syncPartyChamberAll(idx) {
-            const p = parties[idx];
-            if(!p) return;
-            const chambers = chamberList();
-            const allBox = document.getElementById('partyChamberAll_'+idx);
-            if(!allBox) return;
-            const inKeys = { house:'inHouse', senate:'inSenate', third:'inThird' };
-            allBox.checked = chambers.every(c => p[inKeys[c]]);
-        }
         function setAllPartyChambers(idx, checked) {
             const p = parties[idx];
             if(!p) return;
@@ -9963,123 +9745,6 @@
                 p[key] = checked;
             });
             simulate(); refreshUI();
-        }
-
-        // ===== 정당 탭: 당수 =====
-        function renderLeaderList() {
-            const container = document.getElementById('leaderList');
-            if(!container) return;
-            container.innerHTML = '';
-            parties.forEach((p, idx) => {
-                const div = document.createElement('div');
-                div.className = `card-item ${p.isRuling?'is-ruling':''}`;
-                div.style.borderLeftColor = p.color;
-                const name = p.leaderName;
-                const photo = p.leaderPhoto||'';
-                const hasFactions = (p.factions||[]).length > 0;
-
-                // 원내대표 — 의회 안에서 당을 이끄는 사람 (당수와 따로 지정). 양원제 · 삼원제면 원마다 따로
-                const flChs = floorLeaderChambers(p);
-                const floorLeaderHtml = flChs.map(ch => {
-                    const fl = floorLeaderOf(p, ch);
-                    const flPhoto = fl.photo;
-                    const chArg = `'${ch}'`;
-                    const label = flChs.length > 1 || chamberList().length > 1 ? `원내대표 · ${escapeHtmlText(chamberDisplayName(ch))}` : '원내대표';
-                    return `<div class="dyn-row" style="display:flex;gap:8px;align-items:stretch;margin-top:8px;border-top:1px dashed #222;padding-top:8px;">
-                        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0;">
-                            <div class="leader-photo-box dyn-photo" data-ratio="0.8" title="클릭하여 사진 업로드" style="width:44px;height:55px;">
-                                ${flPhoto?`<img src="${flPhoto}" alt="원내대표">`:'<div class="photo-ph" style="font-size:0.9rem;">👤</div>'}
-                                <input type="file" accept="image/*" onchange="uploadFloorLeaderPhoto(this,${p.id},${chArg})">
-                            </div>
-                            <span style="font-size:0.65rem;color:#444;flex-shrink:0;max-width:72px;text-align:center;line-height:1.25;word-break:keep-all;">원내대표${label !== '원내대표' ? `<br>${escapeHtmlText(chamberDisplayName(ch))}` : ''}</span>
-                        </div>
-                        <div class="dyn-ref" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
-                            <input type="text" value="${escapeHtmlText(fl.name).replace(/"/g,'&quot;')}" placeholder="${label} 이름"
-                                style="background:#000;border:1px solid #2a2a2a;color:#ccc;font-family:inherit;font-size:0.88rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="setFloorLeader(${p.id},${chArg},'name',this.value);simulate();refreshUI();">
-                            ${flPhoto?`<button onclick="removeFloorLeaderPhoto(${p.id},${chArg})" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                            <div style="display:flex;gap:6px;">
-                                <select id="floorLeaderSeatSelect_${p.id}_${ch}"
-                                    style="flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                    ${partyMemberPickerOptionsHtml(p.id, chamberList().length > 1 ? ch : undefined)}
-                                </select>
-                                <button onclick="pasteFloorLeaderToSeat(${p.id},document.getElementById('floorLeaderSeatSelect_${p.id}_${ch}').value,${chArg})"
-                                    style="flex-shrink:0;background:transparent;border:1px solid #333;color:#6cf;font-family:inherit;font-size:0.72rem;padding:4px 8px;cursor:pointer;">붙여넣기</button>
-                            </div>
-                            <div style="color:#555;font-size:0.68rem;">◆ 위에서 의석을 고르고 "붙여넣기"를 누르면 이 원내대표의 이름·사진이 그 의석에 복사됩니다</div>
-                        </div>
-                    </div>`;
-                }).join('');
-
-                // 파벌 섹션 HTML
-                let factionHtml = '';
-                if(hasFactions) {
-                    const pIdx = idx;
-                    const fCards = (p.factions||[]).map(f => {
-                        const fPhoto = f.leaderPhoto||'';
-                        const fc = f.usePartyColor ? p.color : f.color;
-                        return `<div class="dyn-row" style="display:flex;gap:8px;align-items:stretch;margin-bottom:8px;padding:8px;background:#060810;border:1px solid #1e2030;border-left:3px solid ${fc};">
-                            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0;">
-                                <div class="leader-photo-box dyn-photo" data-ratio="0.8" style="width:44px;height:55px;">
-                                    ${fPhoto?`<img src="${fPhoto}" alt="">`:'<div class="photo-ph" style="font-size:0.9rem;">👤</div>'}
-                                    <input type="file" accept="image/*" onchange="uploadFactionPhoto(this,${pIdx},'${f.id}','leaderPhoto')">
-                                </div>
-                                <span style="font-size:0.65rem;color:#444;flex-shrink:0;">${escapeHtmlText(i18n('sim.contentParty.2'))}</span>
-                            </div>
-                            <div class="dyn-ref" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
-                                <div style="display:flex;align-items:center;gap:5px;">
-                                    <span style="width:8px;height:8px;background:${fc};border-radius:50%;flex-shrink:0;"></span>
-                                    <span style="color:#aaa;font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</span>
-                                </div>
-                                <input type="text" value="${f.leaderName||''}" placeholder="${escapeHtmlText(i18n('sim.leader.1'))}"
-                                    style="background:#000;border:1px solid #2a2a2a;color:#ccc;font-family:inherit;font-size:0.88rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                    onchange="updateFaction(${p.id},'${f.id}','leaderName',this.value)">
-                                ${fPhoto?`<button onclick="(()=>{const pp=parties[${pIdx}];const ff=pp.factions.find(x=>x.id==='${f.id}');if(ff){ff.leaderPhoto='';renderLeaderList();}})()"
-                                    style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.75rem;padding:2px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                            </div>
-                        </div>`;
-                    }).join('');
-                    factionHtml = `<div style="margin-top:8px;border-top:1px dashed #222;padding-top:6px;">
-                        <div style="color:#555;font-size:0.75rem;margin-bottom:5px;letter-spacing:1px;">${escapeHtmlText(i18n('sim.faction.13'))}</div>
-                        ${fCards}
-                    </div>`;
-                }
-
-                div.innerHTML = `
-                    <div class="dyn-row" style="display:flex;gap:10px;align-items:stretch;">
-                        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;">
-                            <div class="leader-photo-box dyn-photo" data-ratio="0.8" title="${escapeHtmlText(i18n('sim.contentPresident.1'))}" style="width:52px;height:65px;">
-                                ${photo?`<img src="${photo}" alt="${escapeHtmlText(i18n('sim.contentParty.2'))}">`:'<div class="photo-ph">👤</div>'}
-                                <input type="file" accept="image/*" onchange="uploadLeaderPhoto(this,${p.id})">
-                            </div>
-                            <span style="font-size:0.75rem;color:#444;flex-shrink:0;">${escapeHtmlText(i18n('sim.contentPresident.2'))}</span>
-                        </div>
-                        <div class="dyn-ref" style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
-                            <div style="display:flex;align-items:center;gap:6px;">
-                                <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
-                                <span style="color:var(--tno-neon);font-size:0.95rem;">${p.name}</span>
-                            </div>
-                            <input type="text" value="${name||''}" placeholder="${escapeHtmlText(i18n('sim.leader.2'))}"
-                                style="background:#000;border:1px solid #2a2a2a;color:#e0e0e0;font-family:inherit;font-size:0.95rem;padding:5px 8px;width:100%;box-sizing:border-box;"
-                                onchange="updateLeaderField(${p.id},'leaderName',this.value)">
-                            ${photo?`<button onclick="removeLeaderPhoto(${p.id})" style="background:transparent;border:1px solid #333;color:#555;font-family:inherit;font-size:0.8rem;padding:3px 8px;cursor:pointer;text-align:left;">${escapeHtmlText(i18n('sim.contentPresident.6'))}</button>`:''}
-                            <div style="display:flex;gap:6px;">
-                                <select id="leaderSeatSelect_${p.id}"
-                                    style="flex:1;min-width:0;box-sizing:border-box;background:#000;border:1px solid #333;color:#888;font-family:inherit;font-size:0.75rem;padding:4px;">
-                                    ${partyMemberPickerOptionsHtml(p.id)}
-                                </select>
-                                <button onclick="pasteLeaderToSeat(${p.id},document.getElementById('leaderSeatSelect_${p.id}').value)"
-                                    style="flex-shrink:0;background:transparent;border:1px solid #333;color:#6cf;font-family:inherit;font-size:0.72rem;padding:4px 8px;cursor:pointer;">${escapeHtmlText(i18n('sim.leader.3'))}</button>
-                            </div>
-                            <div style="color:#555;font-size:0.68rem;">${escapeHtmlText(i18n('sim.leader.4'))}</div>
-                        </div>
-                    </div>
-                    ${floorLeaderHtml}
-                    ${factionHtml}
-                `;
-                container.appendChild(div);
-            });
-            fitDynPhotos(container);
         }
 
         function removeLeaderPhoto(pid) {
@@ -10221,14 +9886,14 @@
             const popup = document.getElementById(ns+'FilterPopup');
             if(!popup) return;
             const st = memberFilterState[ns];
-            const chamberParties = parties.filter(p=>p[inKeyFor(ch)]);
+            const chamberParties = livingParties([...st.partyIds]).filter(p=>p[inKeyFor(ch)]);
             const usedIdeologyIds = [...new Set(chamberParties.flatMap(p => [p.ideologyId, ...(p.factions||[]).map(f=>f.ideologyId)]).filter(Boolean))];
             popup.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                     <span style="color:#888;font-size:0.78rem;letter-spacing:1px;">${escapeHtmlText(i18n('sim.mainContentSetup.2'))}</span>
                     <span onclick="clearMemberFilters('${ns}')" style="color:#666;font-size:0.72rem;cursor:pointer;text-decoration:underline;">${escapeHtmlText(i18n('sim.contentTable.2'))}</span>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;margin-bottom:10px;">
+                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;margin-bottom:10px;">
                     ${chamberParties.map(p => `
                         <label style="display:flex;align-items:center;gap:6px;font-size:0.83rem;color:#ccc;cursor:pointer;">
                             <input type="checkbox" ${st.partyIds.has(String(p.id))?'checked':''} onchange="toggleMemberFilterParty('${ns}','${p.id}',this.checked)">
@@ -10238,7 +9903,7 @@
                     `).join('') || `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.indep.2'))}</div>`}
                 </div>
                 <div style="color:#888;font-size:0.78rem;letter-spacing:1px;margin-bottom:6px;">${escapeHtmlText(i18n('sim.main.26'))}</div>
-                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;">
+                <div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;scrollbar-gutter:stable;">
                     ${ideologies.filter(i=>i.id!==IND_IDEOLOGY_ID).flatMap(i => {
                         const subs = (i.subs || []).filter(sb => usedIdeologyIds.includes(sb.id));
                         if(!usedIdeologyIds.includes(i.id) && !subs.length) return [];
@@ -10438,7 +10103,7 @@
                                 onchange="updateDistrictMember('${ch}','${key}','name',this.value)">
                             <select ${member.vacant?'disabled':''} onchange="updateDistrictMemberParty('${ch}','${key}',parseInt(this.value))"
                                 style="width:100%;background:#000;border:1px solid #333;color:var(--tno-gold);font-family:inherit;font-size:0.85rem;padding:4px;">
-                                ${parties.filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${member.partyId===p.id?'selected':''}>${p.name}</option>`).join('')}
+                                ${livingParties([member.partyId]).filter(p=>p[inKeyFor(ch)]).map(p=>`<option value="${p.id}" ${member.partyId===p.id?'selected':''}>${p.name}</option>`).join('')}
                             </select>
                             ${(party?.factions||[]).length>0?`
                             <select ${member.vacant?'disabled':''} onchange="updateDistrictMember('${ch}','${key}','factionId',this.value||null)"
@@ -11097,7 +10762,7 @@
                             <button onclick="removeCandidateUnion('${u.id}')" style="background:transparent;border:1px solid #663333;color:#cc6666;font-family:inherit;font-size:0.75rem;padding:4px 8px;cursor:pointer;white-space:nowrap;">${escapeHtmlText(i18n('sim.union.10'))}</button>
                         </div>
                         <div style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px;">
-                            ${parties.map(p => {
+                            ${livingParties(u.partyIds).map(p => {
                                 const on = u.partyIds.some(v => String(v) === String(p.id));
                                 return `<label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;color:${on ? 'var(--tno-text)' : '#777'};cursor:pointer;" title="${inOther(p.id) ? escapeHtmlText(i18n('sim.union.11')) : ''}">
                                     <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleCandidateUnionParty('${u.id}','${p.id}',this.checked)">
@@ -11541,7 +11206,7 @@
                 const seats = Math.max(0, parseInt(r.seats) || 0);
                 const res = r.seatResults || {};
                 const used = Object.values(res).reduce((a, b) => a + (b || 0), 0);
-                const shown = parties.filter(p => seats > 0 || res[p.id]);
+                const shown = parties.filter(p => res[p.id] || (seats > 0 && p.status !== 'dissolved'));
                 return `
                 <div class="region-seat-block" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
@@ -13214,7 +12879,7 @@
             return districtSeatListFrom(districtEffectiveBreakdown(ch)[key] || {});
         }
         function districtManualSeatsHtml(key, chambers, chLabel) {
-            const opts = sel => `<option value="">${escapeHtmlText(i18n('sim.district.24'))}</option>` + parties.map(p =>
+            const opts = sel => `<option value="">${escapeHtmlText(i18n('sim.district.24'))}</option>` + livingParties([sel]).map(p =>
                 `<option value="${p.id}" ${String(p.id) === String(sel) ? 'selected' : ''}>${escapeHtmlText(p.name)}</option>`).join('');
             return `
                 <div class="dist-manual" style="margin-bottom:10px;padding:8px;background:#0a0c10;border:1px solid #222;">
@@ -13821,7 +13486,7 @@
 
                 if(isAll) {
                     let bestParty = null, bestVal = -1;
-                    parties.forEach(p => {
+                    livingParties().forEach(p => {
                         const val = tendencyData[p.id]?.[key] || 0;
                         if(val > bestVal) { bestVal=val; bestParty=p; }
                     });
@@ -13898,11 +13563,11 @@
         function tendencyRenderViewButtons() {
             const box = document.getElementById('tendencyViewButtons');
             if(!box) return;
-            if(tendencyView !== 'all' && tendencyView !== 'overall' && !parties.some(p => p.id === tendencyView)) {
-                tendencyView = 'all'; // 선택돼 있던 정당이 삭제된 경우 대비
+            if(tendencyView !== 'all' && tendencyView !== 'overall' && !livingParties().some(p => p.id === tendencyView)) {
+                tendencyView = 'all'; // 선택돼 있던 정당이 삭제 · 해산된 경우 대비
             }
             box.innerHTML = '';
-            const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...parties.map(p => ({ key: p.id, label: p.name }))];
+            const opts = [{ key:'all', label:i18n('sim.contentVote.21') }, { key:'overall', label:i18n('sim.mainContentElection.1') }, ...livingParties().map(p => ({ key: p.id, label: p.name }))];
             opts.forEach(o => {
                 const btn = document.createElement('button');
                 btn.textContent = o.label;
@@ -14068,6 +13733,7 @@
             const tieScope = newTieScope();
             const fillMap = {};
             const titleMap = {};
+            const living = livingParties();
             (districtSvgMapFor(tendencySvgChamber)?.shapes || []).forEach(s => {
                 const key = s.key;
                 const nm = districtNames.house[key] || key;
@@ -14076,13 +13742,13 @@
                 let bestVal = -1, tied = [];
                 const eff = districtTendencyFor(key, tendencySvgChamber);
                 const fromRegion = eff.source === 'region' ? (" " + i18n('sim.district.37', { name: eff.region.name })) : '';
-                parties.forEach(p => {
+                living.forEach(p => {
                     const val = Number(eff.values[p.id]) || 0;
                     if(val > bestVal) { bestVal = val; tied = [p]; }
                     else if(val === bestVal && val > 0) tied.push(p);
                 });
                 // 툴팁에는 값이 매겨진 모든 정당의 %를 높은 순으로 나열 (경합이면 몇 당이 동률인지도 표시)
-                const breakdown = parties
+                const breakdown = living
                     .map(p => ({ p, val: Number(eff.values[p.id]) || 0 }))
                     .filter(e => e.val > 0)
                     .sort((a,b) => b.val - a.val)
@@ -14159,7 +13825,7 @@
                 <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;">
                     <span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>
                 </div>
-                ${parties.map(p => `
+                ${livingParties().map(p => `
                     <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;">
                         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                             <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
@@ -14195,7 +13861,7 @@
         // 지도 모양은 그대로이고 성향 값이나 고른 지역구만 바뀌었을 때 — 지도(종합 + 정당 수만큼)를 새로 만들지 않고 색 · 선택 표시만 고친다.
         // 지역구 250곳 · 정당 20개면 도형 5천 개를 값 하나 고칠 때마다 새로 만들던 것. 조건이 조금이라도 다르면 false → 처음부터 그린다
         let tendencyDrawn = null; // { chamber, map, partyKey, maps: [{ wrap, party, getFill, live, label }] }
-        const tendencyPartyKey = () => parties.map(p => p.id + p.color + p.name).join('|');
+        const tendencyPartyKey = () => livingParties().map(p => p.id + p.color + p.name).join('|');
         function tendencyQuickRepaint() {
             const d = tendencyDrawn;
             if(!d || tendencySvgMode === 'region' || d.chamber !== tendencySvgChamber || d.map !== districtSvgMapFor(tendencySvgChamber) || d.partyKey !== tendencyPartyKey()) return false;
@@ -14269,7 +13935,7 @@
             const partyGroup = document.createElement('div');
             partyGroup.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
             container.appendChild(partyGroup);
-            parties.forEach(p => {
+            livingParties().forEach(p => {
                 const pf = tendencySvgBuildPartyFill(p), live = { title: pf.getTitle };
                 const pWrap = document.createElement('div');
                 pWrap.style.cssText = 'margin-bottom:12px;';
@@ -14338,7 +14004,7 @@
                 <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;padding:0 2px;margin-bottom:4px;color:#555;font-size:0.8rem;">
                     <span>${escapeHtmlText(i18n('sim.fraud.33'))}</span><span style="text-align:center;">${escapeHtmlText(i18n('sim.district.46'))}</span>
                 </div>
-                ${parties.map(p => `
+                ${livingParties().map(p => `
                     <div style="display:grid;grid-template-columns:1fr 75px;gap:6px;margin-bottom:7px;align-items:center;">
                         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                             <span style="width:10px;height:10px;background:${p.color};border-radius:50%;flex-shrink:0;"></span>
@@ -14401,7 +14067,7 @@
             partyGroup.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
             container.appendChild(partyGroup);
 
-            parties.forEach(p => {
+            livingParties().forEach(p => {
                 partyGroup.appendChild(tendencyBuildPartyWrap(p, allCvs));
             });
 
@@ -14621,7 +14287,7 @@
             const inKey = inKeyFor(chamber);
             // 활동 금지된 정당은 저장된 수치와 무관하게 실제 반영(막대·계산)에서는 0으로 취급
             const allEntries = [
-                ...parties.filter(p => p[inKey]).map(p => ({ id: p.id, prob: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0), color: p.color })),
+                ...livingParties().filter(p => p[inKey]).map(p => ({ id: p.id, prob: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0), color: p.color })),
                 { id: '__swing__', prob: Math.max(0, store['__swing__']?.prob||0), color: null }
             ];
             const total = allEntries.reduce((s,e)=>s+e.prob,0) || 1;
@@ -14714,7 +14380,7 @@
         // 특정 원의 "지지율 분포" 바 HTML — 지지율 탭의 설정용 바와 선거 탭의 읽기전용 바가 함께 사용
         function buildProbBarHtml(chamber, opts = {}) {
             const inKey = inKeyFor(chamber);
-            const chamberParties = parties.filter(p => p[inKey]);
+            const chamberParties = livingParties().filter(p => p[inKey]);
 
             let lblHtml = '';
             chamberParties.forEach(p => {
@@ -14960,7 +14626,7 @@
             container.appendChild(headerRow);
 
             // ── 정당 행 (무소속 제외, 현재 탭 의원실에 참여하는 정당만) ──────────────
-            const regularParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
+            const regularParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
             const indPartyForElec = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]);
             const ch = elecProbChamber;
             regularParties.forEach(p => {
@@ -15585,7 +15251,7 @@
         function regionAutoVoteWeights(chamber, districtKeys) {
             if(districtKeys.length === 0) return parties.map(p => ({ id:p.id, w:0 }));
             return parties.map(p => {
-                if(p.status === 'banned') return { id:p.id, w:0 };
+                if(p.status === 'banned' || p.status === 'dissolved') return { id:p.id, w:0 };
                 let sum = 0;
                 districtKeys.forEach(k => {
                     sum += districtMapMode === 'svg' ? districtTendencyValue(k, chamber, p.id) : (tendencyData[p.id]?.[k]||0);
@@ -15595,7 +15261,7 @@
         }
         function regionManualVoteWeights(chamber, regionId) {
             const store = (regionVoteStore[chamber]||{})[regionId] || {};
-            return parties.map(p => ({ id:p.id, w: p.status==='banned' ? 0 : Math.max(0, store[p.id]?.prob||0) }));
+            return parties.map(p => ({ id:p.id, w: (p.status==='banned' || p.status==='dissolved') ? 0 : Math.max(0, store[p.id]?.prob||0) }));
         }
         function getRegionVoteWeights(chamber, regionId, districtKeys) {
             return (regionVoteMode[chamber]==='manual') ? regionManualVoteWeights(chamber, regionId) : regionAutoVoteWeights(chamber, districtKeys);
@@ -15788,7 +15454,7 @@
             if(list.length === 0) { panel.innerHTML = `<div style="color:#444;font-size:0.78rem;">${escapeHtmlText(i18n('sim.union.46'))}</div>`; return; }
             if(!regionVoteStore[ch]) regionVoteStore[ch] = {};
             const inKey = inKeyFor(ch);
-            const votingParties = parties.filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
+            const votingParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
             panel.innerHTML = list.map(r => {
                 if(!regionVoteStore[ch][r.id]) regionVoteStore[ch][r.id] = {};
                 const store = regionVoteStore[ch][r.id];
@@ -17365,7 +17031,7 @@
                     leaderName = party?.leaderName || '';
                     floorLeaderName = floorLeaderOf(party, /senate/i.test(id) ? 'senate' : /third/i.test(id) ? 'third' : 'house').name; // 그 원의 원내대표
                     isIndependentCard = party?.ideologyId === IND_IDEOLOGY_ID;
-                    // 무소속은 개별 의원만 있고 당대표 개념이 없으므로, 당수 탭에 값이 들어있어도
+                    // 무소속은 개별 의원만 있고 당대표 개념이 없으므로, 정당 파일에 값이 들어있어도
                     // (대선/총리 후보 지정 등 다른 용도로 쓰일 수 있음) 이 통계 카드에는 항상 숨김
                     if(isIndependentCard) { hidePhotoBox = true; photo = ''; leaderName = ''; floorLeaderName = ''; }
                 }

@@ -10,6 +10,8 @@
     <script src="js/calendar.js"></script>
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
+    <script src="js/new-save.js"></script>
+    <script src="js/save-list.js"></script>
     <script src="js/dialogs.js"></script>
     <script src="js/settings-window.js"></script>
     <script src="js/theme-show.js"></script>
@@ -27,6 +29,7 @@
     <link rel="stylesheet" href="css/index.css">
     <link rel="stylesheet" href="css/loadbar.css">
     <link rel="stylesheet" href="css/settings.css">
+    <link rel="stylesheet" href="css/save-list.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
@@ -39,6 +42,7 @@
     <script src="js/tutorial.js"></script>
     <script src="js/credits.js"></script>
 
+    <script src="js/feature-rules.js"></script>
     <script src="js/devmode.js" data-rules></script>
     <script src="js/challenge-data.js"></script>
     <script src="js/campaign-clock.js"></script>
@@ -62,7 +66,7 @@
                 <span class="alert-text">ENCRYPTION ACTIVE</span>
             </div>
             <h1 class="home-title">Hemicycle</h1>
-            <div class="home-subtitle" data-i18n="home.subtitle">We the People : A House Divided</div>
+            <div class="home-subtitle" data-i18n="home.subtitle">We the People : Power to the People</div>
             <div class="home-stage" data-i18n-title="home.stage.tip" title="지금은 공개 베타 테스트 기간이에요 — 기능과 세이브 형식이 바뀔 수 있어요">OPEN BETA TEST · OBT</div>
             <script>
                 // Steam 데모 빌드 (tools/build-demo.js)
@@ -127,7 +131,7 @@
                 <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.start">시작하기</span><span class="home-menu-desc" data-i18n="home.menu.startDesc">새 게임 · 이어하기 · 시나리오</span></span>
                 <span class="home-menu-chev" aria-hidden="true">›</span>
             </a>
-            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정), 옆의 작은 버튼은 부가 기능(만들기 · 언어) -->
+            <!-- 큰 버튼은 플레이(시작하기 · 튜토리얼 · 설정 · 종료), 옆의 작은 버튼은 부가 기능(만들기 · 언어 · 로드맵) -->
             <div class="home-menu-row">
                 <button type="button" class="home-menu-item" id="homeTutorialBtn" onclick="openTutorialModal()">
                     <span class="home-menu-icon" aria-hidden="true"><svg data-px="cap" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.500 21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/></svg></span>
@@ -153,11 +157,29 @@
                 <div class="home-lang-menu" id="homeLangMenu" style="display:none;" role="menu"></div>
                 <input type="file" id="langPackFileInput" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="importLangPack(this)">
             </div>
+            <!-- 종료는 앱에만 (웹은 창을 닫을 수 없다) — 웹에서는 로드맵이 이 줄을 다 쓴다 -->
+            <div class="home-menu-row" id="homeLastRow">
+                <button type="button" class="home-menu-item" id="homeQuitBtn" onclick="window.hemicycleDesktop.quitApp()" hidden>
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="power" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500v8"/><path d="M7.200 6.300a7.500 7.500 0 1 0 9.600 0"/></svg></span>
+                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.quit">종료</span><span class="home-menu-desc" data-i18n="home.menu.quitDesc">게임 끝내기</span></span>
+                    <span class="home-menu-chev" aria-hidden="true">›</span>
+                </button>
+                <button type="button" class="home-lang-btn home-side-btn" id="homeRoadmapSide" onclick="openRoadmap()" data-i18n-title="home.menu.roadmapDesc" title="앞으로의 계획과 바뀐 점" hidden>
+                    <svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg>
+                    <span class="home-lang-code" data-i18n="home.menu.roadmap">로드맵</span>
+                </button>
+                <button type="button" class="home-menu-item" id="homeRoadmapBtn" onclick="openRoadmap()">
+                    <span class="home-menu-icon" aria-hidden="true"><svg data-px="flag" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.500h13l-2.500 4 2.500 4H5"/></svg></span>
+                    <span class="home-menu-text"><span class="home-menu-label" data-i18n="home.menu.roadmap">로드맵</span><span class="home-menu-desc" data-i18n="home.menu.roadmapDesc">앞으로의 계획과 바뀐 점</span></span>
+                    <span class="home-menu-chev" aria-hidden="true">›</span>
+                </button>
+            </div>
+            <script>if (window.hemicycleDesktop && window.hemicycleDesktop.quitApp) { homeQuitBtn.hidden = homeRoadmapSide.hidden = false; homeRoadmapBtn.hidden = true; }</script>
         </nav>
 
         <div class="home-meta">
-            <div id="homeVersion">VERSION: v1.7.3 · v0.3.2 (OBT)</div>
-            <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.3 · v0.3.2 (DEMO)';</script>
+            <div id="homeVersion">VERSION: v1.7.4 · v0.3.2 (OBT)</div>
+            <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.4 · v0.3.2 (DEMO)';</script>
             <div>BUILD: 2026-12-24</div>
             <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
@@ -257,29 +279,34 @@
                             <input type="text" id="newSaveNameInput" data-i18n-placeholder="saveSelect.blank.placeholder" placeholder="예: 2차 총선 직후" maxlength="40" onkeydown="if(event.key==='Enter'){event.preventDefault();startNewSave();}">
                             <button class="menu-btn save-select-start-btn" onclick="startNewSave()" data-i18n="saveSelect.blank.start">생성 후 시작</button>
                         </div>
+                        <!-- 프리셋 · 빈 세이브를 어느 메뉴로 열지 (js/new-save.js) -->
+                        <div class="ss-mode">
+                            <div class="save-select-col-title" id="ssModeTitle" data-i18n="saveSelect.mode">메뉴</div>
+                            <div class="settings-label" data-i18n="saveSelect.mode.note">프리셋과 빈 세이브를 이 메뉴로 엽니다. 게임 안 사이드바에서 언제든 바꿀 수 있어요</div>
+                            <div class="ss-mode-row" role="group" aria-labelledby="ssModeTitle" data-pick="menuMode">
+                                <button type="button" data-value="simple" onclick="pickNewSave('menuMode','simple')"><b data-i18n="sim.sidenav.modeSimple">간단</b><span data-i18n="saveSelect.mode.simple">자주 쓰는 화면만</span></button>
+                                <button type="button" data-value="full" onclick="pickNewSave('menuMode','full')"><b data-i18n="sim.sidenav.modeFull">전체</b><span data-i18n="saveSelect.mode.full">모든 화면</span></button>
+                            </div>
+                        </div>
+                        <!-- 정당 화면 — 기존 카드 / 목록과 파일(베타) -->
+                        <div class="ss-mode">
+                            <div class="save-select-col-title" id="ssPartyTitle" data-i18n="saveSelect.party">정당 화면</div>
+                            <div class="settings-label" data-i18n="saveSelect.party.beta">목록과 파일은 베타 버전입니다. 아직 다듬는 중이라 바뀔 수 있어요</div>
+                            <div class="ss-mode-row" role="group" aria-labelledby="ssPartyTitle" data-pick="partyUi">
+                                <button type="button" data-value="cards" onclick="pickNewSave('partyUi','cards')"><b data-i18n="saveSelect.party.cards">기존 카드</b><span data-i18n="saveSelect.party.cards.d">정당마다 카드 한 장</span></button>
+                                <button type="button" data-value="file" onclick="pickNewSave('partyUi','file')"><b><span data-i18n="saveSelect.party.file">목록과 파일</span> <i class="beta-tag">BETA</i></b><span data-i18n="saveSelect.party.file.d">한 줄씩 보고, 누르면 열기</span></button>
+                            </div>
+                        </div>
                     </section>
                 </div>
             </div>
             <div class="save-select-panel" data-ss-panel="continue">
-                <div class="save-select-search save-select-panel-top">
-                    <input type="search" id="saveSearchInput" data-i18n-placeholder="saveSelect.search" placeholder="세이브 검색" maxlength="40" oninput="renderSaveSelectList()">
-                </div>
-                <div class="save-select-columns">
-                    <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.favorites">★ 즐겨찾기</div>
-                        <div class="save-select-list" id="saveFavList"></div>
-                    </section>
-                    <section class="save-select-col">
-                        <div class="save-select-col-title" data-i18n="saveSelect.saves">일반 세이브</div>
-                        <div class="save-select-list" id="saveSelectList"></div>
-                    </section>
-                </div>
-                <div class="save-select-panel-foot">
+                <div class="sl-bar">
+                    <div class="save-select-search"><input type="search" id="saveSearchInput" data-i18n-placeholder="saveSelect.search" data-i18n-aria-label="saveSelect.search" placeholder="세이브 검색" aria-label="세이브 검색" maxlength="40" oninput="renderSaveSelectList()"></div>
                     <input type="file" id="saveFileInput" accept=".hemi,.json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="importSaveFile(this)">
-                    <button class="save-select-item save-select-import-btn" onclick="document.getElementById('saveFileInput').click()">
-                        <span class="save-select-item-name" data-i18n="saveSelect.importFile">📁 저장 파일(.hemi) 불러오기</span>
-                    </button>
+                    <button type="button" class="sl-import" onclick="document.getElementById('saveFileInput').click()" data-i18n="saveSelect.importFile">파일(.hemi) 불러오기</button>
                 </div>
+                <div class="sl-list" id="saveSelectList"></div>
             </div>
         </div>
     </div>
@@ -368,7 +395,7 @@
 
         // 미리보기(Teaser) 세이브 — 티저 화면은 저장 공간이 따로라(js/main.js LS_PREFIX "hemicycleTeaserV2-번호:") 여기서 보이지 않았다.
         // 개발자 모드가 켜져 있으면(티저 화면을 열 수 있을 때) 일반 세이브와 같은 카드로 섞어 보여 주고, 고르면 그 티저 화면에서 이어 한다.
-        // 미리보기의 세이브를 고르는 중 (index.html?teaser=74#saves — 개발자 모드에서만): 여기서 시작하는 것은 모두 그 티저 화면으로 간다
+        // 미리보기의 세이브를 고르는 중 (index.html?teaser=75#saves — 개발자 모드에서만): 여기서 시작하는 것은 모두 그 티저 화면으로 간다
         let previewTarget = null;
         try { const tid = new URLSearchParams(location.search).get('teaser'); if(tid && window.HemiDev) previewTarget = HemiDev.target = HemiDev.teasers.find(t => t.id === tid) || null; } catch(e) {}
         const gamePage = () => previewTarget ? previewTarget.file : 'main.html';
@@ -377,7 +404,7 @@
         const teaserOf = id => (window.HemiDev && HemiDev.anyOn() ? HemiDev.teasers.find(t => t.id === id) : null);
         // 본 게임에 들어가 화면을 없앤 미리보기(1.6.1 teaser61 · 1.6.2 teaser62 · 1.6.3 teaser63 · 1.6.4 teaser64 · 1.6.5 teaser65) — 그 저장 공간에 남은 세이브를 본 게임 세이브 목록으로 옮긴다
         // (세이브 형식은 그대로 열림: js/people.js · js/coup.js · js/revolution.js · js/siege.js · js/history.js가 예전 teaser61 ~ teaser65 칸도 읽음). 저장 공간이 모자라 못 옮기면 다음에 다시.
-        const MERGED_TEASERS = ['61', '62', '63', '64', '65', '66', '67', '68', '69', '73'];
+        const MERGED_TEASERS = ['61', '62', '63', '64', '65', '66', '67', '68', '69', '73', '74'];
         function migrateMergedTeaserSaves() {
             MERGED_TEASERS.forEach(tid => {
                 const key = TEASER_PREFIX(tid) + SAVE_SLOTS_KEY;
@@ -421,47 +448,8 @@
             renderSaveSelectList();
         }
 
-        function renderSaveSelectList() {
-            const favBox = document.getElementById('saveFavList');
-            const container = document.getElementById('saveSelectList');
-            const all = loadSaveSlotsForMenu().concat(previewTarget ? targetSlots() : loadTeaserSlotsForMenu());
-            const fav = loadFavorites();
-            const query = (document.getElementById('saveSearchInput')?.value || '').trim().toLowerCase();
-            const byTime = (a, b) => new Date(b.savedAt||0) - new Date(a.savedAt||0);
-            const matches = s => !query || String(s.name || '').toLowerCase().includes(query);
-            const named = all.slice().sort(byTime);
-            // 왼쪽 단: 즐겨찾기한 세이브, 오른쪽 단: 나머지 (둘 다 최근 저장 순)
-            const favs = named.filter(n => fav.has(n.id)), rest = named.filter(n => !fav.has(n.id));
-            const card = s => {
-                const isFav = fav.has(s.id);
-                const ingame = saveIngameDate(s.state);
-                const tz = s.teaserId ? `, '${s.teaserId}'` : '';
-                const where = s.teaserId ? ` · ${escapeSaveName((teaserOf(s.teaserId) || {}).title || 'Teaser')}` : '';
-                // 카드 한 장 = 세이브 하나: 이름 · 게임 속 날짜 / 설명란에 마지막으로 저장한 실제 시각
-                return `
-                <div class="save-select-row">
-                    <button class="save-fav-btn${isFav ? ' on' : ''}" onclick="toggleFavorite('${s.id}')" title="${escapeSaveName(isFav ? i18n('saveSelect.fav.remove') : i18n('saveSelect.fav.add'))}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
-                    <div class="save-select-item preset-card save-card">
-                        <button class="save-card-main" onclick="continueSave('${s.id}'${tz})">
-                            <span class="preset-card-top">
-                                <span class="save-select-item-name" translate="no">${escapeSaveName(s.name)}</span>
-                                ${ingame ? `<span class="preset-card-date">${escapeSaveName(ingame)}</span>` : ''}
-                            </span>
-                            <span class="preset-card-desc">${saveRealTime(s.savedAt)}${where}</span>
-                        </button>
-                    </div>
-                    <button class="save-del-btn" onclick="deleteSaveFromMenu(event, '${s.id}'${tz})" title="${escapeSaveName(i18n('saveSelect.deleteTip'))}" aria-label="${escapeSaveName(i18n('common.delete'))}">${TRASH_ICON}</button>
-                </div>`;
-            };
-            const fill = (box, list, emptyAll, emptyQuery) => {
-                if(!box) return;
-                const shown = list.filter(matches);
-                box.innerHTML = shown.length ? shown.map(card).join('')
-                    : `<div class="save-select-empty">${list.length ? emptyQuery : emptyAll}</div>`;
-            };
-            fill(favBox, favs, i18n('saveSelect.empty.favorites'), i18n('common.noResults'));
-            fill(container, rest, i18n(all.length ? (favs.length ? 'saveSelect.empty.rest' : 'saveSelect.empty.saves') : 'saveSelect.empty.first'), i18n('common.noResults'));
-        }
+        // 목록 그리기 · 이름 바꾸기는 js/save-list.js
+        function renderSaveSelectList() { HemiSaveList.render(); }
 
         // 세이브 안의 게임 속 날짜 (연호 · 연 · 월 · 일) — 날짜를 정하지 않은 세이브는 빈칸
         function saveIngameDate(state) {
@@ -598,6 +586,7 @@
             document.getElementById('saveSearchInput').value = '';
             renderSaveSelectList();
             renderPresetSelectList();
+            pickNewSave();
             // 처음 열 때: 세이브가 있으면 이어하기, 없으면 새로 시작 (지난번에 고른 탭이 있으면 그 탭)
             let last = null;
             try { last = localStorage.getItem('hemiSaveSelectTab'); } catch(e) {}
@@ -609,6 +598,12 @@
             document.getElementById('ssFirstHint').hidden = hasSaves || !window.HemiTutorial || !!previewTarget || HemiTutorial.catalog().some(l => l.done);
             switchSaveSelectTab(tab || (last === 'continue' && !hasSaves ? 'new' : last) || (hasSaves ? 'continue' : 'new'), true);
             document.getElementById('saveSelectOverlay').style.display = 'flex';
+        }
+
+        // 새 세이브의 메뉴 · 정당 화면 — 고르면 다음에도 그대로 (인자 없이 부르면 표시만)
+        function pickNewSave(key, value) {
+            if(key) HemiNewSave[key] = value;
+            document.querySelectorAll('.ss-mode-row button').forEach(b => { const on = b.dataset.value === HemiNewSave[b.parentElement.dataset.pick]; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
         }
 
         function switchSaveSelectTab(tab, silent) {
@@ -813,7 +808,7 @@
             const cur = getLang();
             const list = HemiLang.list();
             const curItem = list.find(l => l.code === cur);
-            if(codeEl) codeEl.textContent = (cur === 'kr' ? 'KO' : cur.toUpperCase());
+            if(codeEl) codeEl.textContent = (/^ko/.test(cur) ? 'KR' : /^ja/.test(cur) ? 'JP' : cur.toUpperCase());
             menu.innerHTML = list.map(l => `
                 <button type="button" class="home-lang-item${l.code === cur ? ' active' : ''}" role="menuitemradio" aria-checked="${l.code === cur}" onclick="pickHomeLang('${l.code}')">
                     <span>${l.name.replace(/[<>&]/g, '')}</span>${l.code === cur ? '<span class="home-lang-check">✓</span>' : ''}${l.installed ? `<span data-ic class="home-lang-remove" role="button" title="${escapeSaveName(i18n('home.lang.remove'))}" onclick="removeHomeLangPack(event, '${l.code}')">✕</span>` : ''}${l.external ? `<span class="home-lang-src">${i18n(l.external === 'workshop' ? 'common.source.workshop' : 'common.source.mods')}</span>` : ''}

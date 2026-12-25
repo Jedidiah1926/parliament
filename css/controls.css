@@ -135,7 +135,7 @@ html[data-theme-mode="dark"] .hemi-pop { box-shadow: 0 10px 30px rgba(0, 0, 0, .
 @keyframes hemiPopInUp { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .hemi-pop { animation: none; } }
 
-.hemi-pop-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px; box-sizing: border-box; }
+.hemi-pop-list { overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: 4px; box-sizing: border-box; }
 .hemi-pop-item { display: flex; align-items: center; gap: 12px; padding: 6px 10px; cursor: pointer; border-radius: var(--pp-r); }
 .hemi-pop-text { flex: 1; min-width: 0; overflow-wrap: anywhere; color: inherit; }
 .hemi-pop-item::after { content: ''; flex: 0 0 auto; width: 5px; height: 9px; margin: -3px 3px 0 0; }

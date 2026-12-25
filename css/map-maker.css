@@ -92,7 +92,7 @@ body:has(.mm-selbar:not([hidden])) .mm-hint { display: none; }
 @media (max-width: 1240px) { .mm-hint { display: none; } }
 
 /* 지도를 열기 전 · 파일을 끌어다 놓는 동안 */
-.mm-empty { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; overflow: auto; }
+.mm-empty { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; overflow: auto; scrollbar-gutter: stable; }
 .mm-drop { width: min(620px, 100%); padding: 38px 32px 28px; border: 2px dashed var(--k-line); background: var(--k-panel); text-align: center; }
 .mm-drop > svg { color: var(--k-accent); }
 .mm-drop h2 { margin: 12px 0 6px; font-size: 20px; }
@@ -106,7 +106,7 @@ html[data-theme-family="modern"] .mm-drop h2 { font-size: 18px; font-weight: 700
 body.mm-dragover .mm-main::after { content: ''; position: absolute; inset: 8px; z-index: 9; border: 2px dashed var(--k-accent); background: color-mix(in srgb, var(--k-accent) 10%, transparent); pointer-events: none; }
 
 /* 그림 자동 추적 */
-.mm-trace { position: absolute; z-index: 6; right: 14px; top: 14px; width: 268px; max-height: calc(100% - 90px); overflow-y: auto; padding: 12px 14px 14px; background: var(--k-panel); border: 1px solid var(--k-line); box-shadow: var(--k-float); display: flex; flex-direction: column; gap: 11px; }
+.mm-trace { position: absolute; z-index: 6; right: 14px; top: 14px; width: 268px; max-height: calc(100% - 90px); overflow-y: auto; scrollbar-gutter: stable; padding: 12px 14px 14px; background: var(--k-panel); border: 1px solid var(--k-line); box-shadow: var(--k-float); display: flex; flex-direction: column; gap: 11px; }
 html[data-theme-family="modern"] .mm-trace { border-radius: var(--m-radius); box-shadow: var(--k-float) !important; }
 .mm-trace-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; }
 .mm-trace-head .mm-btn { min-height: 26px; width: 26px; }

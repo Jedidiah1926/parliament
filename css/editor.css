@@ -5,6 +5,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; }
+html { scrollbar-gutter: stable; } /* 목록을 거르거나 단을 접어 스크롤이 사라져도 화면이 옆으로 움직이지 않게 */
 body { background: var(--tno-bg); color: var(--tno-text); font-family: 'NeoDunggeunmo', 'VT323', monospace; font-size: 15px; line-height: 1.45; padding: 16px; }
 .scn-frame { max-width: 1320px; margin: 0 auto; background: var(--tno-panel); border: 2px solid var(--tno-border); box-shadow: 0 0 15px color-mix(in srgb, var(--tno-neon) 10%, transparent); }
 .scn-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 2px solid var(--tno-neon);
@@ -93,7 +94,7 @@ html[data-theme-family="modern"] .scn-card:has([data-add="failures"]) .scn-cond 
 .cpe-node { position: absolute; cursor: grab; user-select: none; touch-action: none; }
 .cpe-node.sel { outline: 2px dashed var(--tno-gold); outline-offset: 3px; } .cpe-node.drag { opacity: .8; cursor: grabbing; z-index: 5; }
 .cpe-node-ico { font-size: 1rem; }
-.cpe-side { position: sticky; top: 10px; max-height: calc(100vh - 40px); overflow: auto; }
+.cpe-side { position: sticky; top: 10px; max-height: calc(100vh - 40px); overflow: auto; scrollbar-gutter: stable; }
 .cpe-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .cpe-chip { cursor: pointer; font: inherit; font-size: .74rem; padding: 2px 8px; background: transparent; border: 1px solid #3a3f46; color: #999; } .cpe-chip.on { border-color: var(--tno-neon); color: #fff; background: color-mix(in srgb, var(--tno-neon) 18%, transparent); }
 .cpe-crisis { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }

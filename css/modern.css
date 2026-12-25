@@ -127,7 +127,6 @@ html[data-theme-family="modern"] a { color: var(--m-info); }
 /* ======== GENERATED: hardcoded retro color -> token remap (class rules) ======== */
 html[data-theme-family="modern"] .lang-select-btn:not(:where([style*="background"])),
 html[data-theme-family="modern"] .menu-btn:not(:where([style*="background"])),
-html[data-theme-family="modern"] .save-fav-btn:not(:where([style*="background"])),
 html[data-theme-family="modern"] .save-select-item:not(:where([style*="background"])) {
     background: color-mix(in srgb, var(--m-text) 4%, transparent) !important;
 }
@@ -231,7 +230,6 @@ html[data-theme-family="modern"] .order-btn:not(:where([style*="border-bottom"])
 html[data-theme-family="modern"] .rd-card:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .rd-title:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .ruling-selector:not(:where([style*="border-bottom"])),
-html[data-theme-family="modern"] .save-select-item-auto:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .save-tab-new-menu-item:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .save-tab-preset-item:not(:where([style*="border-bottom"])),
 html[data-theme-family="modern"] .seat-info-card-header:not(:where([style*="border-bottom"])),
@@ -305,7 +303,6 @@ html[data-theme-family="modern"] .nation-flag-banner:not(:where([style*="border-
 html[data-theme-family="modern"] .order-btn:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .rd-card:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .ruling-selector:not(:where([style*="border-left"])),
-html[data-theme-family="modern"] .save-select-item-auto:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .stat-block:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-left"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-left"])),
@@ -373,7 +370,6 @@ html[data-theme-family="modern"] .nation-flag-banner:not(:where([style*="border-
 html[data-theme-family="modern"] .order-btn:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .rd-card:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .ruling-selector:not(:where([style*="border-right"])),
-html[data-theme-family="modern"] .save-select-item-auto:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .save-tab-new:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .save-tab:not(:where([style*="border-right"])),
 html[data-theme-family="modern"] .stat-block:not(:where([style*="border-right"])),
@@ -444,7 +440,6 @@ html[data-theme-family="modern"] .nation-flag-banner:not(:where([style*="border-
 html[data-theme-family="modern"] .order-btn:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .rd-card:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .ruling-selector:not(:where([style*="border-top"])),
-html[data-theme-family="modern"] .save-select-item-auto:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .stat-block:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .stat-leader-photo:not(:where([style*="border-top"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style*="border-top"])),
@@ -529,7 +524,6 @@ html[data-theme-family="modern"] .member-filter-btn:not(:where([style^="color"],
 html[data-theme-family="modern"] .nation-name-disp:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .party-status-badge.status-dissolved:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .preset-card-desc:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .save-select-import-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .save-tab-new-input-wrap button:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .seat-info-card-header button:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .sub-tab-btn-3:hover:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
@@ -555,9 +549,7 @@ html[data-theme-family="modern"] .log-sub:not(:where([style^="color"],[style*=";
 html[data-theme-family="modern"] .maintenance-eta:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .rd-version-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .remove-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .save-fav-btn:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .save-select-empty:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
-html[data-theme-family="modern"] .save-select-item-time:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .save-tab-close:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .save-tab-new:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
 html[data-theme-family="modern"] .save-tab-preset-empty:not(:where([style^="color"],[style*=";color"],[style*="; color"],[style*=" color"])),
@@ -2518,8 +2510,7 @@ html[data-theme-family="modern"] .save-select-modal {
 html[data-theme-family="modern"] .save-select-head { background: none !important; color: var(--m-text) !important; border-bottom: 1px solid var(--m-border) !important; font-weight: 700; }
 html[data-theme-family="modern"] .save-select-item { background: var(--m-surface-2) !important; border: none !important; border-radius: var(--m-radius); }
 html[data-theme-family="modern"] .save-select-item:hover { background: var(--m-surface-3) !important; }
-html[data-theme-family="modern"] .save-select-start-btn,
-html[data-theme-family="modern"] .save-select-import-btn { border-radius: var(--m-radius) !important; }
+html[data-theme-family="modern"] .save-select-start-btn { border-radius: var(--m-radius) !important; }
 
 /* 로드맵 (roadmap.css) */
 html[data-theme-family="modern"] .rd-frame {
@@ -2611,6 +2602,13 @@ html[data-theme-family="modern"] body.has-side-nav.side-nav-collapsed .side-nav 
 html[data-theme-family="modern"] .mn-search { margin: 0 4px 12px; } /* 묶음 상자와 같은 좌우 여백 */
 html[data-theme-family="modern"] .mn-search input { background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm); box-shadow: none; padding: 7px 10px 7px 38px; font-size: 13px; }
 html[data-theme-family="modern"] .mn-search input:focus { border-color: var(--m-border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-text) 8%, transparent); }
+html[data-theme-family="modern"] .mn-mode { margin: -4px 4px 10px; border-color: var(--m-border-strong); border-radius: var(--m-radius-sm); }
+html[data-theme-family="modern"] .mn-mode button { color: var(--m-text-3); font-size: 13px; }
+html[data-theme-family="modern"] .mn-mode button:hover { color: var(--m-text); }
+html[data-theme-family="modern"] .mn-mode button.active { background: var(--m-accent); color: var(--m-on-accent); }
+html[data-theme-family="modern"] :is(.mn-mode button, .mn-more):focus-visible { outline-color: var(--m-text); }
+html[data-theme-family="modern"] .mn-more { color: var(--m-text-3); font-size: 12px; }
+html[data-theme-family="modern"] .mn-more:hover { color: var(--m-text); }
 html[data-theme-family="modern"] .mn-search-icon { left: 15px; color: var(--m-text-3); opacity: 1; }
 html[data-theme-family="modern"] .mn-search-results { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius); box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; }
 html[data-theme-family="modern"] .mn-search-item { border: none; border-radius: var(--m-radius-sm); color: var(--m-text); }
@@ -2748,7 +2746,6 @@ html[data-theme-family="modern"] .save-select-tabs { border-bottom-color: var(--
 html[data-theme-family="modern"] .save-select-tab { border-radius: 0 !important; background: none !important; color: var(--m-text-3); font-size: 14px; font-weight: 600; letter-spacing: 0; text-shadow: none; }
 html[data-theme-family="modern"] .save-select-tab:hover { color: var(--m-text-2); }
 html[data-theme-family="modern"] .save-select-tab.active { color: var(--m-text); border-bottom-color: var(--m-text); text-shadow: none; }
-html[data-theme-family="modern"] .save-select-panel-foot { border-top-color: var(--m-border); }
 html[data-theme-family="modern"] .tut-card-no { color: var(--m-text-3); }
 html[data-theme-family="modern"] .tut-card-check { color: var(--m-success); }
 html[data-theme-family="modern"] .tut-card-done .save-select-item-name { color: var(--m-text-2); }
@@ -2763,6 +2760,14 @@ html[data-theme-family="modern"] .save-select-search input:focus,
 html[data-theme-family="modern"] .save-select-new-row input:focus { border-color: var(--m-text-3) !important; box-shadow: var(--m-ring) !important; }
 html[data-theme-family="modern"] .save-select-start-btn { background: var(--m-accent) !important; color: var(--m-on-accent) !important; font-size: 14px; }
 html[data-theme-family="modern"] .save-select-start-btn:hover { background: var(--m-accent) !important; color: var(--m-on-accent) !important; opacity: .86; }
+html[data-theme-family="modern"] .ss-mode-row button { background: var(--m-surface); border-color: var(--m-border-strong); border-radius: var(--m-radius); color: var(--m-text); }
+html[data-theme-family="modern"] .ss-mode-row b { font-size: 14px; font-weight: 600; }
+html[data-theme-family="modern"] .ss-mode-row span { font-size: 12.5px; color: var(--m-text-3); }
+html[data-theme-family="modern"] .ss-mode-row b span { font-size: inherit; color: inherit; }
+html[data-theme-family="modern"] .beta-tag { border: 0; border-radius: var(--m-radius-sm); background: color-mix(in srgb, var(--m-gold) 16%, transparent); color: var(--m-gold); font-size: 11px; font-weight: 600; }
+html[data-theme-family="modern"] .ss-mode-row button:hover, html[data-theme-family="modern"] .ss-mode-row button:focus-visible { border-color: var(--m-text-3); }
+html[data-theme-family="modern"] .ss-mode-row button.active { border-color: var(--m-accent); box-shadow: inset 0 0 0 1px var(--m-accent); }
+html[data-theme-family="modern"] .ss-mode-row button.active b { color: var(--m-text); }
 html[data-theme-family="modern"] .preset-card-desc { color: var(--m-text-3) !important; font-size: 12.5px; }
 html[data-theme-family="modern"] .preset-credit:hover, html[data-theme-family="modern"] .preset-credit:focus-visible { color: var(--m-text); }
 html[data-theme-family="modern"] .preset-credit-tip { background: var(--m-surface, #fff); border: 1px solid var(--m-border, #ddd); color: var(--m-text-2, #333); border-radius: var(--m-radius-sm); box-shadow: var(--m-shadow-lg); font-size: 12.5px; }
@@ -2779,16 +2784,23 @@ html[data-theme-family="modern"] .preset-badge {
 html[data-theme-family="modern"] .preset-card-new { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-gold-fill) 45%, transparent) !important; }
 html[data-theme-family="modern"] .preset-card-updated { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-success) 45%, transparent) !important; }
 html[data-theme-family="modern"] .preset-badge-updated { background: color-mix(in srgb, var(--m-success) 16%, transparent); color: var(--m-success) !important; }
-html[data-theme-family="modern"] .save-fav-btn {
-    background: var(--m-surface-2) !important;
-    border: none !important;
-    border-radius: var(--m-radius);
-    color: var(--m-text-4) !important;
-}
-html[data-theme-family="modern"] .save-fav-btn:hover { color: var(--m-gold) !important; background: var(--m-surface-3) !important; }
-html[data-theme-family="modern"] .save-fav-btn.on { color: var(--m-gold) !important; background: color-mix(in srgb, var(--m-gold-fill) 14%, var(--m-surface-2)) !important; }
-html[data-theme-family="modern"] .save-del-btn { background: var(--m-surface-2) !important; border: none !important; border-radius: var(--m-radius); color: var(--m-text-4) !important; }
-html[data-theme-family="modern"] .save-del-btn:hover { color: var(--m-danger) !important; background: color-mix(in srgb, var(--m-danger) 12%, var(--m-surface-2)) !important; }
+html[data-theme-family="modern"] .sl-import { border-color: var(--m-border-strong); border-radius: var(--m-radius); color: var(--m-text); font-size: 13.5px; font-weight: 600; }
+html[data-theme-family="modern"] .sl-import:hover, html[data-theme-family="modern"] .sl-import:focus-visible { border-color: var(--m-text-3); color: var(--m-text); background: var(--m-surface-2); }
+html[data-theme-family="modern"] .sl-title { color: var(--m-text-3); font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
+html[data-theme-family="modern"] .sl-row { border-bottom-color: var(--m-border); }
+html[data-theme-family="modern"] .sl-row:not(.sl-hero):is(:hover, :focus-within) { background: var(--m-surface-2); }
+html[data-theme-family="modern"] .sl-open:focus-visible { outline-color: var(--m-text-3); }
+html[data-theme-family="modern"] .sl-hemi { color: var(--m-border-strong); }
+html[data-theme-family="modern"] .sl-name b { font-size: 15px; font-weight: 600; } html[data-theme-family="modern"] .sl-row:hover .sl-name b { color: var(--m-text); }
+html[data-theme-family="modern"] .sl-meta { color: var(--m-text-3); font-size: 12.5px; }
+html[data-theme-family="modern"] .sl-tag { border: none; border-radius: var(--m-radius-sm); background: var(--m-surface-3); color: var(--m-text-2); font-size: 11px; font-weight: 600; padding: 2px 7px; }
+html[data-theme-family="modern"] .sl-tool { border-radius: var(--m-radius-sm); color: var(--m-text-4); }
+html[data-theme-family="modern"] .sl-tool:is(:hover, :focus-visible) { border-color: transparent; background: var(--m-surface-3); color: var(--m-text); }
+html[data-theme-family="modern"] .sl-fav:is(:hover, .on) { color: var(--m-gold); } html[data-theme-family="modern"] .sl-del:is(:hover, :focus-visible) { color: var(--m-danger); }
+html[data-theme-family="modern"] .sl-hero { border: 1px solid var(--m-border); border-radius: var(--m-radius-lg); background: var(--m-surface-2); }
+html[data-theme-family="modern"] .sl-hero:is(:hover, :focus-within) { background: var(--m-surface-3); }
+html[data-theme-family="modern"] .sl-hero .sl-text small { color: var(--m-text-3); font-size: 12.5px; letter-spacing: 0; } html[data-theme-family="modern"] .sl-hero .sl-name b { font-size: 20px; font-weight: 700; }
+html[data-theme-family="modern"] .sl-go { border-radius: var(--m-radius); background: var(--m-accent); color: var(--m-on-accent); font-size: 14px; font-weight: 600; }
 html[data-theme-family="modern"] .save-select-close { border-radius: var(--m-radius-sm); border-color: var(--m-border) !important; color: var(--m-text-2) !important; background: transparent !important; }
 html[data-theme-family="modern"] :is(#saveSelectOverlay, #tutorialOverlay) > .save-select-modal { padding: 0 !important; overflow: hidden; }
 html[data-theme-family="modern"] .save-rename-input { padding: 3px 8px !important; font-size: 13px; border-radius: var(--m-radius-sm) !important; }
@@ -2875,10 +2887,3 @@ html[data-theme-family="modern"] .preset-badge-soon { background: var(--m-surfac
 html[data-theme-family="modern"] .save-tab-preset-date { color: var(--m-text-3); }
 html[data-theme-family="modern"] .save-tab-preset-badge { border: none; border-radius: var(--m-radius-lg); padding: 1px 7px; background: color-mix(in srgb, var(--m-gold-fill) 18%, transparent); color: color-mix(in srgb, var(--m-gold-fill) 75%, var(--m-text)); font-weight: 600; text-shadow: none; }
 html[data-theme-family="modern"] .save-tab-preset-badge.updated { background: color-mix(in srgb, var(--m-success) 16%, transparent); color: var(--m-success); }
-html[data-theme-family="modern"] .save-card { padding: 0 !important; }
-html[data-theme-family="modern"] .save-card:hover { background: var(--m-surface-2) !important; }
-html[data-theme-family="modern"] .save-card-main:hover, html[data-theme-family="modern"] .save-card-auto:hover { background: var(--m-surface-3); border-radius: var(--m-radius); }
-html[data-theme-family="modern"] .save-card-main:hover .save-select-item-name { color: var(--m-text); }
-html[data-theme-family="modern"] .save-card-sep { border-top: 1px solid var(--m-border); margin: 0 12px; }
-html[data-theme-family="modern"] .save-card-auto { color: var(--m-text-3); font-size: 12.5px; }
-html[data-theme-family="modern"] .save-card-auto:hover { color: var(--m-text); }

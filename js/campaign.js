@@ -770,7 +770,7 @@
         .cp-node-detail { border: 1px solid #2a2f36; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
         .cp-hint { padding: 4px 2px; }
         .cp-overlay { position: fixed; inset: 0; z-index: 100003; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.82); }
-        .cp-super { --cp-c: var(--tno-gold, #ffd700); width: 660px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; background: #0b0d12; color: #ddd; border: 2px solid var(--cp-c); padding: 22px 26px; text-align: center; box-shadow: 0 0 40px color-mix(in srgb, var(--cp-c) 30%, transparent); }
+        .cp-super { --cp-c: var(--tno-gold, #ffd700); width: 660px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; scrollbar-gutter: stable; background: #0b0d12; color: #ddd; border: 2px solid var(--cp-c); padding: 22px 26px; text-align: center; box-shadow: 0 0 40px color-mix(in srgb, var(--cp-c) 30%, transparent); }
         .cp-super-img { width: 100%; max-height: 300px; object-fit: cover; margin-bottom: 12px; border: 1px solid #333; }
         .cp-super-title { margin: 6px 0 14px; font-size: 1.8rem; font-weight: normal; color: var(--cp-c); letter-spacing: 1px; }
         .cp-super-body { text-align: left; line-height: 1.8; font-size: .92rem; } .cp-super-body p { margin: 0 0 10px; }

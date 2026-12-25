@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 자동 생성 파일: main.html을 고친 뒤 `npm run build:teaser`로 다시 만드세요 (tools/build-teaser.js) — teaser75.html = main.html + 미리보기(js/preview/kit.js + js/preview/rules.js + js/preview/econ-forecast.js + js/preview/civil.js + js/preview/localgov.js, 1.7.5 지방정부) -->
+<!-- 자동 생성 파일: main.html을 고친 뒤 `npm run build:teaser`로 다시 만드세요 (tools/build-teaser.js) — teaser75.html = main.html + 미리보기(js/preview/rules.js + js/preview/localgov.js, 1.7.5 지방정부) -->
 <html lang="ko" data-app-mode="teaser" data-teaser="75">
 <head>
     <meta charset="UTF-8">
@@ -15,6 +15,8 @@
     <script src="js/desktopsaves.js"></script>
     <script src="js/official.js"></script>
     <script src="js/uimode.js"></script>
+    <script src="js/new-save.js"></script>
+    <script src="js/save-list.js"></script>
     <script src="js/thememode.js"></script>
     <script src="js/dialogs.js"></script>
     <!-- 번역 엔진은 앞에서 — 뒤의 스크립트가 처음 그릴 때부터 i18n()을 쓸 수 있게 (js/lang.js) -->
@@ -35,9 +37,11 @@
     <link rel="stylesheet" href="css/tutorial.css">
     <link rel="stylesheet" href="css/popvote.css">
     <link rel="stylesheet" href="css/help.css">
+    <link rel="stylesheet" href="css/save-list.css">
     <link rel="stylesheet" href="css/scrollbars.css">
     <link rel="stylesheet" href="css/controls.css">
     <link rel="stylesheet" href="css/modern.css">
+    <link rel="stylesheet" href="css/party-file.css">
     <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
     <link rel="stylesheet" href="fonts/hemi-icons/style.css"><!-- 이모지 자리에 직접 그린 아이콘 (tools/icons.txt) — 글꼴 정의 뒤에 와야 한다 -->
     <link rel="stylesheet" href="css/icons.css">
@@ -295,7 +299,7 @@
 
     <!-- 합당 대화상자 (흡수합당 / 신설합당) -->
     <div id="partyMergeOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:6000;align-items:center;justify-content:center;" onclick="if(event.target===this) closePartyMergeDialog();">
-        <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:460px;max-width:92vw;max-height:88vh;overflow-y:auto;font-family:'NeoDunggeunmo','VT323',monospace;">
+        <div style="background:#0a0c10;border:1px solid var(--tno-neon);box-shadow:0 0 16px color-mix(in srgb, var(--tno-neon) 30%, transparent);padding:20px;width:460px;max-width:92vw;max-height:88vh;overflow-y:auto;scrollbar-gutter:stable;font-family:'NeoDunggeunmo','VT323',monospace;">
             <div style="color:var(--tno-neon);font-size:1rem;margin-bottom:14px;letter-spacing:1px;" data-i18n="sim.main.17">▌ 합당</div>
             <div class="sub-tab-container-3" style="margin-bottom:10px;">
                 <button class="sub-tab-btn-3 active" id="mergeModeAbsorbBtn" onclick="setPartyMergeMode('absorb')" data-i18n="sim.main.18">흡수합당</button>
@@ -376,7 +380,7 @@
                 <div class="sub-tab-container">
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','assembly')" id="subTabAssembly" data-i18n="sim.mainContentSetup.1">의장 · 표시</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','ideology')" id="subTabIdeology" data-i18n="sim.main.26">이념</button>
-                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party')" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
+                    <button class="sub-tab-btn active" onclick="switchSubTab('setup','party');window.HemiPartyFile&&HemiPartyFile.tab()" id="subTabParty" data-i18n="sim.mainContentSetup.2">정당</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','settings')" id="subTabSettings" data-i18n="sim.mainContentSetup.3">의석 · 원 구성</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','coalition')" id="subTabCoalition" data-i18n="sim.mainContentSetup.4">집권과 연정</button>
                     <button class="sub-tab-btn" onclick="switchSubTab('setup','members')" id="subTabMembers" data-i18n="sim.mainContentSetup.5">지역구 의원</button>
@@ -390,26 +394,31 @@
                 </div>
 
                 <!-- 정당 탭 (내부 탭: 정보/당수/로고) -->
+                <!-- 정당: 기존 카드(js/party-cards.js) 또는 한 줄 목록과 정당 파일(js/party-file.js, 베타) -->
                 <div id="contentParty" class="sub-tab-content active">
-                    <div class="sub-tab-container-3">
-                        <button class="sub-tab-btn-3 active" onclick="switchPartyGroupInnerTab('info')" id="innerTabPartyInfo" data-i18n="sim.contentParty.1">정보</button>
-                        <button class="sub-tab-btn-3" onclick="switchPartyGroupInnerTab('leader')" id="innerTabPartyLeader" data-i18n="sim.contentParty.2">당수</button>
-                        <button class="sub-tab-btn-3" onclick="switchPartyGroupInnerTab('logo')" id="innerTabPartyLogo" data-i18n="sim.contentParty.3">로고</button>
+                    <div id="partyListBar" class="pf-bar">
+                        <input type="search" id="partySearch" autocomplete="off" spellcheck="false" data-i18n-placeholder="sim.partyFile.find" data-i18n-aria-label="sim.partyFile.find" placeholder="정당 찾기">
+                        <select id="partySort" data-i18n-aria-label="sim.partyFile.sort">
+                            <option value="seats" data-i18n="sim.partyFile.sortSeats">의석순</option>
+                            <option value="support" data-i18n="sim.partyFile.sortSupport">지지율순</option>
+                            <option value="name" data-i18n="sim.partyFile.sortName">이름순</option>
+                            <option value="order" data-i18n="sim.partyFile.sortOrder">자리 순서</option>
+                        </select>
+                        <button type="button" class="add-btn" onclick="addParty('house')" data-i18n="sim.partyFile.add">+ 정당</button>
                     </div>
-
-                    <div id="innerContentPartyInfo" class="sub-tab-content active">
-                        <div id="partyInfoList"></div>
-                        <button class="add-btn" onclick="addParty('house')" data-i18n="sim.contentParty.4">[+] 정당 추가</button>
-                        <button class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button>
-                    </div>
-
-                    <div id="innerContentPartyLeader" class="sub-tab-content">
-                        <div id="leaderList"></div>
-                    </div>
-
-                    <!-- 로고: 정당 · 파벌 로고 올리기 (의회 구성 카드의 로고는 보기만) -->
-                    <div id="innerContentPartyLogo" class="sub-tab-content">
-                        <div id="partyLogoList"></div>
+                    <div id="partyInfoList"></div>
+                    <div id="partyListFoot">
+                        <button type="button" class="add-btn" id="partyAddCard" onclick="addParty('house')" data-i18n="sim.contentParty.4">[+] 정당 추가</button>
+                        <button type="button" class="add-btn" onclick="openPartyMergeDialog()" data-i18n="sim.contentParty.5">[⇄] 합당 (흡수합당 · 신설합당)</button>
+                        <!-- 이 세이브의 정당 화면 — 새 세이브는 시작하기 창에서 고른다 -->
+                        <div id="partyUiPick" class="pf-ui-pick">
+                            <div class="pf-sub" id="partyUiTitle" data-i18n="saveSelect.party">정당 화면</div>
+                            <div class="system-radio-group" role="group" aria-labelledby="partyUiTitle">
+                                <button type="button" class="system-radio-btn" data-party-ui="cards" onclick="changeSaveView({ partyUi: 'cards' })" data-i18n="saveSelect.party.cards">기존 카드</button>
+                                <button type="button" class="system-radio-btn" data-party-ui="file" onclick="changeSaveView({ partyUi: 'file' })"><span data-i18n="saveSelect.party.file">목록과 파일</span> <i class="beta-tag">BETA</i></button>
+                            </div>
+                            <div class="pf-dim" data-i18n="saveSelect.party.beta">목록과 파일은 베타 버전입니다. 아직 다듬는 중이라 바뀔 수 있어요</div>
+                        </div>
                     </div>
                 </div>
 
@@ -2002,11 +2011,13 @@
     <script src="js/news.js"></script>
     <script src="js/media.js"></script>
     <script src="js/party-politics.js"></script>
-    <script src="js/preview/kit.js"></script>
+    <script src="js/feature-rules.js"></script>
+    <script src="js/feature-kit.js"></script>
+    <script src="js/civil.js"></script>
     <script src="js/preview/rules.js"></script>
-    <script src="js/preview/econ-forecast.js"></script>
-    <script src="js/preview/civil.js"></script>
     <script src="js/preview/localgov.js"></script>
+    <script src="js/party-cards.js"></script>
+    <script src="js/party-file.js"></script>
     <script src="js/challenge.js"></script>
     <script src="js/time-mode.js"></script>
     <script src="js/campaign-clock.js"></script>

@@ -3,6 +3,7 @@
 //  - 말풍선: title 속성을 data-hemi-tip으로 옮겨 기본 말풍선을 끄고, 마우스를 올리면 테마색 말풍선을 띄운다
 //  - HemiUI.alert(msg, opts) → Promise (확인을 누르면 끝남) · window.alert도 이것으로 대신한다
 //  - HemiUI.confirm(msg, opts) → Promise<boolean> (confirm은 멈춰 기다릴 수 없으므로 await로 써야 한다)
+//  - HemiUI.prompt(msg, value, opts) → Promise<string | null> (취소하면 null) — 글자 한 줄 받기. opts.maxLength
 //  - opts: { title, okText, cancelText, tone: 'info' | 'warn' | 'danger' }
 (function () {
     if (window.HemiUI) return;
@@ -56,7 +57,11 @@ html[data-theme-family="modern"] .hemi-tip::before { border: none; }
 .hemi-dialog.tone-warn { --hemi-dlg-c: var(--tno-gold, #ffd700); }
 .hemi-dialog.tone-danger { --hemi-dlg-c: #ff5555; }
 .hemi-dialog-title { color: var(--hemi-dlg-c); font-size: 1.05rem; margin-bottom: 10px; letter-spacing: 1px; }
-.hemi-dialog-msg { font-size: 0.95rem; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; max-height: 60vh; overflow-y: auto; }
+.hemi-dialog-msg { font-size: 0.95rem; line-height: 1.6; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; max-height: 60vh; overflow-y: auto; scrollbar-gutter: stable; }
+.hemi-dialog-input { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 9px 11px; background: #050608; border: 1px solid #333; color: inherit; font: inherit; }
+.hemi-dialog-input:focus { outline: none; border-color: var(--hemi-dlg-c); }
+html[data-theme-family="modern"] .hemi-dialog-input { background: var(--m-surface); border: 1px solid var(--m-border-strong); border-radius: var(--m-radius); color: var(--m-text); }
+html[data-theme-family="modern"] .hemi-dialog-input:focus { border-color: var(--m-text-3); box-shadow: var(--m-ring); }
 .hemi-dialog-actions { display: flex; gap: 8px; margin-top: 20px; }
 .hemi-dialog-btn {
     flex: 1; padding: 9px 12px; cursor: pointer; font: inherit; font-size: 0.95rem;
@@ -258,6 +263,11 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
         msg.className = 'hemi-dialog-msg';
         msg.textContent = t(job.message);
         box.appendChild(msg);
+        let input = null;
+        if (job.prompt) {
+            input = document.createElement('input'); input.type = 'text'; input.className = 'hemi-dialog-input'; input.value = job.value; input.maxLength = job.opts.maxLength || 200; input.setAttribute('aria-label', t(job.message));
+            box.appendChild(input);
+        }
         const actions = document.createElement('div');
         actions.className = 'hemi-dialog-actions';
         const ok = document.createElement('button');
@@ -281,7 +291,7 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
             overlay.remove();
             open = null;
             if (prevFocus && prevFocus.focus && prevFocus.isConnected) try { prevFocus.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
-            job.resolve(job.confirm ? result : undefined);
+            job.resolve(job.prompt ? (result ? input.value : null) : job.confirm ? result : undefined);
             runNext();
         };
         // 창이 떠 있는 동안 Esc/Enter는 이 창만 처리 (뒤 화면의 단축키로 새지 않게)
@@ -290,8 +300,8 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
             else if (e.key === 'Enter' && document.activeElement !== cancel) { e.preventDefault(); e.stopPropagation(); close(true); }
             else if (e.key === 'Tab') {
                 e.preventDefault();
-                const btns = cancel ? [ok, cancel] : [ok];
-                const i = btns.indexOf(document.activeElement);
+                const btns = [input, ok, cancel].filter(Boolean);
+                const i = Math.max(0, btns.indexOf(document.activeElement));
                 btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length].focus();
             } else e.stopPropagation();
         };
@@ -301,11 +311,11 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
         document.addEventListener('keydown', onKey, true);
         (document.body || document.documentElement).appendChild(overlay);
         open = job;
-        (job.opts.danger || job.opts.focusCancel) && cancel ? cancel.focus() : ok.focus();
+        if (input) { input.focus(); input.select(); } else (job.opts.danger || job.opts.focusCancel) && cancel ? cancel.focus() : ok.focus();
     }
-    function enqueue(message, opts, confirm) {
+    function enqueue(message, opts, confirm, more) {
         return new Promise(resolve => {
-            queue.push({ message: message == null ? '' : String(message), opts: opts || {}, confirm, resolve });
+            queue.push({ message: message == null ? '' : String(message), opts: opts || {}, confirm, resolve, ...more });
             if (document.body) runNext();
             else document.addEventListener('DOMContentLoaded', runNext, { once: true });
         });
@@ -314,6 +324,7 @@ html[data-theme-family="modern"] .hemi-dialog-btn.cancel:hover, html[data-theme-
     window.HemiUI = {
         alert: (message, opts) => enqueue(message, opts, false),
         confirm: (message, opts) => enqueue(message, opts, true),
+        prompt: (message, value, opts) => enqueue(message, opts, true, { prompt: true, value: value == null ? '' : String(value) }),
     };
     // 기존 코드의 alert()도 테마 창으로 — 알림 뒤의 코드는 기다리지 않고 바로 이어진다(기존 호출은 모두 알림 후 return)
     window.alert = message => { window.HemiUI.alert(message); };

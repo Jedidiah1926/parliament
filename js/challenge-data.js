@@ -9,8 +9,8 @@
         ['ruling_seats', i18n('maker.challengeData.17')], ['approval', i18n('sim.news.11')], ['economy', i18n('maker.challengeData.18')], ['date_after', i18n('maker.challengeData.19')],
         ['party_status', i18n('maker.challengeData.20')], ['flag', i18n('maker.challengeData.21')], ['var', i18n('maker.challengeData.22')], ['custom', i18n('maker.challengeData.23')],
     ];
-    // 다음 업데이트의 조건 (js/preview/rules.js) — 개발자 모드가 켜져 있을 때만 고를 수 있다. 종류 이름은 'pv:' + 조건 이름
-    const PV = window.HemiPreviewRules || null, PV_KINDS = PV ? PV.list('cond').map(k => ['pv:' + k, PV.label(k, 'cond')]) : [], pvKey = kind => (/^pv:/.test(kind || '') ? kind.slice(3) : '');
+    // 기능별 조건 (js/feature-rules.js — 개발자 모드가 켜져 있으면 다음 업데이트의 js/preview/rules.js도). 종류 이름은 'pv:' + 조건 이름
+    const PV = window.HemiFeatureRules || null, PV_KINDS = PV ? PV.groups('cond').map(([title, list]) => [title, list.map(([k, l]) => ['pv:' + k, l])]) : [], pvKey = kind => (/^pv:/.test(kind || '') ? kind.slice(3) : '');
     const KIND_LABEL = Object.fromEntries(KINDS);
     const partyLabel = v => ({ ruling: i18n('maker.challengeData.24'), largest: i18n('maker.challengeData.25'), opposition: i18n('maker.challengeData.26') }[v] || v || '?');
     const opLabel = o => (OPS.find(x => x[0] === o) || ['', ''])[1];

@@ -1,0 +1,32 @@
+/* ===== 세이브 목록 — 시작하기 › 이어하기(js/save-list.js)와 게임 안의 저장 창(js/main.js renderSaveSlotList)이 함께 쓴다. 라이트 · 다크는 css/modern.css ===== */
+.sl-bar { display: flex; gap: 8px; padding: 16px 22px 12px; flex: 0 0 auto; }
+.sl-bar .save-select-search { flex: 1; min-width: 0; } .sl-bar .save-select-search input { margin: 0; height: 40px; }
+.sl-import { flex: 0 0 auto; height: 40px; padding: 0 14px; background: none; border: 1px solid var(--tno-border); color: var(--tno-text); font: inherit; font-size: .9rem; cursor: pointer; }
+.sl-import:hover, .sl-import:focus-visible { border-color: var(--tno-neon); color: var(--tno-neon); outline: none; }
+.sl-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 0 calc(22px - var(--sb-size)) 20px 22px; }
+.sl-title { margin: 18px 0 4px; font-size: .82rem; font-weight: normal; letter-spacing: 1px; color: #8a94a3; }
+.sl-row { display: flex; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--tno-border) 45%, transparent); }
+.sl-row:hover, .sl-row:focus-within { background: color-mix(in srgb, var(--tno-neon) 6%, transparent); }
+.sl-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 11px 6px 11px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sl-open:focus-visible { outline: 1px solid var(--tno-neon); outline-offset: -1px; }
+.sl-hemi { flex: 0 0 auto; color: #333a44; }
+.sl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.sl-text small { font-size: .78rem; color: var(--tno-gold); letter-spacing: 1px; }
+.sl-name { display: flex; align-items: center; gap: 8px; min-width: 0; } .sl-name b { font-size: 1.02rem; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-row:hover .sl-name b { color: var(--tno-neon); }
+.sl-tag { flex: 0 0 auto; font-size: .72rem; padding: 1px 6px; border: 1px solid var(--tno-border); color: #9aa4ad; }
+.sl-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .82rem; color: #8a94a3; }
+.sl-tools { flex: 0 0 auto; display: flex; gap: 2px; padding-right: 6px; }
+.sl-tool { width: 34px; height: 34px; padding: 0; background: none; border: 1px solid transparent; color: #7d8794; font: inherit; font-size: 1.05rem; cursor: pointer; }
+.sl-tool:hover, .sl-tool:focus-visible { border-color: currentColor; color: var(--tno-neon); outline: none; } .sl-fav:hover, .sl-fav.on { color: var(--tno-gold); } .sl-del:hover, .sl-del:focus-visible { color: #ff5555; }
+.sl-hero { border: 1px solid color-mix(in srgb, var(--tno-gold) 60%, transparent); background: color-mix(in srgb, var(--tno-gold) 6%, transparent); margin-bottom: 6px; }
+.sl-hero:hover, .sl-hero:focus-within { background: color-mix(in srgb, var(--tno-gold) 11%, transparent); } .sl-hero .sl-open { padding: 16px 10px 16px 18px; gap: 20px; }
+.sl-hero .sl-name b { font-size: 1.3rem; } .sl-row.sl-hero:hover .sl-name b { color: var(--tno-gold); }
+.sl-go { flex: 0 0 auto; padding: 9px 16px; background: var(--tno-gold); color: #000; font-size: .95rem; }
+.sl-empty { padding: 40px 0; text-align: center; }
+@media (max-width: 760px) {
+    .sl-meta { gap: 2px 10px; } .sl-go, .sl-row:not(.sl-hero) .sl-hemi { display: none; } .sl-bar { flex-wrap: wrap; } .sl-import { flex: 1 1 100%; }
+}
+/* 게임 안의 저장 창 — 좁아서 의회 그림 없이 */
+#saveSlotList .sl-open { padding: 9px 4px 9px 8px; } #saveSlotList .sl-row.on { background: color-mix(in srgb, var(--tno-neon) 8%, transparent); }
+#saveSlotList .sl-tool { width: 30px; height: 30px; }

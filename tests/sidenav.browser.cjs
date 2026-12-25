@@ -12,7 +12,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
             const errors = [];
             const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p = await ctx.newPage();
             p.setDefaultTimeout(15000); p.on('pageerror', e => errors.push(e.message)); await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
-            await ctx.addInitScript(t => { localStorage.setItem('hemiThemeMode', t); localStorage.removeItem('hemiSideNavCollapsed'); localStorage.removeItem('hemiSideNavClosedGroups'); }, theme);
+            await ctx.addInitScript(t => { localStorage.setItem('hemiThemeMode', t); localStorage.setItem('hemiMenuMode', 'full'); localStorage.removeItem('hemiSideNavCollapsed'); localStorage.removeItem('hemiSideNavClosedGroups'); }, theme);
             await p.goto(base + '/main.html'); await p.waitForFunction(() => typeof startFromPresetOnBoot === 'function');
             await p.evaluate(() => startFromPresetOnBoot('builtin:tutorial')); await p.waitForFunction(() => !!activeSlotId && parties.length > 3); await p.waitForTimeout(600);
             const geo = () => p.evaluate(() => {

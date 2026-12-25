@@ -5,7 +5,7 @@
    switchSubTab, switchMainTab, elecSwitchSub, showCustomConfirm, showCustomAlert */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P;
     const TYPE = ['coalition', 'confidence', 'bills'], KIND = ['policy', 'bill', 'budget', 'constitution'], MIN = ['finance', 'foreign', 'interior', 'justice', 'defence', 'economy', 'labour', 'education', 'health', 'environment'];
     const fresh = () => ({ talks: [], pacts: [], log: [] });

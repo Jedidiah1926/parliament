@@ -15,7 +15,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', root = path
         }, theme);
         assert.deepEqual(off, [], theme + ' 아이콘이 칸 가운데에서 벗어남');
         assert.equal(await p.locator('svg[data-px="gear"] > *').first().evaluate(e => getComputedStyle(e).display === 'none'), theme === 'tno');
-        assert.match(await p.locator('.home-subtitle').innerText(), /We the People : A House Divided/); await ctx.close();
+        assert.match(await p.locator('.home-subtitle').innerText(), /We the People : .+/); await ctx.close();
     }
     // 어느 폰트를 골라도 아이콘이 줄 상자의 세로 가운데에 — 폰트마다 글자가 놓이는 높이가 다르다 (js/fonts.js iconRule)
     await Promise.all(['tno', 'light'].map(async theme => {

@@ -4,7 +4,7 @@
 /* global i18n, bills, president, pm, collectiveChair, govType, cabinetMembers, elecRecords, presElectionRecords, getBillOverallStatus, effRoleLabel, showCustomAlert, showCustomConfirm */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, r1, same, newId, fmt } = P;
     const CAT = ['election', 'gov', 'party', 'law', 'econ', 'society', 'court', 'news', 'note'], ECON = ['growth', 'infl', 'unemp', 'balance', 'debt'];
     const fresh = () => ({ on: false, gov: [], snaps: [], notes: [], hide: [], log: [] });

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="icons/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hemicycle — Roadmap</title>
+
+    <link rel="stylesheet" href="fonts/neodgm/style.css">
+    <link rel="stylesheet" href="css/roadmap.css">
+    <link rel="stylesheet" href="css/scrollbars.css">
+    <link rel="stylesheet" href="css/controls.css">
+    <link rel="stylesheet" href="css/modern.css">
+    <script src="js/fonts.js"></script><!-- 직접 고른 폰트 — 글꼴 정의 뒤, 아이콘 글꼴 앞 -->
+    <link rel="stylesheet" href="fonts/hemi-icons/style.css">
+    <link rel="stylesheet" href="css/icons.css">
+    <script src="js/storage-migrate.js"></script><!-- 저장소 키 이름 옮기기 (dno… → hemi…) — 맨 먼저 -->
+    <script src="js/modern-style-index.js"></script>
+    <script>
+        // 메인 메뉴가 창(iframe, ?embed=1)으로 띄우면 창 제목과 겹치는 머리글을 뺀다
+        if (/[?&]embed=1\b/.test(location.search) && window.parent !== window) document.documentElement.classList.add('settings-embed');
+    </script>
+    <script src="js/calendar.js"></script>
+    <script src="js/pickers.js"></script>
+    <script src="js/segmented.js"></script>
+    <script src="lang/kr.js"></script>
+    <script src="js/lang.js"></script>
+    <script src="js/thememode.js"></script>
+    <script src="js/dialogs.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/cursor.js"></script>
+    <script src="js/ui-guard.js"></script>
+</head>
+<body>
+    <div class="rd-frame" data-i18n-aria-label="home.menu.roadmap" aria-label="로드맵">
+        <div class="rd-header">
+            <a class="rd-back rd-alone" href="index.html" data-i18n="roadmap.home">← 메인으로</a>
+            <div class="rd-header-divider rd-alone"></div>
+            <div class="rd-header-title rd-alone" data-i18n="home.menu.roadmap">로드맵</div>
+            <div class="rd-header-divider rd-alone"></div>
+            <nav class="rd-version-nav" data-i18n-aria-label="roadmap.pick" aria-label="버전 고르기">
+                <button class="rd-version-btn" data-major="0" type="button">0</button>
+                <button class="rd-version-btn active" data-major="1" type="button">1</button>
+                <button class="rd-version-btn" data-major="2" type="button">2</button>
+            </nav>
+            <span class="rd-note" data-i18n="roadmap.note"></span>
+        </div>
+        <div class="rd-content">
+            <div class="rd-track-viewport" id="roadmapViewport" tabindex="0" data-i18n-aria-label="home.menu.roadmap" aria-label="로드맵">
+                <div class="rd-track-inner" id="roadmapTrack"></div>
+            </div>
+        </div>
+    </div>
+    <script src="js/roadmap-data.js"></script>
+    <script src="js/roadmap.js"></script>
+</body>
+</html>

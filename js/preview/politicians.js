@@ -3,7 +3,7 @@
 /* global i18n, showCustomAlert, showCustomConfirm, vacateSeat, switchSubTab, refreshUI, simulate */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P || !window.HemiPeople) return;
+    const P = window.HemiKit; if (!P || !window.HemiPeople) return;
     const { H, C, esc, arr, obj, num, clamp, r1, same, newId, fmt } = P, HP = window.HemiPeople;
     const RATE = ['fame', 'favor', 'trust'], REL = ['ally', 'rival', 'mentor', 'family'], ST = ['active', 'retired', 'dead'], SC = ['rumour', 'probe', 'trial', 'guilty', 'cleared'];
     const fresh = () => ({ on: false, ex: {}, snap: {}, vac: [], log: [] });

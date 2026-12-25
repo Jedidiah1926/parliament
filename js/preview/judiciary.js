@@ -4,7 +4,7 @@
    showCustomAlert, showCustomConfirm, switchMainTab, switchSubTab, elecSwitchSub, refreshUI, simulate */
 (function () {
     'use strict';
-    const P = window.HemiPreview; if (!P) return;
+    const P = window.HemiKit; if (!P) return;
     const { H, C, esc, arr, obj, num, sum, clamp, r1, same, newId, fmt } = P, parts = v => v.split('|');
     P.mainMenu('court', '🔨 ' + i18n('pv.court.menu'), 'mainTabCabinet', 'supreme');
 

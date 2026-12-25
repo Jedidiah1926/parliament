@@ -278,7 +278,7 @@
         if (/보수|기독|민족|국가|권위|파시|왕당/.test(n)) return -0.6;
         return 0;
     }
-    const rulingParties = () => (Array.isArray(parties) ? parties.filter(p => p.isRuling && p.status !== 'banned') : []);
+    const rulingParties = () => (Array.isArray(parties) ? parties.filter(p => p.isRuling && p.status !== 'banned' && p.status !== 'dissolved') : []);
     function defaultSys() {
         const rp = rulingParties(); if (!rp.length) return 0.65;
         const l = sum(rp.map(leanOf)) / rp.length;
@@ -1189,16 +1189,23 @@
         return '';
     }
     const sysText = () => { const s = E.sys; return s < 0.25 ? i18n('econ.ui.15') : s < 0.45 ? i18n('econ.ui.16') : s < 0.6 ? i18n('econ.ui.17') : s < 0.8 ? i18n('econ.ui.18') : i18n('econ.ui.19'); };
-    // 이대로면 다음 턴 — 지금 값과 흔들림 없는 다음 턴 예측
+    // 예측 막대 — 한 줄 위의 두 점(지금 → 다음)과 예측 범위(50% · 90%). [지표, 단위, 오르면 좋은가, 눈금의 최소 폭 — 작은 변화가 커 보이지 않게]
+    const FC_ROWS = [['growth', '%', 1, 4], ['infl', '%', 0, 4], ['unemp', '%', -1, 4], ['balance', '%', 1, 4], ['debt', '%', -1, 10], ['mood', '', 1, 30]];
+    function forecastRows(keys, useDraft) {
+        const f = forecast(keys, 1, 48, useDraft), flat = v => (Math.abs(Number(v) || 0) < 0.05 ? 0 : Number(v)); // -0.0 막기
+        return `<div class="econ-fc">${FC_ROWS.filter(r => keys.includes(r[0])).map(([k, u, good, min]) => {
+            const x = f[k], a = flat(VAR[k].get(E)), b = flat(x.mean[0]), lo = Math.min(a, b, x.lo90[0]), hi = Math.max(a, b, x.hi90[0]), mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2 * 1.15, min / 2);
+            const at = v => clamp((v - mid + half) / (half * 2) * 100, 0, 100).toFixed(1), d = b - a, tone = Math.abs(d) < 0.05 || !good ? '' : d * good > 0 ? 'good' : 'bad';
+            const span = (p, q, c) => `<i class="${c}" style="left:${at(Math.min(p, q))}%;width:${(at(Math.max(p, q)) - at(Math.min(p, q))).toFixed(1)}%"></i>`;
+            const name = VAR[k].label, text = i18n('econ.fc.row', { name, a: a.toFixed(1) + u, b: b.toFixed(1) + u, lo: x.lo90[0].toFixed(1) + u, hi: x.hi90[0].toFixed(1) + u });
+            return `<div class="econ-fc-r ${tone}" title="${esc(text)}"><span class="econ-fc-l">${esc(name)}</span><div class="econ-fc-t" role="img" aria-label="${esc(text)}">${span(x.lo90[0], x.hi90[0], 'b90')}${span(x.lo50[0], x.hi50[0], 'b50')}${lo < 0 && hi > 0 ? `<i class="zero" style="left:${at(0)}%"></i>` : ''}${span(a, b, 'move')}<i class="now" style="left:${at(a)}%"></i><i class="next" style="left:${at(b)}%"></i></div>
+                <span class="econ-fc-v">${a.toFixed(1)}${u} → <b>${b.toFixed(1)}${u}</b></span><span class="econ-fc-d">${d >= 0.05 ? '▲' : d <= -0.05 ? '▼' : '–'}${Math.abs(d).toFixed(1)}</span></div>`;
+        }).join('')}<div class="econ-fc-key">${['now', 'next', 'r50', 'r90'].map(k => `<span><i class="${k === 'r50' ? 'b50' : k === 'r90' ? 'b90' : k}"></i>${esc(i18n('econ.fc.' + k))}</span>`).join('')}</div></div>`;
+    }
+    // 이대로면 다음 턴 — 지금 값과 다음 턴 예측
     function renderPreview(box) {
         const useDraft = box.dataset.draft === '1';
-        const nx = project(null, 1, useDraft);
-        const rows = [['growth', i18n('econ.forecast.1'), '%'], ['infl', i18n('econ.def.25'), '%'], ['unemp', i18n('econ.forecast.2'), '%'], ['balance', i18n('econ.forecast.6'), '%'], ['mood', i18n('econ.def.26'), '']];
-        box.innerHTML = `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + rows.map(([k, l, u]) => {
-            const a = VAR[k].get(E), b = VAR[k].get(nx), m = Math.max(Math.abs(a), Math.abs(b), k === 'mood' ? 100 : 1);
-            const w = v => `${clamp(Math.abs(v) / m * 100, 1, 100).toFixed(0)}%`;
-            return `<div class="econ-pv-r"><span>${l}</span><div class="econ-pv-bars"><i style="width:${w(a)}" class="${a < 0 ? 'neg' : ''}" title="${esc(i18n('econ.ui.21'))}"></i><i style="width:${w(b)}" class="nx ${b < 0 ? 'neg' : ''}" title="${esc(i18n('econ.ui.22'))}"></i></div><b>${a.toFixed(1)}${u} → ${b.toFixed(1)}${u}</b></div>`;
-        }).join('') + `<div class="econ-pv-legend"><i></i>${esc(i18n('econ.ui.21'))} <i class="nx"></i>${esc(i18n('econ.ui.22'))} ${UNIT_WORD[E.unit]} ${esc(i18n('econ.ui.23'))}</div>`;
+        box.innerHTML = `<div class="econ-pv-h">${esc(i18n('econ.ui.20'))} ${UNIT_NAME[E.unit]}</div>` + forecastRows(['growth', 'infl', 'unemp', 'balance', 'mood'], useDraft);
     }
 
     // ---- 개요 ----
@@ -1208,7 +1215,6 @@
         const kp = [['growth', i18n('econ.ui.24'), N.growth, '%', 'analysis'], ['infl', i18n('econ.def.25'), N.infl, '%', 'monetary'], ['unemp', i18n('econ.forecast.2'), N.unemp, '%', 'region'], ['debt', i18n('econ.ui.25'), N.debt, '%', 'fiscal'], ['mood', i18n('econ.def.26'), N.mood, '', 'region'], ['conf', i18n('econ.def.27'), N.conf, '', 'monetary']];
         const sig = signals(E).filter(s => s.on);
         const revolt = N.mood < E.thresholds.revolt;
-        const nx = project(null, 1);
         box.innerHTML = `
             <div class="econ-intro">${esc(i18n('econ.ui.26'))} ${UNIT_WORD[E.unit]}${esc(i18n('econ.ui.27'))}</div>
             <div class="econ-top">
@@ -1227,7 +1233,7 @@
             }).join('')}</div>
             <div class="econ-signals">${sig.length ? sig.map(s => `<span class="econ-signal">${stDot(s.status)} ${esc(s.label)}</span>`).join('') : `<span class="econ-dim">${esc(i18n('econ.ui.43'))}</span>`}</div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.22'))} ${UNIT_NAME[E.unit]} ${esc(i18n('econ.ui.44'))} <span class="econ-dim">${esc(i18n('econ.ui.45'))}</span></div>
-                <div class="econ-fc">${[['growth', esc(i18n('econ.forecast.1'))], ['infl', esc(i18n('econ.def.25'))], ['unemp', esc(i18n('econ.forecast.2'))], ['debt', esc(i18n('econ.ui.46'))], ['mood', esc(i18n('econ.def.26'))]].map(([k, l]) => `<span>${l} <b>${VAR[k].get(E).toFixed(1)} → ${VAR[k].get(nx).toFixed(1)}</b></span>`).join('')}</div></div>
+                ${forecastRows(['growth', 'infl', 'unemp', 'debt', 'mood'], false)}</div>
             <div class="econ-card"><div class="econ-card-h">${esc(i18n('econ.ui.47'))} <span class="econ-dim">${billsOn() ? esc(i18n('econ.ui.48')) : esc(i18n('econ.ui.49'))}</span></div>
                 <div class="econ-dim">${budgetStatusText()}</div></div>
             <details class="econ-card econ-settings"><summary>${esc(i18n('econ.ui.50'))}</summary>
@@ -2621,7 +2627,14 @@
         .econ-alert { border: 1px solid var(--critical); background: color-mix(in srgb, var(--critical) 10%, transparent); color: var(--econ-text); padding: 8px 10px; margin: 8px 0; font-size: .8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.5; }
         html[data-theme-family="modern"] .econ-alert { border-radius: var(--m-radius, 10px); }
         .econ-alert > div { flex-basis: 100%; }
-        .econ-fc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--econ-dim2); } .econ-fc b { color: var(--econ-text); font-variant-numeric: tabular-nums; }
+        .econ-fc { --fc-now: #9aa3ad; --fc-next: var(--pos, #3987e5); --fc-line: var(--econ-line, #333); }
+        .econ-fc-r { display: grid; grid-template-columns: 5.4em minmax(60px, 1fr) auto 3.4em; gap: 10px; align-items: center; padding: 5px 0; font-size: .78rem; color: var(--econ-dim2, #888); }
+        .econ-fc-t { position: relative; height: 18px; } .econ-fc-t::before { content: ''; position: absolute; left: 0; right: 0; top: 8.5px; height: 1px; background: var(--fc-line); } .econ-fc-t i { position: absolute; display: block; }
+        .econ-fc-t .b90, .econ-fc-t .b50 { top: 4px; height: 10px; background: var(--fc-next); opacity: .16; } .econ-fc-t .b50 { opacity: .3; } .econ-fc-t .move { top: 8px; height: 2px; background: var(--fc-next); } .econ-fc-t .zero { top: 1px; width: 1px; height: 16px; background: var(--econ-dim2, #888); opacity: .6; }
+        .econ-fc-t .now, .econ-fc-t .next { top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; box-sizing: border-box; } .econ-fc .now { border: 2px solid var(--fc-now); background: var(--m-surface, #14181d); } .econ-fc .next { background: var(--fc-next); }
+        .econ-fc-v { white-space: nowrap; font-variant-numeric: tabular-nums; } .econ-fc-v b { color: var(--econ-text, #ddd); font-weight: 600; } .econ-fc-d { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .econ-fc-r.good .econ-fc-d { color: var(--good, #0ca30c); } .econ-fc-r.bad .econ-fc-d { color: var(--critical, #d03b3b); }
+        .econ-fc-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: .68rem; color: var(--econ-dim2, #888); } .econ-fc-key span { display: inline-flex; align-items: center; gap: 5px; } .econ-fc-key i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; } .econ-fc-key .b50, .econ-fc-key .b90 { width: 14px; border-radius: 0; background: var(--fc-next); opacity: .3; } .econ-fc-key .b90 { opacity: .16; }
+        .econ-preview-big .econ-fc-r { font-size: .95rem; padding: 7px 0; } @media (max-width: 620px) { .econ-fc-r { grid-template-columns: 4.4em minmax(40px, 1fr) auto; } .econ-fc-d { display: none; } }
         .econ-settings summary, .econ-content details > summary { cursor: pointer; color: var(--econ-text); font-size: .85rem; }
         .econ-lock { font-size: .72rem; color: var(--warning); margin-top: 4px; }
         .econ-bands { display: flex; justify-content: space-between; gap: 4px; font-size: .62rem; color: var(--econ-dim2); flex-wrap: wrap; }
@@ -2656,18 +2669,8 @@
         .econ-v-yea { color: var(--good); } .econ-v-nay { color: var(--critical); } .econ-v-abs { color: var(--econ-dim2); }
         .econ-preview { font-size: .76rem; }
         .econ-pv-h { color: var(--econ-text); margin-bottom: 6px; }
-        .econ-pv-r { display: grid; grid-template-columns: 4.5em minmax(0,1fr) auto; gap: 8px; align-items: center; margin: 4px 0; color: var(--econ-dim2); }
-        .econ-pv-r b { color: var(--econ-text); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .econ-pv-bars { display: flex; flex-direction: column; gap: 2px; }
-        .econ-pv-bars i, .econ-pv-legend i { display: block; height: 5px; background: var(--econ-dim2); border-radius: 3px; min-width: 2px; }
-        .econ-pv-bars i.nx, .econ-pv-legend i.nx { background: var(--pos); } .econ-pv-bars i.neg { background: var(--neg); opacity: .7; } .econ-pv-bars i.nx.neg { opacity: 1; }
         .econ-preview-big { margin: 10px 0; padding: 12px 14px; }
         .econ-preview-big .econ-pv-h { font-size: 1.05rem; margin-bottom: 10px; }
-        .econ-preview-big .econ-pv-r { grid-template-columns: 6em minmax(0,1fr) auto; margin: 8px 0; font-size: .95rem; }
-        .econ-preview-big .econ-pv-r b { font-size: 1.05rem; }
-        .econ-preview-big .econ-pv-bars { gap: 3px; } .econ-preview-big .econ-pv-bars i { height: 9px; border-radius: var(--m-radius-sm, 5px); }
-        .econ-preview-big .econ-pv-legend { font-size: .78rem; } .econ-preview-big .econ-pv-legend i { height: 7px; }
-        .econ-pv-legend { display: flex; align-items: center; gap: 6px; color: var(--econ-dim2); font-size: .68rem; margin-top: 6px; } .econ-pv-legend i { width: 14px; display: inline-block; }
         .econ-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
         .econ-preset { display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer; font-family: inherit; padding: 8px 10px; border: 1px solid var(--econ-line); background: var(--econ-soft); color: var(--econ-text); }
         html[data-theme-family="modern"] .econ-preset { border-radius: var(--m-radius, 10px); }
@@ -2716,7 +2719,7 @@
         /* 네온: 시각 화면 바탕을 그래프와 같은 짙은 회색 하나로 (테두리만 남기고) · 모서리는 각지게 */
         html[data-theme-mode="tno"] .econ-dispbox { background: var(--econ-surface) !important; }
         html[data-theme-mode="tno"] .econ-dispbox *:not(svg):not(svg *) { border-radius: 0 !important; }
-        #econDisp { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+        #econDisp { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding-right: 4px; }
         .econ-toolbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 4px 0 8px; border-bottom: 1px solid var(--econ-grid); }
         .econ-toolbar .econ-btn { color: var(--econ-ink2); border-color: var(--econ-axis); }
         .econ-toolbar .econ-seg button.on { background: var(--s1); color: #fff; }

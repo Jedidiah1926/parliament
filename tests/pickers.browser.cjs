@@ -18,7 +18,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', root = path
             const pop = p.locator('.hemi-pop'), gone = () => pop.waitFor({ state: 'detached' });
             const snap = async n => { if (shot) { await p.waitForTimeout(180); await p.screenshot({ path: `${shot}/${theme}-${n}.png` }); } };
             await p.goto(base + '/index.html');
-            await p.evaluate(t => { localStorage.setItem('hemiThemeMode', t); sessionStorage.setItem('hemiBootPresetId', 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); }, theme);
+            await p.evaluate(t => { localStorage.setItem('hemiThemeMode', t); localStorage.setItem('hemiPartyUi', 'file'); sessionStorage.setItem('hemiBootPresetId', 'builtin:tutorial'); sessionStorage.setItem('hemiBootNewSaveName', '시험'); }, theme);
             await p.goto(base + '/main.html');
             await p.waitForFunction(() => !document.getElementById('hemiLoad') && document.querySelector('#sideNav .mn-item')); await p.waitForTimeout(500);
             await p.evaluate(() => { try { HemiTutorial.stop(); } catch (e) { /* 꺼져 있음 */ } });
@@ -81,7 +81,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', root = path
             await p.evaluate(() => document.getElementById('pk').remove());
 
             // ---- 진짜 화면 ----
-            await p.evaluate(() => { switchMainTab('setup'); switchSubTab('setup', 'party'); }); await p.waitForTimeout(200);
+            await p.evaluate(() => { switchMainTab('setup'); switchSubTab('setup', 'party'); HemiPartyFile.open(parties[0].id, 'base'); }); await p.waitForTimeout(200);
             const col = p.locator('#partyInfoList input[type="color"]').first(); await col.scrollIntoViewIfNeeded(); await col.click(); await pop.locator('[data-color="#7c3aed"]').click(); await p.waitForTimeout(50);
             assert.equal(await p.evaluate(() => parties[0].color), '#7C3AED'); await snap('color'); await p.keyboard.press('Enter'); await gone();
             const sel = p.locator('#partyInfoList select:visible').first(); await sel.scrollIntoViewIfNeeded(); await sel.click(); await pop.waitFor(); await snap('list');
