@@ -256,18 +256,45 @@ $id('fontSystemList').addEventListener('click', e => { const b = e.target.closes
 if (!desktopApi || !desktopApi.importFonts) { $id('fontImportBtn').disabled = true; setKey($id('fontFileMsg'), 'settings.display.desktopOnly'); }
 
 // ===== 표결 연출 · 개표 연출 · 실행 버튼 — main.html이 같은 localStorage 키를 읽는다 =====
-function selectVoteStyle(v) { lsSet('hemiVoteStyle', v === 'classic' ? 'classic' : 'new'); renderPlayStyleButtons(); }
-function selectSeatFill(v) { lsSet('hemiElecSeatFill', v === 'random' ? 'random' : 'seq'); renderPlayStyleButtons(); }
 function selectTipGray(v) { lsSet('hemiTipNeonGray', v === 'gray' ? 'gray' : 'neon'); renderPlayStyleButtons(); }
 function selectExecButton(on) { setExecButton(on); renderPlayStyleButtons(); }
 function selectSnow(on) { setSnow(on); renderPlayStyleButtons(); }
 function renderPlayStyleButtons() {
-    const gray = lsGet('hemiTipNeonGray') === 'gray', classic = lsGet('hemiVoteStyle') === 'classic', rnd = lsGet('hemiElecSeatFill') === 'random';
-    pickSeg({ tipGrayGray: gray, tipGrayNeon: !gray, voteStyleNew: !classic, voteStyleClassic: classic, seatFillRandom: rnd, seatFillSeq: !rnd });
+    const gray = lsGet('hemiTipNeonGray') === 'gray';
+    pickSeg({ tipGrayGray: gray, tipGrayNeon: !gray });
     setSwitch('execSwitch', getExecButton());
     setSwitch('snowSwitch', getSnow());
 }
 renderPlayStyleButtons();
+
+// ===== 진행 방식 · 표결과 개표 연출 · 연동 (js/play-prefs.js) =====
+// 무엇을 고치는 중인지 — 'base' 모든 게임의 기본값 · 'game' 열려 있는 게임만 (settings.html?for=game) · 'new' 새로 시작할 게임만 (?for=new, 이 분류만 보인다)
+const playFor = new URLSearchParams(location.search).get('for'), playOuter = (() => { try { return window.parent !== window ? window.parent : null; } catch (e) { return null; } })();
+const fromOuter = name => { try { return playOuter && playOuter[name] || null; } catch (e) { return null; } }, gamePlay = playFor === 'game' ? fromOuter('HemiPlay') : null, newSave = playFor === 'new' ? fromOuter('HemiNewSave') : null;
+let playScope = newSave ? 'new' : gamePlay ? 'game' : 'base';
+const PLAY = {
+    base: { get: id => HemiPlay.base(id), set: (id, v) => HemiPlay.setBase(id, v), own: () => false },
+    game: { get: id => gamePlay.get(id), set: (id, v) => gamePlay.setOwn(id, v), own: id => gamePlay.isOwn(id) },
+    new: { get: id => { const p = newSave.play; return id in p ? p[id] : HemiPlay.base(id); }, set(id, v) { const p = { ...newSave.play }; if (v == null || v === HemiPlay.base(id)) delete p[id]; else p[id] = v; newSave.play = p; }, own: id => id in newSave.play },
+};
+function pickPlay(id, v) { PLAY[playScope].set(id, v); renderPlayPrefs(); }
+function setPlayScope(s) { playScope = s; renderPlayPrefs(); }
+// 미리보기의 연동은 개발자 모드에서만, 게임 안에서는 그 미리보기 화면일 때만 보인다
+function linkShown(l) { return !l.ver || (HemiDev.isOn() && (playScope === 'base' || (playScope === 'game' ? !!playOuter.document.documentElement.dataset.teaser : !!(playOuter.HemiDev && playOuter.HemiDev.target)))); }
+function renderPlayPrefs() {
+    const now = PLAY[playScope], get = now.get, own = id => (now.own(id) ? `<span class="set-badge">${setEsc(i18n(playScope === 'new' ? 'settings.scope.ownNew' : 'settings.scope.own'))}</span><button type="button" class="set-reset" onclick="pickPlay('${id}', null)">${setEsc(i18n('settings.scope.reset'))}</button>` : '');
+    pickSeg({ timeModeTurnBtn: get('time') !== 'realtime', timeModeRealtimeBtn: get('time') === 'realtime', voteStyleNew: get('vote') !== 'classic', voteStyleClassic: get('vote') === 'classic', seatFillSeq: get('count') !== 'random', seatFillRandom: get('count') === 'random', playScopeGame: playScope === 'game', playScopeBase: playScope === 'base' });
+    $id('playScopeBlock').hidden = !gamePlay && !newSave; $id('playScope').hidden = !gamePlay; $id('playScopeHint').textContent = i18n('settings.scope.hint.' + playScope);
+    document.querySelectorAll('[data-base-only]').forEach(r => { r.hidden = playScope !== 'base'; });
+    document.querySelectorAll('[data-own]').forEach(e => { e.innerHTML = own(e.dataset.own); });
+    const f = document.activeElement && document.activeElement.id;
+    $id('linkPrefList').innerHTML = HemiPlay.LINKS.filter(linkShown).map(l => { const name = setEsc(i18n('settings.link.' + l.id)); return `<div class="set-row"><div class="set-text"><div class="set-name">${name}${l.ver ? `<span class="set-badge">${setEsc(i18n('sim.devmode.teaser', { ver: l.ver }))}</span>` : ''}${own(l.id)}</div><div class="set-desc">${setEsc(i18n(`settings.link.${l.id}Hint`))}</div></div>
+        <div class="set-ctl"><button type="button" class="set-switch" id="link_${l.id}" role="switch" aria-label="${name}" aria-checked="${get(l.id)}" onclick="pickPlay('${l.id}', ${!get(l.id)})"><i></i></button></div></div>`; }).join('');
+    if (f && /^link_/.test(f) && $id(f)) $id(f).focus({ preventScroll: true });
+}
+HemiPlay.listen(renderPlayPrefs);
+if (newSave) document.documentElement.classList.add('settings-new-game');
+renderPlayPrefs();
 
 // ===== 자동 저장 — 게임 화면(js/main.js)이 storage 이벤트로 바로 따라온다 =====
 const AUTOSAVE_KEY = 'hemiParliamentAutosaveEnabled', AUTOSAVE_EVERY = 'hemiParliamentAutosaveIntervalSec';
@@ -369,6 +396,7 @@ if (updApi) { updApi.onUpdateStatus(renderUpdate); updApi.getUpdateState().then(
 // ===== 개발자 모드 — 코드를 넣으면 티저(미리보기) 화면을 열 수 있다 (js/devmode.js). Steam 데모 빌드에는 없음 =====
 if (window.HEMI_BUILD && window.HEMI_BUILD.demo) $id('devModeGroup').hidden = true;
 function renderDevMode(msgKey) {
+    renderPlayPrefs(); // 미리보기의 연동은 개발자 모드에서만
     const on = HemiDev.anyOn(), full = HemiDev.isOn();
     $id('devCodeForm').hidden = full;
     $id('devOnBox').hidden = !on;

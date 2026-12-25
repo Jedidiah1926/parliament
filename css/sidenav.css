@@ -186,6 +186,7 @@ body.side-nav-collapsed .mn-search-results { display: none; }
 .mn-group[data-tone="pink"] { --tone: #ff7ac8; } /* 세계(teaser65): 분홍 */
 .mn-group[data-tone="royal"] { --tone: #5b8cff; } /* 사법: 파랑 */
 .mn-group[data-tone="lime"] { --tone: #b8f03c; } /* 경제: 연두 — 네온의 의회(형광 청록)와 확실히 다르게 */
+.mn-group[data-tone="story"] { --tone: #e600ff; } /* 시나리오: 형광 자주 (여론 · 선거의 금색과 겹치지 않게) */
 .mn-group-head {
     background: color-mix(in srgb, var(--tone) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);

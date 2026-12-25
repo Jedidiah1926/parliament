@@ -40,15 +40,22 @@
     const shareOf = (p, ch = 'house') => (totalSeats(ch) ? seatsOf(p, ch) / totalSeats(ch) * 100 : 0);
     const rulers = () => realParties().filter(isGov);
     const appr = k => { const v = NW.approval(k || 'cabinet'); return v == null ? 50 : v; };
+    // via — 이 변화가 어느 연동인지 (js/play-prefs.js). 설정에서 끈 연동이면 바꾸지 않는다
+    const passes = via => !via || HemiPlay.on(via);
     // 국정 지지율(대통령 · 총리 · 내각 가운데 지금 있는 자리)에 함께 더한다
-    const addAppr = v => { if (v) NW.targets().forEach(t => NW.addApproval(t.key, r1(v))); };
+    const addAppr = (v, via) => { if (v && passes(via)) NW.targets().forEach(t => NW.addApproval(t.key, r1(v))); };
+    // 국정 지지율을 오래 깎는 일(시위 등) — 40%보다 낮을수록 덜 깎여 굳은 지지층(8%)은 남는다. v는 음수. 움직인 자리가 하나도 없으면 false (모아 두었다가 다시)
+    function wearAppr(v) {
+        const cut = k => { let a = appr(k); const was = a; for (let left = -v; left > 0; left--) a -= Math.min(1, left) * clamp((a - 8) / 32, 0, 1); return r1(a - was); };
+        const l = NW.targets().map(t => [t.key, cut(t.key)]).filter(([, d]) => d); l.forEach(([k, d]) => NW.addApproval(k, d)); return l.length > 0;
+    }
     // 정당 지지율 — 모든 원에 같은 만큼
-    function addProb(pid, v) {
-        const p = partyById(pid); if (!p || !v) return;
+    function addProb(pid, v, via) {
+        const p = partyById(pid); if (!p || !v || !passes(via)) return;
         chambers().forEach(ch => { const st = elecStore[ch] || (elecStore[ch] = {}), c = st[p.id] || (st[p.id] = { prob: 0, err: 0 }); c.prob = r1(clamp((Number(c.prob) || 0) + v)); });
     }
     const econ = () => { const e = window.HemiEconomy; try { if (e) e.ensureInit(); } catch (x) { return null; } return e && e.state && e.state.nat ? e.state.nat : null; };
-    const addEcon = (k, v) => { const n = econ(); if (n && Number.isFinite(n[k])) n[k] = Math.round((n[k] + v) * 100) / 100; };
+    const addEcon = (k, v, via) => { const n = passes(via) ? econ() : null; if (n && Number.isFinite(n[k])) n[k] = Math.round((n[k] + v) * 100) / 100; };
     const martial = () => { try { return !!emergencyPowers.martialLaw.active; } catch (e) { return false; } }; // eslint-disable-line no-undef
     const regime = () => { try { const r = window.HemiFraudRegime.regime(); return r === 'normal' ? '' : r || ''; } catch (e) { return ''; } };
     const lead = f => { const l = realParties().slice().sort((a, b) => f(b) - f(a)); return l[0] || null; };
@@ -174,6 +181,14 @@
     // 모듈
     // ---------------------------------------------------------------
     const mods = {}, order = [];
+    // 글을 쓰고 바로 다른 칸 · 버튼을 누르면 change가 먼저 와서 화면이 다시 그려지고, 누르려던 것이 사라져 누름이 무시된다.
+    // 그래서 누르고 있는 동안과 글 칸을 막 벗어난 순간에는 다시 그리기를 잠깐 미룬다 (누름이 끝나면 바로)
+    let pressing = false, leaving = false; const late = new Set();
+    const flush = () => { if (pressing) return; const l = [...late]; late.clear(); l.forEach(m => m.render()); };
+    document.addEventListener('pointerdown', () => { pressing = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { pressing = false; flush(); }, 0), true));
+    document.addEventListener('click', () => { pressing = false; if (late.size) setTimeout(flush, 0); }, true);
+    window.addEventListener('blur', () => { pressing = false; flush(); }); // 창 밖에서 뗀 누름
     const css = document.createElement('style'); document.head.appendChild(css);
     const lockWhy = c => { try { return (c && window.HemiCampaign && window.HemiCampaign.lockReason && window.HemiCampaign.lockReason(c)) || ''; } catch (e) { return ''; } };
     function pathOf(root, ks) { let o = root; for (const k of ks) { if (o == null) return undefined; o = k[0] === '#' ? arr(o).find(x => same(x.id, k.slice(1))) : o[k]; } return o; }
@@ -189,17 +204,21 @@
         let drawing = false;
         M.render = function () {
             const b = box(); if (drawing || !b) return;
+            if (leaving || pressing) { late.add(M); if (!pressing) setTimeout(flush, 0); return; }
+            late.delete(M);
             if (window.HemiSideNav) window.HemiSideNav.refresh();
             if (b.classList.contains('active') && b.getClientRects().length) {
                 drawing = true;
                 try {
                     const f = document.activeElement, open = new Set([...b.querySelectorAll('details[data-k]')].filter(d => d.open).map(d => d.dataset.k)), shut = new Set([...b.querySelectorAll('details[data-k]')].filter(d => !d.open).map(d => d.dataset.k));
                     const fk = b.contains(f) && ['set', 'a'].filter(k => f.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join('') + (f.dataset.v != null ? `[data-v="${CSS.escape(f.dataset.v)}"]` : '');
+                    // 쓰던 글 — 아직 확정(change)하지 않은 글자와 커서 자리를 다시 그린 뒤에 되돌린다
+                    const pen = fk && (f.tagName === 'TEXTAREA' || (f.tagName === 'INPUT' && /^(text|number)$/.test(f.type))) ? { v: f.value, typed: f.value !== f.defaultValue, s: f.selectionStart, e: f.selectionEnd } : null;
                     if (!def.views.includes(M.ui.view)) M.ui.view = def.views[0];
                     b.innerHTML = `<div class="nw-wrap pp-wrap pvk" data-pv="${key}">${M.ui.view === def.views[0] ? `<div class="nw-intro">${E('intro')}</div>` : ''}${def.head ? def.head(M) : ''}
                         ${def.view[M.ui.view](M)}</div>`;
                     b.querySelectorAll('details[data-k]').forEach(d => { if (open.has(d.dataset.k)) d.open = true; else if (shut.has(d.dataset.k)) d.open = false; });
-                    if (fk) { const n = b.querySelector(fk); if (n) n.focus({ preventScroll: true }); }
+                    if (fk) { const n = b.querySelector(fk); if (n) { n.focus({ preventScroll: true }); if (pen) { if (pen.typed) { n.value = pen.v; n.dataset.typed = '1'; } try { n.setSelectionRange(pen.s, pen.e); } catch (e) { /* 숫자 칸은 커서 자리가 없다 */ } } } }
                     if (def.drawn) def.drawn(b, M);
                 } finally { drawing = false; }
             }
@@ -234,12 +253,15 @@
             });
             c.addEventListener('input', e => { if (e.target.type === 'range') { const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = e.target.value + (o.dataset.unit || ''); } });
             c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.enter) { e.preventDefault(); e.stopPropagation(); e.target.closest('.nw-row,.pp-card,.pvk-sec').querySelector(`[data-a="${e.target.dataset.enter}"]`)?.click(); } });
+            // 되돌려 놓은 글은 브라우저가 바뀐 것으로 치지 않는다 — 칸을 벗어날 때 직접 알린다
+            c.addEventListener('focusout', e => { const t = e.target; if (!drawing && t.dataset && t.dataset.typed) t.dispatchEvent(new Event('change', { bubbles: true })); });
             c.addEventListener('change', e => {
-                if (drawing) return; const t = e.target; if (!t.dataset || t.dataset.set == null) return;
+                if (drawing) return; const t = e.target; if (t.dataset) delete t.dataset.typed; if (!t.dataset || t.dataset.set == null) return;
                 let v = t.type === 'checkbox' ? t.checked : t.value;
                 if (t.dataset.kind === 'date') { v = keyOf(v); if (v == null && t.value.trim()) { showCustomAlert(C('badDate')); M.render(); return; } }
                 if (t.type === 'number' || t.type === 'range') { if (t.value === '' || !Number.isFinite(+t.value)) { M.render(); return; } v = clamp(+t.value, +t.min, +t.max); }
-                M.set(t.dataset.set, v, t);
+                leaving = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|number)$/.test(t.type));
+                try { M.set(t.dataset.set, v, t); } finally { leaving = false; }
             });
         })();
         // 오른쪽 시각 화면
@@ -257,7 +279,7 @@
         M.showDisp = function () { if (!D) return; document.getElementById('dispTab' + cap(D)).style.display = ''; if (!document.getElementById('dispPanel' + cap(D)).classList.contains('active')) switchDispTab(D); setTimeout(M.drawDisp, 20); };
         // 세이브 — 손대지 않았으면 칸을 만들지 않는다
         const base = JSON.stringify(def.fresh());
-        M.dump = () => { const s = JSON.stringify(M.D); return s === base ? null : JSON.parse(s); };
+        M.dump = () => { const s = JSON.stringify(def.saved ? def.saved(M.D) : M.D); return s === base ? null : JSON.parse(s); };
         M.load = src => { const f = def.fresh(); M.D = src ? { ...f, ...copy(obj(src)) } : f; if (def.clean) def.clean(M.D, f); M.D.log && (M.D.log = arr(M.D.log)); };
         M.stKey = stKey;
         return M;
@@ -321,7 +343,7 @@
         .pvk-svg { width: 100%; height: auto; display: block; } .pvk-svg text { fill: var(--pv-dim); font-size: 11px; font-family: inherit; }
     `;
     window.HemiKit = { version: Number(document.documentElement.getAttribute('data-teaser')) || 0, mods, order, module, mainMenu, rule, ruleFns, cmp, partyRef, H, C, CE, esc, el, r1, clamp, num, arr, obj, sum, copy, same, cap, newId, fmt, signed, toast, today, nowKey, askDate, keyOf, strOf, dateText, keyAdd, monthIdx, between, dayNum,
-        realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
+        realParties, partyById, isGov, probOf, chambers, chName, seatsOf, totalSeats, shareOf, rulers, lead, appr, addAppr, wearAppr, addProb, econ, addEcon, martial, regime, keysOf, popOf, nameOf, areas, areaPop, nationPop, supportIn, nudge, allot, people, namesList, map, ramp, line, legend, save, csv, cardImage, fileBase, bill, billOf, openBills, dropBill, settle, renderAll, wrap, NW, lockWhy, css: t => { css.textContent += t; } };
     // 본편의 잠긴 탭을 눌러 왔으면 세이브가 열린 뒤 그 탭을 바로 연다 (js/devmode.js openCopy)
     window.addEventListener('load', () => {
         let id = ''; try { id = sessionStorage.getItem('hemiPreviewOpenTab') || ''; sessionStorage.removeItem('hemiPreviewOpenTab'); } catch (e) { return; }

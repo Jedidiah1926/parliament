@@ -117,7 +117,7 @@
         { id: 'coupCivil', a: 'army', b: 'civil', u: 'anger', on: 'army:coup', run: () => ({ v: act.anger(15) }) },
         { id: 'named', a: 'press', b: 'people', u: 'fame', on: 'press:article', run: e => { if (!pol()) return 0; const text = `${e.art.title} ${e.art.subtitle || ''}`, hit = P.people().filter(p => (p.name || '').length > 1 && text.includes(p.name)).slice(0, 5); hit.forEach(p => act.person(3, p, 'fame')); return hit.length ? { v: 3, who: hit.map(p => p.name).join(' · ') } : 0; } },
     ];
-    const linkOf = Object.fromEntries(LINKS.map(l => [l.id, l])), isOn = l => D().on && !D().off[l.id], power = () => POWER[D().power] || 1;
+    const linkOf = Object.fromEntries(LINKS.map(l => [l.id, l])), awake = () => D().on && HemiPlay.on('flow'), isOn = l => awake() && !D().off[l.id], power = () => POWER[D().power] || 1;
     // 사건의 크기 — 심각도에 수사 · 재판 · 유죄를 곱한다. 무혐의면 되돌린다
     const scale = e => num(e.sev, 2) * ({ rumour: 1, probe: .7, trial: 1.2, guilty: 2, cleared: -1 }[e.how] ?? 0) * power();
     const partyOf = id => { const p = pol() && pol().person(id); return p ? P.partyById(p.partyId) || null : null; }, struck = e => (e.how === 'struck' ? mod('review').D.cases.find(c => same(c.id, e.cid)) : null), big = e => { const c = mod('impeach').D.cases.find(x => same(x.id, e.cid)); return c && ['president', 'pm'].includes(c.kind) ? c : null; };
@@ -130,7 +130,7 @@
     function tally(l, v) { const m = monthOf(); const f = D().flow[l.id] || (D().flow[l.id] = {}); f[m] = Math.round((num(f[m]) + v) * 100) / 100; const ks = Object.keys(f); if (ks.length > 14) delete f[ks.sort((a, b) => a - b)[0]]; }
     const monthOf = () => { const k = P.nowKey(); return k ? P.monthIdx(k) : 0; };
     function emit(name, title, e, only) {
-        if (quiet || !D().on || chain.length > DEEP) return; const top = !chain.length, node = top ? { id: newId('s'), key: P.nowKey(), from: name, title: String(title || '').slice(0, 160), kids: [] } : chain[chain.length - 1]; if (!top && title) node.said = [...arr(node.said), String(title).slice(0, 160)].slice(0, 4);
+        if (quiet || !awake() || chain.length > DEEP) return; const top = !chain.length, node = top ? { id: newId('s'), key: P.nowKey(), from: name, title: String(title || '').slice(0, 160), kids: [] } : chain[chain.length - 1]; if (!top && title) node.said = [...arr(node.said), String(title).slice(0, 160)].slice(0, 4);
         const again = top && D().feed.slice(0, 12).find(n => n.from === name && n.title === node.title && P.between(n.key, node.key) < 31); if (top) { chain.push(node); fade = again ? 1 / (1 + num(again.n, 1) * .6) : 1; } const used = chain.map(n => n.link);
         try { (only ? [only] : LINKS.filter(l => l.on === name)).forEach(l => { if (!isOn(l) || used.includes(l.id)) return; const kid = { link: l.id, kids: [] }; chain.push(kid); let r = 0; try { r = l.run({ title, ...e }); } finally { chain.pop(); } if (!r || !r.v) return; kid.v = Math.round(r.v * 100) / 100; if (r.who) kid.who = r.who; node.kids.push(kid); tally(l, kid.v); }); }
         finally { if (top) { chain = []; fade = 1; } }
@@ -148,7 +148,7 @@
     const st = b => { try { return getBillOverallStatus(b); } catch (e) { return ''; } }, artIds = () => arr(P.NW.state.articles).filter(a => a.status === 'published').map(a => String(a.id)), ecoEv = () => arr(window.HemiEconomy && HemiEconomy.state && HemiEconomy.state.events);
     const look = () => ({ bill: Object.fromEntries(bills.map(b => [b.id, st(b)])), rec: arr(elecRecords).map(r => String(r.id)), ecoN: ecoEv().length, coup: arr(window.HemiCoup && HemiCoup.log).length, art: artIds() });
     function scan() {
-        if (chain.length) return; const n = look(), o = seen; seen = n; if (!o || !D().on) return;
+        if (chain.length) return; const n = look(), o = seen; seen = n; if (!o || !awake()) return;
         bills.forEach(b => { const s = n.bill[b.id]; if (o.bill[b.id] && o.bill[b.id] !== s && ['failed', 'vetoed', 'passed'].includes(s)) emit('law:' + s, L('law_' + s, { t: b.title }), { id: b.id }); });
         arr(elecRecords).filter(r => !o.rec.includes(String(r.id))).forEach(r => { const prev = arr(elecRecords).filter(x => o.rec.includes(String(x.id)) && (x.chamberType || 'house') === (r.chamberType || 'house'))[0], tot = l => sum(arr(l).map(p => p.seats)) || 1; if (!prev) return; const was = Object.fromEntries(arr(prev.parties).map(p => [p.id, num(p.seats) / tot(prev.parties)])); emit('vote:result', r.title || L('elec'), { diff: arr(r.parties).map(p => [String(p.id), num(p.seats) / tot(r.parties) - num(was[p.id])]).filter(([, d]) => Math.abs(d) > .01) }); });
         ecoEv().slice(o.ecoN).filter(v => v.kind === 'crisis' || (v.kind === 'cycle' && /slump/.test(v.key || ''))).slice(-2).forEach(v => emit('econ:crisis', (v.key ? i18n(v.key, v.vars) : v.label) || L('crisis'), {}));
@@ -157,7 +157,7 @@
     }
 
     function day(c) {
-        if (!D().on) return; const f = Math.min(c.days, 366) / 30.4, k = power();
+        if (!awake()) return; const f = Math.min(c.days, 366) / 30.4, k = power();
         LINKS.forEach(l => {
             if (!isOn(l)) return;
             if (l.odds) { const p = l.odds(); if (p > 0 && Math.random() < 1 - Math.pow(1 - p, f * k)) emit(l.a + ':self', l.title(), {}, l); return; }
@@ -180,13 +180,13 @@
     const many = n => sum(n.kids.map(k => 1 + many(k)));
     const view = {
         now() {
-            if (!D().on) return H.empty(L('offT'), H.btn('turn', L('turnOn'), 'nw-primary')); const l = live(), q = M.ui.node;
+            if (!awake()) return H.empty(L('offT'), H.btn('turn', L('turnOn'), 'nw-primary')); const l = live(), q = M.ui.node;
             const rows = q ? l.filter(x => x.l.a === q || x.l.b === q) : l;
             return H.row(H.btn('disp', L('showMap'), 'nw-primary') + (q ? H.btn('node', L('allNodes', { n: L('n_' + q) }), '', '') : '')) + (rows.length ? rows.slice(0, 40).map(x => `<div class="lk-row">${arrow(x.l)}${x.odds ? `<span class="lk-v dn">${esc(L('odds', { p: Math.round(x.odds * 100) }))}</span>` : chip(x.l, x.v, x.who)}<div class="nw-dim">${esc(L('t_' + x.l.id))}</div></div>`).join('') : H.empty(L('calm')));
         },
         spread() { const l = D().feed.filter(n => !M.ui.node || touches(n, M.ui.node)); return l.length ? l.slice(0, 60).map((n, i) => `<details class="pp-card pvk-card" data-k="s${n.id}" ${i < 3 ? 'open' : ''}><summary><span class="lk-src">${esc(L('n_' + (NAME[n.from.split(':')[0]] || 'econ')))}</span> ${esc(n.title)} <span class="nw-dim">${esc(P.dateText(n.last || n.key))}${n.n > 1 ? ' · ' + esc(L('times', { n: n.n })) : ''} · ${esc(L('reach', { n: many(n) }))}</span></summary><ul class="lk-tree">${n.kids.map(k => tree(k, 1)).join('')}</ul></details>`).join('') : H.empty(L('noSpread')); },
         all() {
-            return H.check('d/on', D().on, L('onT')) + H.sec(L('powerT'), `<div class="pp-seg">${POWER.map((_, i) => `<button type="button" data-a="power" data-v="${i}" class="${D().power === i ? 'on' : ''}" aria-pressed="${D().power === i}">${esc(L('p' + i))}</button>`).join('')}</div>`)
+            return H.check('d/on', D().on, L('onT')) + (HemiPlay.note('flow') ? H.dim(HemiPlay.note('flow')) : '') + H.sec(L('powerT'), `<div class="pp-seg">${POWER.map((_, i) => `<button type="button" data-a="power" data-v="${i}" class="${D().power === i ? 'on' : ''}" aria-pressed="${D().power === i}">${esc(L('p' + i))}</button>`).join('')}</div>`)
                 + NODES.map(n => { const l = LINKS.filter(x => x.a === n); return l.length ? `<details class="pp-card pvk-card" data-k="n${n}"><summary>${esc(L('fromT', { n: L('n_' + n) }))} <span class="nw-dim">${l.filter(isOn).length}/${l.length}</span></summary>${l.map(x => `<label class="lk-row lk-ck"><input type="checkbox" data-set="u/tick" data-link="${x.id}" ${D().off[x.id] ? '' : 'checked'}>${arrow(x)}<div class="nw-dim">${esc(L('t_' + x.id))}</div></label>`).join('')}</details>` : ''; }).join('');
         },
     };
@@ -209,10 +209,10 @@
         clean(d) { d.on = d.on !== false; d.power = clamp(Math.round(num(d.power, 1)), 0, 2); ['off', 'flow', 'pend'].forEach(k => { d[k] = obj(d[k]); }); d.past = arr(d.past).filter(x => x && x.v); const ok = l => arr(l).filter(k => k && linkOf[k.link]).map(k => ({ ...k, kids: ok(k.kids) })); d.feed = arr(d.feed).filter(n => n && n.from).map(n => ({ ...n, kids: ok(n.kids) })); },
         loaded() { seen = null; chain = []; setTimeout(() => { seen = look(); }, 0); },
         changed(path, val, old, elm) { if (path !== 'u/tick') return; const id = elm.dataset.link; if (M.blocked('d/off')) return; if (val) delete D().off[id]; else D().off[id] = true; M.touched = true; if (typeof noteStateTouched === 'function') noteStateTouched(); }, // eslint-disable-line no-undef
-        on: { turn() { D().on = true; }, power(v) { if (M.blocked('d/power')) return false; D().power = +v; }, disp() { M.showDisp(); return false; }, node(v) { M.ui.node = M.ui.node === v ? '' : v; M.render(); return false; } },
+        on: { turn() { D().on = true; HemiPlay.setOwn('flow', true); }, power(v) { if (M.blocked('d/power')) return false; D().power = +v; }, disp() { M.showDisp(); return false; }, node(v) { M.ui.node = M.ui.node === v ? '' : v; M.render(); return false; } },
         disp: { draw },
     });
-    const D = () => M.D, L = M.L;
+    const D = () => M.D, L = M.L; HemiPlay.listen(id => { if (id === 'flow') M.render(); });
     document.getElementById('pvDispLinks').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const n = e.target.closest('.lk-n'); if (!n) return; e.preventDefault(); const v = n.dataset.v; M.def.on.node(v); const b = document.querySelector(`#pvDispLinks .lk-n[data-v="${v}"]`); if (b) b.focus(); });
     P.wrap('refreshUI', function (o, a) { const r = o.apply(this, a); scan(); return r; });
     P.css(`.lk-row { padding: 8px 0; border-bottom: 1px solid var(--pv-line); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; } .lk-row > .nw-dim { flex: 1 0 100%; } .lk-ck { cursor: pointer; } .lk-ar { display: inline-flex; gap: 6px; align-items: center; color: var(--pv-text); font-size: .84rem; } .lk-ar b { font-weight: 600; } .lk-ar i { font-style: normal; color: var(--pv-dim); }

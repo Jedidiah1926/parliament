@@ -2651,6 +2651,8 @@ html[data-theme-mode="light"] .mn-group[data-tone="royal"] { --tone: #a21caf; } 
 html[data-theme-mode="dark"] .mn-group[data-tone="royal"] { --tone: #e879f9; }
 html[data-theme-mode="light"] .mn-group[data-tone="lime"] { --tone: #0d9488; } /* 경제: 라이트 · 다크는 청록 (의회가 파랑이라 이미 다름) */
 html[data-theme-mode="dark"] .mn-group[data-tone="lime"] { --tone: #2dd4bf; }
+html[data-theme-mode="light"] .mn-group[data-tone="story"] { --tone: #312e81; } /* 시나리오: 라이트 남색 · 다크 연두 — 다른 열 묶음과 가장 먼 색 */
+html[data-theme-mode="dark"] .mn-group[data-tone="story"] { --tone: #ccf52e; }
 html[data-theme-family="modern"] .mn-group-head {
     padding: 8px 10px 8px 13px;
     background: color-mix(in srgb, var(--tone) 13%, transparent) !important;

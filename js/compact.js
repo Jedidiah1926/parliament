@@ -61,10 +61,10 @@
         const p = pt(pid), c = coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
         if (c && p) { c.members.filter(m => own(m, p.id)).forEach(m => toggleCoalitionMember(c.id, m, false)); if (arr(c.externalSupporters).some(m => same(m, p.id))) toggleCoalitionExternalSupport(c.id, p.id, false); }
         if (c) cabinetMembers.forEach(m => { if (p && same(m.partyId, p.id) && x.type === 'coalition') { m.partyId = null; m.name = ''; m.linkedSeat = null; m.photo = ''; } });
-        M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id, party: pid }); P.addAppr(-1.5); if (x.members.length < 2) end(x, 'collapsed');
+        M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id, party: pid }); P.addAppr(-1.5, 'affair'); if (x.members.length < 2) end(x, 'collapsed');
         renderCabinetMembersList(); renderCabinetDisplay();
     }
-    function end(x, why) { if (x.status !== 'live') return; x.status = 'ended'; x.why = why; x.end = P.nowKey(); M.log('end', L('lEnd_' + why, { title: x.title }), '', { pid: x.id, how: why }); if (why === 'collapsed') P.addAppr(-2); }
+    function end(x, why) { if (x.status !== 'live') return; x.status = 'ended'; x.why = why; x.end = P.nowKey(); M.log('end', L('lEnd_' + why, { title: x.title }), '', { pid: x.id, how: why }); if (why === 'collapsed') P.addAppr(-2, 'affair'); }
     function day(c) {
         live().forEach(x => {
             x.items.forEach(i => { if (i.status === 'todo' && i.due && i.due < c.now) mark(x, i, 'broken'); });

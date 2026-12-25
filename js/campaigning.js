@@ -56,7 +56,7 @@
 
     // ---- 공약 ----
     const indNow = k => { const e = P.econ(); return e ? Number(e[k]) || 0 : null; }, hits = p => { const v = indNow(p.ind); return v != null && (p.op === 'lte' ? v <= p.target : v >= p.target); };
-    function judge(p, how) { if (p.status === how) return; p.status = how; p.judged = P.nowKey(); if (how !== 'open') { const x = pt(p.pid), gov = x && P.isGov(x); if (x) P.addProb(x.id, how === 'kept' ? .6 : -.8); if (gov) P.addAppr(how === 'kept' ? 1 : -1.5); M.log('pledge', L(how === 'kept' ? 'lKept' : 'lBroke', { p: pn(p.pid), t: p.title }), '', { plid: p.id, how, party: String(p.pid) }); } }
+    function judge(p, how) { if (p.status === how) return; p.status = how; p.judged = P.nowKey(); if (how !== 'open') { const x = pt(p.pid), gov = x && P.isGov(x); if (x) P.addProb(x.id, how === 'kept' ? .6 : -.8, 'affair'); if (gov) P.addAppr(how === 'kept' ? 1 : -1.5, 'affair'); M.log('pledge', L(how === 'kept' ? 'lKept' : 'lBroke', { p: pn(p.pid), t: p.title }), '', { plid: p.id, how, party: String(p.pid) }); } }
     function checkPledges(now) { D().pledges.forEach(p => { if (p.status !== 'open') return; if (p.billId) { const b = P.billOf(p.billId), s = b && getBillOverallStatus(b); if (s === 'passed') judge(p, 'kept'); } if (p.status === 'open' && p.due && p.due < now) judge(p, p.ind ? (hits(p) ? 'kept' : 'broken') : 'broken'); }); } // eslint-disable-line no-undef
 
     // ---- 화면 ----

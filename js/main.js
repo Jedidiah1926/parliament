@@ -203,7 +203,17 @@
             try { if(typeof renderListMemberList === 'function') renderListMemberList(); } catch(e) { /* 비례 목록 없음 */ }
             return true;
         }
-        function syncPostToSeat(post, key) { if(post && post.linkedSeat) writeLinkedSeat(post.linkedSeat, key, post[key]); }
+        // 설정에서 이 연동을 꺼 두었으면 의원은 그대로 두고, 고친 자리만 의원과의 연결을 끊는다 (고치지 않은 칸은 의원의 것을 남긴다)
+        function syncPostToSeat(post, key) {
+            if(!post || !post.linkedSeat || (key !== 'name' && key !== 'photo')) return;
+            if(HemiPlay.on('seat')) { writeLinkedSeat(post.linkedSeat, key, post[key]); return; }
+            const r = resolveLinkedSeat(post.linkedSeat), v = post[key];
+            if(r) { post.name = r.name; post.photo = r.photo; post.partyId = r.partyId; }
+            post[key] = v;
+            post.linkedSeat = null;
+            const f = document.activeElement; // 치는 동안에는 칸을 다시 그리지 않는다
+            if(key === 'name' && f && f.matches('input')) f.addEventListener('blur', () => setTimeout(rerenderCabinetEditors, 0), { once: true }); else setTimeout(rerenderCabinetEditors, 0);
+        }
         const sameSeatLink = (a, b) => !!a && !!b && a.type === b.type && (a.type === 'district' ? a.chamber === b.chamber && a.key === b.key
             : a.type === 'list' ? a.chamber === b.chamber && String(a.partyId) === String(b.partyId) && String(a.memberId) === String(b.memberId)
             : String(a.memberId) === String(b.memberId));
@@ -3213,7 +3223,7 @@
             return { fill: getVoteColor(planned), ring: null };
         }
         // 표결 연출 — 'new': 예정 표 · 무작위 타이밍 투표(개편), 'classic': 좌석에 바로 표를 찍고 확정(기존). 설정 › 화면, 이 브라우저(앱)에 저장
-        function voteStyleNew() { try { return localStorage.getItem('hemiVoteStyle') !== 'classic'; } catch(e) { return true; } }
+        function voteStyleNew() { return HemiPlay.get('vote') !== 'classic'; }
         // 표결 화면 글자를 지금 방식에 맞춤
         function applyVoteStyleLabels() {
             const isNew = voteStyleNew();
@@ -3228,6 +3238,7 @@
             try { setVoteMode(currentVoteMode); updateConfirmButtons(); updateVoteResults(); } catch(e) { /* 화면 준비 전 */ }
         }
         document.addEventListener('DOMContentLoaded', applyVoteStyleLabels);
+        HemiPlay.listen(id => { if(id === 'vote') applyVoteStyleLabels(); else if(id === 'count') syncElecSeatFillUI(); });
         function voteRingColor(v) {
             if(v === 'yea') return '#00b863';
             if(v === 'nay') return '#c8102e';
@@ -5361,7 +5372,7 @@
             // 프리셋으로 시작: 프리셋을 불러와 적용한 뒤에 프리셋 제목으로 새 세이브를 만든다
             if(bootPresetId) { startFromPresetOnBoot(bootPresetId, bootNewSaveName); return; }
             try {
-                if(bootNewSaveName) createNamedSlotFromCurrentState(uniqueSaveName(bootNewSaveName));
+                if(bootNewSaveName) { HemiPlay.load(HemiNewSave.takePlay()); createNamedSlotFromCurrentState(uniqueSaveName(bootNewSaveName)); }
                 // 파일에서 불러온 세이브도 새 세이브로 (이름: 파일 이름 → 국가 이름 → "불러온 세이브")
                 else if(bootImported) createNamedSlotFromCurrentState(uniqueSaveName((bootImportName || '').trim() || document.getElementById('nationNameInput')?.value?.trim() || i18n('sim.run.1')));
                 else if(bootEmpty) {
@@ -5403,7 +5414,7 @@
                 HemiLoad.set(45, 'sim.load.apply'); HemiLoad.creep(85, est * .7);
                 await HemiLoad.paint();
                 applyStateFromScratch(state); // 프리셋에 없는 값은 이전 세이브가 아니라 기본값으로
-                setSaveView(HemiNewSave);
+                setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay());
                 // 여기서는 쉬지 않는다 — 쉬면 막대 뒤에 가려진 화면을 통째로 그렸다가 아래에서 다시 그린다 (막대는 CSS로 스스로 움직인다)
                 simulate(); refreshUI();
                 HemiLoad.set(85, 'sim.load.save'); HemiLoad.creep(99, est * .3);
@@ -5459,11 +5470,13 @@
             clearTimeout(undoBatchTimer); pendingUndoSnapshot = null;
             setSaveDirty(true);
         }
+        // 이 게임의 진행 · 연출 설정도 같다 (설정 창에서 바꾼다)
+        HemiPlay.touched = () => { commitUndoBatch(); noteStateTouched(); clearTimeout(undoBatchTimer); pendingUndoSnapshot = null; setSaveDirty(true); };
         function getAppState() {
             const systemType = document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral';
             return {
                 meta: { app: SAVE_APP_ID, version: "1.3", savedAt: new Date().toISOString(), dataLang: dataLang || null },
-                ui: { currentMainTab, currentSubTab, menuMode, partyUi },
+                ui: { currentMainTab, currentSubTab, menuMode, partyUi, play: HemiPlay.dump() },
                 config: {
                     systemType,
                     highlightGov:  document.getElementById('chkGovHighlight')?.checked ?? true,
@@ -5912,6 +5925,7 @@
 
             // ── 탭 복원 (마지막) ──
             if(!isApplyingHistory && state.ui?.menuMode) setSaveView(state.ui); // 실행 취소로는 바꾸지 않는다
+            if(!isApplyingHistory) HemiPlay.load(state.ui?.play); // 이 게임만 다르게 정한 진행 · 연출 · 연동 (js/play-prefs.js)
             let uiMain = state.ui?.currentMainTab || 'setup';
             const uiSub  = state.ui?.currentSubTab  || { setup:'party', law:'bill' };
             currentSubTab = { setup:'party', ...uiSub };
@@ -6902,7 +6916,7 @@
             autosaveNow(); // 지금 탭(있다면)의 진행 상황을 먼저 그 세이브에 남겨둠 (자동저장이 켜져 있으면)
             // 새 세이브는 지금 화면을 복사하지 않고 완전히 처음(기본 상태)부터 — 프리셋이면 기본 상태 위에 프리셋을 적용
             const prevState = getAppState();
-            try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); }
+            try { applyStateFromScratch(presetId ? presetState : null); setSaveView(HemiNewSave); HemiPlay.load(HemiNewSave.takePlay()); }
             catch(e) {
                 try { setAppState(prevState); } catch(e2) { /* 되돌리기 실패 — 아래 안내만 */ }
                 showCustomAlert(presetId ? i18n('sim.preset.8') : i18n('sim.preset.9'));
@@ -15134,15 +15148,11 @@
 
         // 개표 연출(반원 의석 채우기) — 'seq': 정당 순서대로 왼쪽부터 채움(예전 방식), 'random': 최종 자리 배치에서
         // 무작위 순서로 의석이 켜지며 개표율 표시. 화면 취향이라 세이브가 아니라 이 브라우저(앱)에 저장
-        let elecSeatFill = (() => { try { return localStorage.getItem('hemiElecSeatFill') === 'random' ? 'random' : 'seq'; } catch(e) { return 'seq'; } })();
-        function setElecSeatFill(mode) {
-            elecSeatFill = mode === 'random' ? 'random' : 'seq';
-            try { localStorage.setItem('hemiElecSeatFill', elecSeatFill); } catch(e) { /* 저장 불가 환경 */ }
-            syncElecSeatFillUI();
-        }
+        // 여기서 고르면 이 게임만 바뀐다 (모든 게임의 기본값은 설정 › 진행 · 연출)
+        function setElecSeatFill(mode) { HemiPlay.setOwn('count', mode === 'random' ? 'random' : 'seq'); }
         function syncElecSeatFillUI() {
-            document.getElementById('elecSeatFillSeqBtn')?.classList.toggle('active', elecSeatFill === 'seq');
-            document.getElementById('elecSeatFillRandomBtn')?.classList.toggle('active', elecSeatFill === 'random');
+            document.getElementById('elecSeatFillSeqBtn')?.classList.toggle('active', HemiPlay.get('count') === 'seq');
+            document.getElementById('elecSeatFillRandomBtn')?.classList.toggle('active', HemiPlay.get('count') === 'random');
         }
         document.addEventListener('DOMContentLoaded', syncElecSeatFillUI);
         function setElecCountMode(mode) {
@@ -16347,7 +16357,7 @@
                 const drawEvery = Math.max(1, Math.floor(propSeats/100));
                 // 무작위 자리 채우기: 최종 결과의 자리 배치를 먼저 정해 두고, 개표한 만큼 무작위 순서로 켠다
                 let revealRank = null, finalSeatMap = null;
-                if(elecSeatFill === 'random') {
+                if(HemiPlay.get('count') === 'random') {
                     const finalCounts = { ...counts };
                     pool.forEach(id => { finalCounts[id] = (finalCounts[id] || 0) + 1; });
                     finalSeatMap = buildElecMap(chamber, totalSeats, finalCounts);

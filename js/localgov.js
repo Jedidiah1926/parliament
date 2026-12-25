@@ -58,7 +58,7 @@
         o.status = ok ? (o.repeal ? 'done' : 'law') : 'failed'; if (ok && !o.repeal) effect(u, o, 1); if (ok && o.repeal) { const t = u.ords.find(x => same(x.id, o.repeal)); if (t) effect(u, t, -1); }
         M.log('ordinance', L(ok ? 'lOrdOk' : 'lOrdNo', { area: nameOf(id), title: o.title }), `${L('yes')} ${y} · ${L('no')} ${n}`, { area: id });
     }
-    function effect(u, o, s) { const sp = u.budget.spend; if (o.kind === 'welfare') { sp.welfare = r1(clamp(sp.welfare + .3 * s, 0, 20)); u.head.fav = clamp(u.head.fav + 2 * s); } if (o.kind === 'business') { u.budget.tax = r1(clamp(u.budget.tax - .2 * s, 0, 30)); P.addEcon('growth', .02 * s); } if (o.kind === 'environment') { sp.admin = r1(clamp(sp.admin + .1 * s, 0, 20)); u.head.fav = clamp(u.head.fav + s); } if (o.kind === 'order') { sp.safety = r1(clamp(sp.safety + .2 * s, 0, 20)); } if (o.kind === 'tax') { u.budget.tax = r1(clamp(u.budget.tax + .5 * s, 0, 30)); u.head.fav = clamp(u.head.fav - 2 * s); } }
+    function effect(u, o, s) { const sp = u.budget.spend; if (o.kind === 'welfare') { sp.welfare = r1(clamp(sp.welfare + .3 * s, 0, 20)); u.head.fav = clamp(u.head.fav + 2 * s); } if (o.kind === 'business') { u.budget.tax = r1(clamp(u.budget.tax - .2 * s, 0, 30)); P.addEcon('growth', .02 * s, 'local'); } if (o.kind === 'environment') { sp.admin = r1(clamp(sp.admin + .1 * s, 0, 20)); u.head.fav = clamp(u.head.fav + s); } if (o.kind === 'order') { sp.safety = r1(clamp(sp.safety + .2 * s, 0, 20)); } if (o.kind === 'tax') { u.budget.tax = r1(clamp(u.budget.tax + .5 * s, 0, 30)); u.head.fav = clamp(u.head.fav - 2 * s); } }
 
     // ---- 예산 ----
     const outlay = u => sum(SPEND.map(k => u.budget.spend[k])), balance = u => u.budget.tax + u.budget.transfer - outlay(u);
@@ -71,7 +71,7 @@
             const want = 50 + (b.spend.welfare - 1.8) * 5 + (b.spend.edu - 2.2) * 3 - (b.tax - 4) * 4 - Math.max(0, b.debt - 40) * .3; u.head.fav = r1(clamp(u.head.fav + (want - u.head.fav) * Math.min(1, .06 * m) + (Math.random() - .5) * 2));
             if (b.debt > 80 && !u.warned) { u.warned = true; M.log('budget', L('lDebt', { area: nameOf(a.id), n: Math.round(b.debt) }), '', { area: a.id, how: 'debt' }); } if (b.debt < 60) u.warned = false;
         });
-        if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m);
+        if (Math.abs(extra) > .001) P.addEcon('debt', extra / HemiCalendar.months() * m, 'local');
     }
 
     // ---- 중앙 ----
@@ -79,7 +79,7 @@
         const u = U(id), name = nameOf(id), run = () => {
             u.status = { suspend: 'suspended', dissolve: 'dissolved', restore: 'normal' }[act]; if (act === 'dissolve') u.comp = {};
             M.log('central', L('l_' + act, { area: name }), '', { area: id, how: act });
-            if (act !== 'restore') { P.addAppr(D().sys === 'federal' ? -3 : -1.5); u.head.fav = clamp(u.head.fav + 6); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
+            if (act !== 'restore') { P.addAppr(D().sys === 'federal' ? -3 : -1.5, 'affair'); u.head.fav = clamp(u.head.fav + 6); const c = P.mods.civil; if (c && u.head.pid && !P.isGov(P.partyById(u.head.pid))) c.api.start({ name: L('protest', { area: name }), kind: 'rally', goal: 'policy', demand: L('restoreBill', { area: name }), areas: [id], lean: u.head.pid, mood: 70 }); }
             M.done(); refreshUI();
         };
         if (act === 'restore') run(); else showCustomConfirm(L('ask_' + act, { area: name }), run);
@@ -148,8 +148,8 @@
             ordAdd(v) { const t = document.getElementById('lgOrd').value.trim(); if (!t) { showCustomAlert(L('needTitle')); return false; } addOrd(v, { title: t.slice(0, 100), kind: document.getElementById('lgKind').value }); document.getElementById('lgOrd').value = ''; },
             ordVote(v) { const [id, , pid, x] = parts(v); ordOf(v).votes[pid] = x; return !!id; }, ordRun(v) { voteOrd(parts(v)[0], ordOf(v)); }, ordDel(v) { const [id, o] = parts(v); U(id).ords = U(id).ords.filter(x => !same(x.id, o)); },
             ordAmend(v) { const o = ordOf(v); addOrd(parts(v)[0], { title: L('amended', { title: o.title }), kind: o.kind, amends: o.id }); }, ordRepeal(v) { const o = ordOf(v); addOrd(parts(v)[0], { title: L('repealed', { title: o.title }), kind: o.kind, repeal: o.id }); },
-            ordAnnul(v) { const id = parts(v)[0], o = ordOf(v), run = () => { o.status = 'annulled'; effect(U(id), o, -1); U(id).head.fav = clamp(U(id).head.fav + 3); P.addAppr(-.5); M.log('central', L('lAnnul', { area: nameOf(id), title: o.title }), '', { area: id }); M.done(); }; if (D().powers[o.kind === 'tax' ? 'tax' : o.kind === 'order' ? 'police' : 'culture'] === 'local' && !P.martial() && !P.regime() && D().sys !== 'unitary') { showCustomAlert(L('annulNo')); return false; } showCustomConfirm(L('annulAsk', { title: o.title }), run); return false; },
-            aid(v) { const n = num(M.ui.aid, 1, 0, 50), a = areas().find(x => x.id === v), u = U(v); if (!n) return false; u.budget.debt = Math.max(0, r1(u.budget.debt - n)); u.head.fav = clamp(u.head.fav + Math.min(5, n)); P.addEcon('debt', n * P.areaPop(a) / P.nationPop()); M.log('budget', L('lAid', { area: nameOf(v), n }), '', { area: v }); },
+            ordAnnul(v) { const id = parts(v)[0], o = ordOf(v), run = () => { o.status = 'annulled'; effect(U(id), o, -1); U(id).head.fav = clamp(U(id).head.fav + 3); P.addAppr(-.5, 'affair'); M.log('central', L('lAnnul', { area: nameOf(id), title: o.title }), '', { area: id }); M.done(); }; if (D().powers[o.kind === 'tax' ? 'tax' : o.kind === 'order' ? 'police' : 'culture'] === 'local' && !P.martial() && !P.regime() && D().sys !== 'unitary') { showCustomAlert(L('annulNo')); return false; } showCustomConfirm(L('annulAsk', { title: o.title }), run); return false; },
+            aid(v) { const n = num(M.ui.aid, 1, 0, 50), a = areas().find(x => x.id === v), u = U(v); if (!n) return false; u.budget.debt = Math.max(0, r1(u.budget.debt - n)); u.head.fav = clamp(u.head.fav + Math.min(5, n)); P.addEcon('debt', n * P.areaPop(a) / P.nationPop(), 'local'); M.log('budget', L('lAid', { area: nameOf(v), n }), '', { area: v }); },
             suspend(v) { central(v, 'suspend'); return false; }, dissolve(v) { central(v, 'dissolve'); return false; }, restore(v) { central(v, 'restore'); return false; }, elOne(v) { electAll([v]); }, elAll() { electAll(); }, pull() { P.toast(L('pulled', { n: pull() })); },
             sys(v) { if (v === D().sys) return false; change({ sys: v }); }, pow(v) { const [dom, level] = parts(v); if (D().powers[dom] === level) return false; change({ dom, level }); }, goVote(v) { if (typeof selectBillForVote === 'function') selectBillForVote(v); switchSubTab('law', 'vote'); return false; }, // eslint-disable-line no-undef
         },

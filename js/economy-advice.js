@@ -47,11 +47,12 @@
         cands.forEach(x => {
             const n = c.project(S => applyChange(S, x.ch), c.year).nat, p = pains(n, c);
             x.gain = total - sum(Object.values(p)); x.effects = effectsOf(base, n);
+            if (c.muddle) x.gain += c.muddle(`${x.ch.type}:${x.ch.id || ''}:${x.ch.to}`) * Math.max(0.8, total * 0.5); // 서투른 장관은 엉뚱한 것도 좋다고 한다 (js/minister-report.js)
             x.aim = KEYS.map(k => [k, p0[k] - p[k]]).sort((a, b) => b[1] - a[1])[0][0]; // 가장 많이 덜어 주는 아픔
         });
         const best = new Map(), need = Math.max(0.1, total * 0.05);
-        cands.filter(x => x.gain > need).sort((a, b) => b.gain - a.gain).forEach(x => { if (!best.has(x.group)) best.set(x.group, x); });
-        return [...best.values()].slice(0, max);
+        cands.filter(x => x.gain > need).sort((a, b) => b.gain - a.gain).forEach(x => { if (!best.has(x.group)) best.set(x.group, x); else if (c.twice === x.group && !best.has(x.group + 2) && best.get(x.group).ch.id !== x.ch.id) best.set(x.group + 2, x); });
+        return [...best.values()].sort((a, b) => b.gain - a.gain).slice(0, max);
     }
 
     // 정책 방향 — 지출(GDP 대비 %p) · 세율(%p) 바꿈. 세기 0.5 약하게 · 1 보통 · 2 강하게

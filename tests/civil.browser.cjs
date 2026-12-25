@@ -71,6 +71,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000', SHOT = proc
         await q.goto(base + '/index.html'); await q.evaluate(() => sessionStorage.setItem('hemiBootPresetId', 'builtin:germany')); await q.goto(base + '/main.html'); await q.waitForFunction(() => typeof activeSlotId !== 'undefined' && !!activeSlotId && !document.getElementById('hemiLoad'));
         for (const v of ['now', 'orgs', 'law', 'log']) { const t = await q.evaluate(v => { const c = HemiKit.mods.civil; if (v === 'now') c.api.start({}); c.go(v); return document.getElementById('elecSubCivil').innerText; }, v); const ko = t.split('\n').filter(l => /[가-힣]/.test(l)); assert.deepEqual(ko, [], 'en ' + v); }
         if (SHOT) await q.screenshot({ path: SHOT + '-en.png' });
+        // ---- 지지율이 낮을 때 퇴진 행진이 오래 이어져도 굳은 지지층은 남는다 (한 번에 1년을 넘겨도, 한 달씩 넘겨도). 높을 때는 그대로 다 깎인다 ----
+        const worn = await q.evaluate(() => {
+            const K = HemiKit, c = K.mods.civil, to = v => K.NW.targets().forEach(t => K.NW.setApproval(t.key, v)), out = {}; for (const [k, v] of [['nationDateYear', 2026], ['nationDateMonth', 3], ['nationDateDay', 1]]) document.getElementById(k).value = v; c.api.active().forEach(x => c.api.end(x, 'faded')); c.def.on.seedOrg();
+            to(50); K.wearAppr(-3); out.high = K.appr(); to(8); out.floor = [K.wearAppr(-5), K.appr()];
+            to(20); const x = c.api.start({ kind: 'march', goal: 'resign', rulers: K.rulers().map(r => r.id).sort().join(','), mood: 100, force: 3 }); advanceNationDate(365); out.year = K.appr(); for (let i = 0; i < 12; i++) { x.mood = 100; x.force = 3; advanceNationDate(30); } out.long = K.appr(); return out;
+        });
+        assert.deepEqual([worn.high, worn.floor], [47, [false, 8]]); assert.ok(worn.year < 20 && worn.year >= 7.9 && worn.long >= 7.9 && worn.long <= worn.year, JSON.stringify(worn));
         assert.deepEqual(errors, []); console.log('시민사회 통과');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

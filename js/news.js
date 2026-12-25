@@ -243,7 +243,7 @@
         const A = N.auto;
         const e = econ();
         let de = 0;
-        if (e && A.econ) {
+        if (e && A.econ && HemiPlay.on('econ')) {
             const g = Number(e.growth), u = Number(e.unemp), i = Number(e.infl);
             if (Number.isFinite(g)) de += (g - 2) * 0.3;
             if (Number.isFinite(u)) de -= (u - 5) * 0.2;
@@ -257,7 +257,7 @@
         });
         // 여당 지지율 연동 — 내각 지지율이 움직인 만큼(비율) 집권 세력 정당들의 지지율이 지지율 비례로 따라 움직임
         const dc = (Number(N.approval.cabinet) || 0) - before;
-        const k = (Number(A.couple) || 0) / 100;
+        const k = HemiPlay.on('ruling') ? (Number(A.couple) || 0) / 100 : 0;
         if (dc && k) {
             const gov = realParties().filter(isGov);
             const tot = gov.reduce((s, p) => s + probOf(p), 0);
@@ -641,7 +641,7 @@
                 <div class="nw-rule"><span>${esc(i18n('sim.news.82'))}</span><input class="nw-in nw-num" type="number" min="0" max="50" step="0.5" data-rule="decay" value="${A.decay}"><span class="nw-dim">${esc(i18n('sim.news.83'))}</span><input class="nw-in nw-num" type="number" min="0" max="100" step="1" data-rule="base" value="${A.base}"><span class="nw-dim">%</span></div>
                 <div class="nw-rule"><span>${esc(i18n('sim.news.84'))}</span><input class="nw-in nw-num" type="number" min="0" max="100" step="5" data-rule="couple" value="${A.couple}"><span class="nw-dim">${esc(i18n('sim.news.85'))}</span></div>
                 <div class="nw-rule"><span>${esc(i18n('sim.news.86'))}</span><input class="nw-in nw-num" type="number" min="0" max="30" step="1" data-rule="honeymoon" value="${A.honeymoon}"><span class="nw-dim">${esc(i18n('sim.news.87'))}</span></div>
-                <div class="nw-dim nw-small">${esc(i18n('sim.news.88'))}</div>
+                <div class="nw-dim nw-small">${esc(i18n('sim.news.88'))}</div>${['econ', 'ruling'].map(id => HemiPlay.note(id)).filter(Boolean).map(t => `<div class="nw-dim nw-small">${esc(t)}</div>`).join('')}
             </div>`}
         </div>`;
         host.querySelectorAll('[data-appr]').forEach(box => {

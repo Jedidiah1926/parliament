@@ -43,7 +43,7 @@
     <script src="js/cursor.js"></script>
     <script src="js/theme-show.js"></script>
     <script src="js/ui-guard.js"></script>
-    <script src="js/time-mode.js"></script>
+    <script src="js/play-prefs.js"></script>
     <script src="js/devmode.js"></script>
 </head>
 <body class="settings-page has-side-nav">
@@ -165,12 +165,17 @@
                 </section>
 
                 <section class="set-section" data-section="play">
+                    <!-- 게임 안에서 열면 이 게임만 다르게 정할 수 있다 (js/play-prefs.js) -->
+                    <div class="set-block" id="playScopeBlock" hidden>
+                        <div class="set-seg" id="playScope" role="group" data-i18n-aria-label="settings.scope" aria-label="어디에 쓸지"><button type="button" id="playScopeGame" onclick="setPlayScope('game')" data-i18n="settings.scope.game">이 게임</button><button type="button" id="playScopeBase" onclick="setPlayScope('base')" data-i18n="settings.scope.base">모든 게임의 기본값</button></div>
+                        <div class="set-scope-hint" id="playScopeHint"></div>
+                    </div>
                     <div class="set-block">
                     <h3 class="set-card-title" data-i18n="settings.play.time">진행</h3>
                     <div class="set-card">
                         <div class="set-row">
-                            <div class="set-text"><div class="set-name" data-i18n="settings.etc.timeMode">진행 방식</div><div class="set-desc" data-i18n="settings.etc.timeModeHint">턴제는 날짜 줄의 버튼으로 날짜를 넘기고, 실시간은 진행 · 일시정지(Space)와 1~5단계 속도로 흐릅니다. 시나리오는 제작자가 정한 방식을 따릅니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" id="timeModeGroup" role="group"><button type="button" id="timeModeTurnBtn" onclick="HemiTimeMode.set('turn')" data-i18n="settings.etc.turn">턴제</button><button type="button" id="timeModeRealtimeBtn" onclick="HemiTimeMode.set('realtime')" data-i18n="settings.etc.realtime">실시간</button></div></div>
+                            <div class="set-text"><div class="set-name"><span data-i18n="settings.etc.timeMode">진행 방식</span><span data-own="time"></span></div><div class="set-desc" data-i18n="settings.etc.timeModeHint">턴제는 날짜 줄의 버튼으로 날짜를 넘기고, 실시간은 진행 · 일시정지(Space)와 1~5단계 속도로 흐릅니다. 시나리오는 제작자가 정한 방식을 따릅니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" id="timeModeGroup" role="group"><button type="button" id="timeModeTurnBtn" onclick="pickPlay('time','turn')" data-i18n="settings.etc.turn">턴제</button><button type="button" id="timeModeRealtimeBtn" onclick="pickPlay('time','realtime')" data-i18n="settings.etc.realtime">실시간</button></div></div>
                         </div>
                     </div>
                     </div>
@@ -178,22 +183,26 @@
                     <h3 class="set-card-title" data-i18n="settings.play.show">연출 · 표시</h3>
                     <div class="set-card">
                         <div class="set-row">
-                            <div class="set-text"><div class="set-name" data-i18n="settings.display.vote">표결 연출</div><div class="set-desc" data-i18n="settings.display.voteHint">한 명씩 투표: 예정 표를 정해 두고 "표결 시작"을 누르면 의원들이 차례로 투표합니다. 바로 표시: 좌석에 찬성 · 반대 · 기권을 바로 찍습니다</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="voteStyleNew" onclick="selectVoteStyle('new')" data-i18n="settings.display.voteNew">한 명씩 투표</button><button type="button" id="voteStyleClassic" onclick="selectVoteStyle('classic')" data-i18n="settings.display.voteClassic">바로 표시</button></div></div>
+                            <div class="set-text"><div class="set-name"><span data-i18n="settings.display.vote">표결 연출</span><span data-own="vote"></span></div><div class="set-desc" data-i18n="settings.display.voteHint">한 명씩 투표: 예정 표를 정해 두고 "표결 시작"을 누르면 의원들이 차례로 투표합니다. 바로 표시: 좌석에 찬성 · 반대 · 기권을 바로 찍습니다</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="voteStyleNew" onclick="pickPlay('vote','new')" data-i18n="settings.display.voteNew">한 명씩 투표</button><button type="button" id="voteStyleClassic" onclick="pickPlay('vote','classic')" data-i18n="settings.display.voteClassic">바로 표시</button></div></div>
                         </div>
                         <div class="set-row">
-                            <div class="set-text"><div class="set-name" data-i18n="settings.display.count">개표 연출</div><div class="set-desc" data-i18n="settings.display.countHint">개표하는 동안 반원의 의석이 켜지는 순서입니다 (선거 › 설정에서도 바꿀 수 있습니다)</div></div>
-                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="seatFillSeq" onclick="selectSeatFill('seq')" data-i18n="settings.display.countSeq">왼쪽부터</button><button type="button" id="seatFillRandom" onclick="selectSeatFill('random')" data-i18n="settings.display.countRandom">무작위</button></div></div>
+                            <div class="set-text"><div class="set-name"><span data-i18n="settings.display.count">개표 연출</span><span data-own="count"></span></div><div class="set-desc" data-i18n="settings.display.countHint">개표하는 동안 반원의 의석이 켜지는 순서입니다 (선거 › 설정에서도 바꿀 수 있습니다)</div></div>
+                            <div class="set-ctl"><div class="set-seg" role="group"><button type="button" id="seatFillSeq" onclick="pickPlay('count','seq')" data-i18n="settings.display.countSeq">왼쪽부터</button><button type="button" id="seatFillRandom" onclick="pickPlay('count','random')" data-i18n="settings.display.countRandom">무작위</button></div></div>
                         </div>
-                        <div class="set-row">
+                        <div class="set-row" data-base-only>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.exec">실행 버튼 보이기</div><div class="set-desc" data-i18n="settings.display.execHint">편집 패널 아래의 "PROTOCOL EXECUTE" 버튼입니다. 의석 화면은 저절로 다시 그려지고, 입력 칸 밖에서 Enter를 눌러도 다시 그립니다</div></div>
                             <div class="set-ctl"><button type="button" class="set-switch" id="execSwitch" role="switch" aria-checked="false" onclick="selectExecButton(!getExecButton())"><i></i></button></div>
                         </div>
-                        <div class="set-row">
+                        <div class="set-row" data-base-only>
                             <div class="set-text"><div class="set-name" data-i18n="settings.display.snow">연말의 눈</div><div class="set-desc" data-i18n="settings.display.snowHint">12월 24일부터 1월 1일까지 메인 화면에 눈이 내립니다</div></div>
                             <div class="set-ctl"><button type="button" class="set-switch" id="snowSwitch" role="switch" aria-checked="false" onclick="selectSnow(!getSnow())"><i></i></button></div>
                         </div>
                     </div>
+                    </div>
+                    <div class="set-block" id="linkPrefGroup">
+                    <h3 class="set-card-title" data-i18n="settings.link">연동</h3>
+                    <div class="set-card" id="linkPrefList"></div><!-- js/settings-page.js가 js/play-prefs.js의 목록으로 채운다 -->
                     </div>
                 </section>
 

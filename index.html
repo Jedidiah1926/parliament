@@ -10,6 +10,7 @@
     <script src="js/calendar.js"></script>
     <script src="js/pickers.js"></script>
     <script src="js/thememode.js"></script>
+    <script src="js/play-prefs.js"></script>
     <script src="js/new-save.js"></script>
     <script src="js/save-list.js"></script>
     <script src="js/dialogs.js"></script>
@@ -296,6 +297,12 @@
                                 <button type="button" data-value="cards" onclick="pickNewSave('partyUi','cards')"><b data-i18n="saveSelect.party.cards">기존 카드</b><span data-i18n="saveSelect.party.cards.d">정당마다 카드 한 장</span></button>
                                 <button type="button" data-value="file" onclick="pickNewSave('partyUi','file')"><b><span data-i18n="saveSelect.party.file">목록과 파일</span> <i class="beta-tag">BETA</i></b><span data-i18n="saveSelect.party.file.d">한 줄씩 보고, 누르면 열기</span></button>
                             </div>
+                        </div>
+                        <!-- 진행 방식 · 표결과 개표 연출 · 연동을 새 게임만 다르게 (js/play-prefs.js) — 설정 창을 이 게임용으로 연다 -->
+                        <div class="ss-mode">
+                            <div class="save-select-col-title" id="ssPlayTitle" data-i18n="saveSelect.play">게임 설정</div>
+                            <div class="settings-label" data-i18n="saveSelect.play.note">진행 방식, 표결과 개표 연출, 연동을 이 게임만 다르게 정합니다. 게임 안 설정에서도 바꿀 수 있어요</div>
+                            <button type="button" class="ss-play-btn" id="ssPlayBtn" onclick="openNewGameSettings()"><b data-i18n="saveSelect.play.open">게임 설정 열기</b><span id="ssPlayState"></span></button>
                         </div>
                     </section>
                 </div>
@@ -606,7 +613,17 @@
             document.querySelectorAll('.ss-mode-row button').forEach(b => { const on = b.dataset.value === HemiNewSave[b.parentElement.dataset.pick]; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
         }
 
+        // 새 게임의 진행 · 연출 설정 — 고른 것은 이 게임을 시작할 때 한 번만 쓴다 (js/new-save.js play)
+        function openNewGameSettings() { openSettingsPanel('play', 'new'); }
+        function showNewGameSettings() {
+            const n = Object.keys(HemiNewSave.play).length;
+            document.getElementById('ssPlayState').textContent = n ? i18n('saveSelect.play.changed', { n }) : i18n('saveSelect.play.same');
+        }
+        HemiNewSave.play = {}; // 지난번에 고르고 시작하지 않은 것은 버린다
+        HemiNewSave.playChanged = showNewGameSettings;
+
         function switchSaveSelectTab(tab, silent) {
+            showNewGameSettings();
             if(tab==='stories' && window.HemiStoryLibrary) HemiStoryLibrary.render();
             if(!['new', 'continue', 'stories'].includes(tab)) tab = 'new';
             document.querySelectorAll('#saveSelectOverlay [data-ss-tab]').forEach(b => {

@@ -6,13 +6,18 @@
     'use strict';
     const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 환경 */ } };
-    const MENU = 'hemiMenuMode', PARTY = 'hemiPartyUi';
+    const MENU = 'hemiMenuMode', PARTY = 'hemiPartyUi', PLAY = 'hemiNewPlay';
     const first = get('hemiSideNavCollapsed') == null ? 'simple' : 'full'; // 게임 화면이 접힘 기록을 새로 쓰기 전에 읽는다
     window.HemiNewSave = {
         get menuMode() { const m = get(MENU); return m === 'simple' || m === 'full' ? m : first; },
         set menuMode(m) { put(MENU, m === 'simple' ? 'simple' : 'full'); },
         get partyUi() { return get(PARTY) === 'file' ? 'file' : 'cards'; },
         set partyUi(v) { put(PARTY, v === 'file' ? 'file' : 'cards'); },
+        // 새 게임만 다르게 정한 진행 · 연출 설정 (js/play-prefs.js) — 다음 게임으로 넘어가지 않게 이 창에서만 기억하고, 게임이 시작되면 비운다
+        get play() { try { return HemiPlay.clean(JSON.parse(sessionStorage.getItem(PLAY) || '{}')); } catch (e) { return {}; } },
+        set play(o) { try { if (o && Object.keys(o).length) sessionStorage.setItem(PLAY, JSON.stringify(o)); else sessionStorage.removeItem(PLAY); } catch (e) { /* 저장 불가 환경 */ } if (window.HemiNewSave.playChanged) window.HemiNewSave.playChanged(); },
+        takePlay() { const o = window.HemiNewSave.play; window.HemiNewSave.play = null; return o; },
+        playChanged: null,
     };
     if (!get(MENU)) window.HemiNewSave.menuMode = first; // 한 번 정해지면 그대로
 })();
