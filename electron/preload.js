@@ -43,6 +43,11 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
         if (typeof callback !== 'function') return;
         ipcRenderer.on('update:status', (event, st) => callback(st));
     },
+    // 메이커 제작물 폴더 (electron/projects.js) — js/maker-store.js가 쓴다
+    projects: {
+        call: (what, kind, arg) => ipcRenderer.invoke('projects:call', String(what), String(kind), arg),
+        openDir: () => ipcRenderer.invoke('projects:open-dir'),
+    },
     // 세이브 폴더 (electron/saves.js) — js/desktopsaves.js가 페이지의 세이브 목록을 폴더의 .hemi 파일과 맞춘다
     saves: {
         read: ns => ipcRenderer.sendSync('saves:read', String(ns || '')),

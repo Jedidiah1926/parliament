@@ -199,7 +199,7 @@
     // 틀 — 위 막대 · 왼쪽 차례 · 가운데
     // ---------------------------------------------------------------
     let library = [];
-    async function refreshLibrary() { try { const [a, b] = await Promise.all([Store.list('campaign'), Store.list('challenge')]); library = [...a.map(x => ({ ...x, kind: 'campaign' })), ...b.map(x => ({ ...x, kind: 'challenge' }))].sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)).map(({ data, ...x }) => x); } catch (e) { library = []; } paintTop(true); }
+    async function refreshLibrary() { try { const [a, b] = await Promise.all([Store.titles('campaign'), Store.titles('challenge')]); library = [...a.map(x => ({ ...x, kind: 'campaign' })), ...b.map(x => ({ ...x, kind: 'challenge' }))].sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0)); } catch (e) { library = []; } paintTop(true); }
     let topKey = '';
     function paintTop(force) {
         const bad = '', key = [kind, S.id, S.title, mode, past.length > 0, future.length > 0, saved, library.length, live.on, bad].join('|'); if (!force && key === topKey) return; topKey = key; const f = document.activeElement && $('stTop').contains(document.activeElement) ? document.activeElement.dataset.a || document.activeElement.id : '';
@@ -337,7 +337,7 @@
     $('stLive').addEventListener('change', e => { const k = e.target.dataset.setvar; if (k != null && e.target.value !== '') { live.send('setvar', { name: k, value: +e.target.value }); lbKey = ''; } });
     $('stTop').addEventListener('change', async e => { if (e.target.id !== 'stLib') return; const [k, id] = [e.target.value.slice(0, e.target.value.indexOf('|')), e.target.value.slice(e.target.value.indexOf('|') + 1)]; if (id === S.id) return; await saveNow(); const it = await Store.get(k, id).catch(() => null); if (it && load(it.data)) { draw(true); saveNow(); if (live.on) live.boot(); } else { tell(L('openBad')); refreshLibrary(); } });
     $('stTop').addEventListener('click', async e => { const a = e.target.closest('[data-leave]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); await saveNow(); location.href = a.getAttribute('href'); });
-    $('stFile').onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; await saveNow(); let d = null; try { d = JSON.parse(await HemiFile.readText(f)); } catch (x) { d = null; } const n = normalize(d); if (!n) { tell(L('openBad')); return; } if (library.some(x => x.id === n.data.id)) n.data.id = uid(n.kind === 'campaign' ? 'cmp' : 'scn'); load(n.data); touchNew(); };
+    $('stFile').onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; await saveNow(); let d = null; try { d = JSON.parse(await HemiFile.readText(f)); } catch (x) { d = null; } if (d && d.__hemiFiles) { tell(i18n('maker.makerStore.folderFile')); return; } const n = normalize(d); if (!n) { tell(L('openBad')); return; } if (library.some(x => x.id === n.data.id)) n.data.id = uid(n.kind === 'campaign' ? 'cmp' : 'scn'); load(n.data); touchNew(); };
     $('stSave').onchange = async e => { const f = e.target.files && e.target.files[0], p = e.target.dataset.p || startPath(); e.target.value = ''; if (!f) return; try { const o = JSON.parse(await HemiFile.readText(f)); if (!o || !Array.isArray(obj(o.parliament || o.data).parties)) throw new Error('save'); const s = at(p); s.kind = 'save'; s.name = f.name.replace(/\.(hemi|json)$/i, ''); s.state = o; stamp++; touch(); summary(); draw(); } catch (x) { tell(L('saveBad')); } };
     document.addEventListener('keydown', e => {
         const t = e.target, typing = t.matches && t.matches('input:not([type="checkbox"]), textarea'), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -348,6 +348,7 @@
         if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && t.closest && t.closest('[data-card]') && !typing) { e.preventDefault(); ACT[e.key === 'ArrowUp' ? 'up' : 'down'](t.closest('[data-card]').dataset.card); }
     });
     window.addEventListener('beforeunload', () => { if (saveT) saveNow(); });
+    Store.watch(() => kind, () => S.id, () => !!saveT || saved === 'dirty');
 
     (async function init() {
         document.documentElement.lang = typeof getLang === 'function' && getLang() === 'en' ? 'en' : 'ko'; // eslint-disable-line no-undef

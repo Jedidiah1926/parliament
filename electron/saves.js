@@ -272,4 +272,4 @@ function codeOf(e) {
     return 'failed';
 }
 
-module.exports = { codeOf, init, read, write, writeSlot, writeSlotAsync, idle, pendingCount, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };
+module.exports = { safeName, codeOf, init, read, write, writeSlot, writeSlotAsync, idle, pendingCount, moveTo, getDir, isDefault, defaultDir: () => defaultDir(), subdirOf };

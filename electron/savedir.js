@@ -49,24 +49,27 @@ function reserve(dir, t, kind, hash, folder, label, ext) {
     return rel;
 }
 
+// 글자 하나 → 그림이면 파일로 빼고(put) 그 이름을, 아니면 그대로
+function image(dir, t, s, owner, key, trail, put) {
+    if (s.startsWith('data:image/')) {
+        const m = /^data:(image\/[a-z+]+);base64,/.exec(s), ext = m && EXT[m[1]];
+        if (ext) {
+            const b64 = s.slice(m[0].length), hash = sha1(s), had = t.byHash.get('a' + hash);
+            if (had) { put(had, () => Buffer.from(b64, 'base64')); return 'hemi-asset:' + had; } // 아는 그림은 풀어 보지 않는다
+            const data = Buffer.from(b64, 'base64');
+            if (data.length && data.toString('base64') === b64) { const rel = reserve(dir, t, 'a', hash, 'assets', labelOf(owner, key, trail), ext); put(rel, () => data); return 'hemi-asset:' + rel; }
+        }
+    }
+    return REF.test(s) ? 'hemi-raw:' + s : s; // 우연히 같은 모양의 글
+}
+
 // ---- 나누기 ---- 상태 → { main: save.json 글자, files: [{ rel, data }] }
 function plan(dir, state) {
     const t = tableOf(dir), files = new Map();
     const put = (rel, data) => { if (!files.has(rel)) files.set(rel, data); };
     // 그대로 되살릴 수 있을 때만 파일로 뺀다
     const text = s => { const b = Buffer.from(s, 'utf8'); return s[0] !== '\ufeff' && b.toString('utf8') === s ? b : null; };
-    function str(s, owner, key, trail) {
-        if (s.startsWith('data:image/')) {
-            const m = /^data:(image\/[a-z+]+);base64,/.exec(s), ext = m && EXT[m[1]];
-            if (ext) {
-                const b64 = s.slice(m[0].length), hash = sha1(s), had = t.byHash.get('a' + hash);
-                if (had) { put(had, () => Buffer.from(b64, 'base64')); return 'hemi-asset:' + had; } // 아는 그림은 풀어 보지 않는다
-                const data = Buffer.from(b64, 'base64');
-                if (data.length && data.toString('base64') === b64) { const rel = reserve(dir, t, 'a', hash, 'assets', labelOf(owner, key, trail), ext); put(rel, () => data); return 'hemi-asset:' + rel; }
-            }
-        }
-        return REF.test(s) ? 'hemi-raw:' + s : s; // 우연히 같은 모양의 글
-    }
+    const str = (s, owner, key, trail) => image(dir, t, s, owner, key, trail, put);
     function walk(v, owner, key, trail) {
         if (typeof v === 'string') return str(v, owner, key, trail);
         if (!v || typeof v !== 'object') return v;
@@ -140,20 +143,20 @@ function assetOf(file, st, ext) {
     memo.set(file, now); memoSize += url.length;
     return now;
 }
+// 폴더 안의 파일 하나. 같은 이름의 다른 그림 형식(로고.png → 로고.webp)으로 바꿔 넣었으면 그것을 쓴다
+function find(dir, rel, shape = FILE) {
+    if (!shape.test(rel) || rel.includes('..')) return null;
+    const ok = r => { try { const st = fs.lstatSync(path.join(dir, r)); return st.isFile() && st.size <= MAX_FILE ? { rel: r, file: path.join(dir, r), st } : null; } catch (e) { return null; } };
+    const hit = ok(rel); if (hit || !rel.startsWith('assets/')) return hit;
+    const stem = rel.replace(/\.[^.]+$/, '');
+    for (const e of Object.keys(MIME)) { const x = ok(`${stem}.${e}`); if (x) return x; }
+    return null;
+}
 function read(dir) {
     const raw = JSON.parse(fs.readFileSync(path.join(dir, MAIN), 'utf8').replace(/^\ufeff/, ''));
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw[FLAG]) return raw;
     delete raw[FLAG];
     forget(dir); const t = tableOf(dir);
-    // 파일 하나. 같은 이름의 다른 그림 형식(로고.png → 로고.webp)으로 바꿔 넣었으면 그것을 쓴다
-    function find(rel) {
-        if (!FILE.test(rel) || rel.includes('..')) return null;
-        const ok = r => { try { const st = fs.lstatSync(path.join(dir, r)); return st.isFile() && st.size <= MAX_FILE ? { rel: r, file: path.join(dir, r), st } : null; } catch (e) { return null; } };
-        const hit = ok(rel); if (hit || !rel.startsWith('assets/')) return hit;
-        const stem = rel.replace(/\.[^.]+$/, '');
-        for (const e of Object.keys(MIME)) { const x = ok(`${stem}.${e}`); if (x) return x; }
-        return null;
-    }
     const keep = (id, rel) => { t.byHash.set(id, rel); t.files.set(rel.toLowerCase(), rel); t.disk.add(rel); };
     const readText = f => fs.readFileSync(f.file, 'utf8').replace(/^\ufeff/, '');
     function back(v, owner) {
@@ -161,7 +164,7 @@ function read(dir) {
             const m = REF.exec(v); if (!m) return v;
             const rel = v.slice(m[0].length);
             if (m[1] === 'raw') return rel;
-            const f = find(rel);
+            const f = find(dir, rel);
             if (m[1] === 'json') { if (!f) throw new Error('missing ' + rel); const s = readText(f), o = JSON.parse(s); keep('j' + sha1(s), f.rel); return back(o, null); }
             if (!f) return ''; // 지운 그림 · 스크립트는 빈칸으로
             if (m[1] === 'text') { const s = readText(f); keep('t' + sha1(((owner && owner.lang) || '') + s), f.rel); return s; }
@@ -181,4 +184,4 @@ function rename(from, to) {
     const t = tables.get(from); if (t) { tables.set(to, t); tables.delete(from); }
     return true;
 }
-module.exports = { MAIN, is, plan, commit, commitSync, read, rename, forget, clear: () => tables.clear() };
+module.exports = { FLAG, REF, MIME, SCRIPT, sha1, clean, tableOf, image, assetOf, find, MAIN, is, plan, commit, commitSync, read, rename, forget, clear: () => tables.clear() };

@@ -22,11 +22,8 @@
     // ---------------------------------------------------------------
     // 저장소
     // ---------------------------------------------------------------
-    const DB = 'hemicycleCampaigns', STORE = 'items', LAST = 'hemicycleCampaignLast';
-    const db = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const dbAll = async () => { const d = await db(); return new Promise((res, rej) => { const q = d.transaction(STORE).objectStore(STORE).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); };
-    const dbPut = async it => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(it); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
-    const dbDel = async id => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+    const Store = window.HemiMakerStore, KIND = 'campaign', LAST = Store.types[KIND].last;
+    const dbTitles = () => Store.titles(KIND), dbGet = id => Store.get(KIND, id), dbPut = it => Store.put(KIND, it);
 
     // ---------------------------------------------------------------
     // 데이터
@@ -737,7 +734,7 @@
         await refreshLibrary();
     }
     async function refreshLibrary() {
-        const all = (await dbAll().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
+        const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         $('cpLibrary').innerHTML = `<option value="" disabled>${esc(i18n('maker.campaignEditor.379'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join('');
     }
     function normalize(d) {
@@ -758,10 +755,11 @@
     async function importFile(f) {
         try {
             const raw=JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
+            if(raw&&raw.__hemiFiles)throw Error(i18n('maker.makerStore.folderFile'));
             const issues=Tools.validate(raw).filter(i=>i.level==='error');if(issues.length)throw Error(issues.map(i=>i.path+': '+i.message).join(' / '));
             const d = normalize(raw);
             if (!d) throw new Error('format');
-            const all = await dbAll().catch(() => []);
+            const all = await dbTitles().catch(() => []);
             if (all.some(it => it.id === d.id) && !(await confirmBox(i18n('maker.campaignEditor.380', { title: d.title })))) d.id = uid('cmp');
             S = d; resetHistory(); selFocus = null; selCrisis = null; render(); await saveNow();
         } catch (e) { alertBox((i18n('maker.campaignEditor.381') + " ")+e.message); }
@@ -816,19 +814,21 @@
     $('cpFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
     $('cpExport').onclick = exportFile;
     $('cpPlay').onclick = play;
-    $('cpLibrary').onchange = async e => { if(blockedDraft()){e.target.value=S.id;return;} const selected=e.target.value; await saveNow(); const all = await dbAll().catch(() => []); const it = all.find(x => x.id === selected); if (it) open(it); };
+    $('cpLibrary').onchange = async e => { if(blockedDraft()){e.target.value=S.id;return;} const selected=e.target.value; await saveNow(); const it = await dbGet(selected).catch(() => null); if (it) open(it); };
     document.querySelector('a.scn-back[href="maker.html"]')?.addEventListener('click',async e=>{
         if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
         e.preventDefault();await saveNow();location.href='maker.html';
     });
     window.addEventListener('beforeunload', () => { if (saveT) saveNow(); });
+    Store.watch(KIND, () => S.id, () => !!saveT || rawPending.size > 0);
 
     (async function init() {
         try { presets = window.HemiPresets ? await HemiPresets.list() : []; } catch (e) { presets = []; }
-        const all = (await dbAll().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
+        const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         let last = null; try { last = localStorage.getItem(LAST); } catch (e) { /* 무시 */ }
         const params=new URLSearchParams(location.search), requested=params.get('item');
-        const it = params.has('new') ? null : requested ? all.find(x=>x.id===requested) : all.find(x => x.id === last) || all[0];
+        const row = params.has('new') ? null : requested ? all.find(x=>x.id===requested) : all.find(x => x.id === last) || all[0];
+        const it = row ? await dbGet(row.id).catch(() => null) : null;
         if(requested&&!it)alertBox(i18n('maker.campaignEditor.385'));
         if (it) S = normalize(it.data) || blank();
         resetHistory(); render(); refreshLibrary();
