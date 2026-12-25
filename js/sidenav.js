@@ -30,15 +30,11 @@
         groups: [
             { key: 'economy', icon: '💹', label: i18n('sim.mainContentHelp.6'), ver: '1.6.9', after: 'nation' },
             { key: 'world', icon: '🌐', label: i18n('sim.mainContentHelp.7'), ver: '1.6.5', after: 'economy', items: [['subTabWorldmap', i18n('sim.sidenav.1')], ['subTabRanking', i18n('sim.history.197')], ['subTabBlocs', i18n('sim.history.191')], ['subTabEconblocs', i18n('sim.sidenav.2')]] },
-            // 1.7.8 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다 (아래 1.7.5 ~ 1.7.9 항목도 같음)
-            { key: 'court', icon: '🔨', label: i18n('sim.sidenav.pv.court'), ver: '1.7.8', after: 'cabinet', items: [['subTabSupreme', i18n('sim.sidenav.pv.supreme')], ['subTabReview', i18n('sim.sidenav.pv.review')], ['subTabImpeach', i18n('sim.sidenav.pv.impeach')]] },
         ],
         items: [
-            { main: 'nation', id: 'subTabLocalgov', label: i18n('sim.sidenav.pv.localgov'), ver: '1.7.5', after: 'subTabRegions' },
-            { main: 'setup', id: 'subTabCompact', label: i18n('sim.sidenav.pv.compact'), ver: '1.7.6', after: 'subTabCoalition' },
-            { main: 'election', id: 'elecSubTabCampaigning', label: i18n('sim.sidenav.pv.campaigning'), ver: '1.7.7', after: 'elecSubTabCivil' },
-            { main: 'nation', id: 'subTabPoliticians', label: i18n('sim.sidenav.pv.politicians'), ver: '1.7.8', after: 'subTabPeople' },
+            // 1.7.9 미리보기 — 개발자 모드에서 그 버전 화면을 열면 실제 탭이 나온다
             { main: 'nation', id: 'subTabAnnals', label: i18n('sim.sidenav.pv.annals'), ver: '1.7.9', after: 'subTabPoliticians' },
+            { main: 'nation', id: 'subTabLinks', label: i18n('sim.sidenav.pv.links'), ver: '1.7.9', after: 'subTabAnnals' },
             { main: 'setup', id: 'subTabTimeline', label: i18n('sim.history.196'), ver: '1.6.5', after: 'subTabList' },
             { main: 'setup', id: 'subTabWikibox', label: i18n('sim.history.198'), ver: '1.6.5', after: 'subTabTimeline' },
             { main: 'law', id: 'subTabSiege', label: i18n('sim.siege.54'), ver: '1.6.4', after: 'subTabVote' },
@@ -57,14 +53,15 @@
     // 자주 쓰는 기본 기능이라도 짝이 되는 폴더가 있으면(시민 · 이민자 여론) 같이 폴더로 두고 open으로 펼쳐 둔다
     // 이름은 sim.sidenav.dir.<id>. 보이는 항목이 하나뿐이면(군주정이 아닌 나라 등) 폴더 없이 그 항목만 보인다
     const TAB_DIRS = {
-        setup: [{ id: 'members', items: ['subTabMembers', 'subTabList'] }, { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] }],
+        setup: [{ id: 'alliance', items: ['subTabCoalition', 'subTabCompact'], open: true }, { id: 'members', items: ['subTabMembers', 'subTabList'] }, { id: 'records', items: ['subTabTimeline', 'subTabWikibox'] }],
         law: [{ id: 'codex', items: ['subTabLawbook', 'subTabConstitution', 'subTabArchive'] }],
         election: [{ id: 'citizen', items: ['elecSubTabTendency', 'elecSubTabProb', 'elecSubTabApproval'], open: true, names: { elecSubTabApproval: i18n('sim.news.11'), elecSubTabTendency: i18n('sim.sidenav.dir.lean'), elecSubTabProb: i18n('sim.sidenav.dir.support') } },
             { id: 'migrant', items: ['elecSubTabMtendency', 'elecSubTabMprob', 'elecSubTabMapproval'], names: { elecSubTabMapproval: i18n('sim.news.11'), elecSubTabMtendency: i18n('sim.sidenav.dir.lean'), elecSubTabMprob: i18n('sim.sidenav.dir.support') } },
-            { id: 'press', items: ['elecSubTabArticles', 'elecSubTabOutlets', 'elecSubTabPolls'], after: 'elecSubTabMapproval' }],
+            { id: 'press', items: ['elecSubTabArticles', 'elecSubTabOutlets', 'elecSubTabPolls'], after: 'elecSubTabMapproval' },
+            { id: 'street', items: ['elecSubTabCivil', 'elecSubTabCampaigning'], after: 'elecSubTabPolls' }],
         cabinet: [{ id: 'force', items: ['subTabMilitary', 'subTabCoup', 'subTabRevolution'] },
             { id: 'council', items: ['subTabCouncil', 'subTabCouncilArchive'], names: { subTabCouncil: i18n('sim.sidenav.dir.meeting'), subTabCouncilArchive: i18n('sim.sidenav.dir.log') } }],
-        nation: [{ id: 'land', items: ['subTabRegions', 'subTabUnrecovered', 'subTabVassals'] }],
+        nation: [{ id: 'land', items: ['subTabRegions', 'subTabLocalgov', 'subTabUnrecovered', 'subTabVassals'] }, { id: 'figures', items: ['subTabPeople', 'subTabPoliticians'], after: 'subTabVassals' }],
         economy: [{ id: 'indicators', items: ['subTabEcoScenario', 'subTabEcoEvents', 'subTabEcoItems'] }],
     };
     // ── 메뉴 간단 / 전체 ── 간단은 아래 화면만 보인다. 숨길 뿐이라 기능 · 데이터 · 계산은 그대로고, 검색으로는 언제나 찾을 수 있다.
@@ -80,7 +77,7 @@
         + '<path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
     // 잠긴 기능을 누르면 — 개발자 모드면 그 기능이 있는 Teaser 화면으로 갈지 묻고, 아니면 언제 열리는지 알려 준다
     function lockedInfo(label, ver, tabId) {
-        const page = /^1\.7\.[5-9]$/.test(ver) ? '7' + ver.slice(-1) : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser75 ~ teaser79)
+        const page = ver === '1.7.9' ? '79' : ''; // 미리보기 화면이 있는 버전 → 번호 (teaser79)
         const msg = i18n('sim.sidenav.7', { label, ver });
         const dev = window.HemiDev && page && (window.HemiDev.canOpen ? window.HemiDev.canOpen(page) : window.HemiDev.isOn());
         if (dev) {
@@ -192,8 +189,9 @@
         head.querySelector('.mn-text').textContent = label;
         kids.className = 'mn-subitems';
         const at = def.after && items.find(x => x.src.id === def.after);
-        if (at) itemsEl.insertBefore(wrap, (at.dir ? at.dir.wrap : at.el).nextSibling); else itemsEl.insertBefore(wrap, mem[0].el);
-        mem.forEach(m => { m.dir = d; m.name = (def.names || {})[m.src.id]; m.el.classList.add('mn-subitem'); kids.appendChild(m.el); });
+        const boxOf = m => (m.f ? m.f.wrap : m.el); // 화면이 여러 장인 탭은 폴더째로 들어온다 (폴더 안의 폴더)
+        if (at) itemsEl.insertBefore(wrap, (at.dir ? at.dir.wrap : boxOf(at)).nextSibling); else itemsEl.insertBefore(wrap, boxOf(mem[0]));
+        mem.forEach(m => { m.dir = d; m.name = (def.names || {})[m.src.id]; m.el.classList.add('mn-subitem'); if (m.f) m.f.wrap.classList.add('mn-nested'); kids.appendChild(boxOf(m)); });
         wrap.append(head, kids);
         d.closed = () => wrap.classList.contains('closed') && !d.solo;
         d.set = open => {
@@ -207,7 +205,7 @@
             d.on = !!cur; if (cur) d.last = cur;
             wrap.style.display = seen.length ? '' : 'none'; wrap.classList.toggle('solo', d.solo);
             head.disabled = seen.every(m => m.src.disabled);
-            mem.forEach(m => m.el.classList.toggle('active', m.on && !d.closed()));
+            mem.forEach(m => { if (!m.f) m.el.classList.toggle('active', m.on && !d.closed()); else if (d.closed()) [m.el, ...m.f.rows].forEach(x => x.classList.remove('active')); else m.f.sync(m.on); });
             head.classList.toggle('active', d.on && d.closed()); head.classList.toggle('here', d.on);
             head.setAttribute('aria-expanded', String(!d.closed()));
             if (came) d.set(true); // 다른 곳에서 이 화면으로 왔으면 펼쳐서 어디인지 보인다
@@ -415,7 +413,7 @@
                     el.classList.toggle('danger', src.classList.contains('sub-tab-btn-danger'));
                     const on = isActive && src.classList.contains('active');
                     if (on) activeItem = text;
-                    if (m.dir) { m.on = on; if (on && !m.dir.solo) activeDir = m.dir.label; return; }
+                    if (m.dir) { m.on = on; if (on && !m.dir.solo) activeDir = m.dir.label; if (!f) return; }
                     if (!f) { el.classList.toggle('active', on); return; }
                     // 다른 곳에서 이 화면으로 왔으면 폴더를 펼쳐 어디인지 보인다
                     const came = on && !f.on; f.on = on;
@@ -534,6 +532,9 @@
         elecSubTabPolls: ['여론조사', '조사 기관', '표본', '오차범위', '후보 지지율'],
         elecSubTabMapproval: ['이민자 국정 지지율'],
         elecSubTabCivil: ['시민사회', '집회', '시위', '파업', '총파업', '농성', '행진', '시민단체', '노조', '노동조합', '학생회', '집회법', '노동법', '강제 해산', '정권 퇴진'],
+        elecSubTabCampaigning: ['선거운동', '유세', '광고', '토론', '토론회', '공약', '선거 자금', '후원금'], subTabCompact: ['연정 협상', '신임공급', '합의서', '의제', '직책 배분', '신뢰도', '연정 붕괴'],
+        subTabLocalgov: ['지방정부', '지방의회', '단체장', '조례', '교부금', '지방채', '자치도', '연방', '지역자치'], subTabPoliticians: ['정치인', '경력', '평판', '인지도', '호감도', '스캔들', '은퇴', '후임'],
+        subTabSupreme: ['최고 법원', '대법원', '헌법재판소', '재판관', '사법부 독립', '재판'], subTabReview: ['위헌 심판', '헌법 재판', '정당 해산 심판', '위헌'], subTabImpeach: ['탄핵', '탄핵 소추', '파면', '직무 정지', '권한대행'],
         elecSubTabApproval: ['국정 지지율', '대통령 지지율', '총리 지지율', '내각 지지율', '여론 추이', '허니문'],
         subTabDecisions: ['결정', '이벤트', '모드', '스크립트 모드', '창작마당', '모딩', 'mod'],
     };

@@ -102,7 +102,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
 
             // ---- 심화 기능을 모은 폴더: 머리 = 마지막에 보던 탭으로, 화살표 = 여닫기만, 다른 곳에서 오면 저절로 펼침 ----
             const dirHead = id => p.locator(`#sideNav [data-dir="${id}"] > .mn-sub-head`), dirNow = () => p.evaluate(() => ({ on: [...document.querySelectorAll('#sideNav .mn-item.active')].map(e => e.querySelector('.mn-text').textContent), open: [...document.querySelectorAll('#sideNav .mn-dir:not(.closed)')].map(e => e.dataset.dir), path: document.getElementById('mnSectionTitle').textContent }));
-            assert.equal(await p.evaluate(() => document.querySelectorAll('#sideNav .mn-dir').length), 10, `${theme}: 폴더 열 개`);
+            assert.equal(await p.evaluate(() => document.querySelectorAll('#sideNav .mn-dir').length), 13, `${theme}: 폴더 열세 개`);
             // 폴더에 넣어도 사라진 탭이 없다 — 보이는 탭 버튼마다 사이드바 항목이 하나씩
             assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#sideNav .mn-group:not(.mn-group-locked)')].filter(g => g.style.display !== 'none').map(g => { const m = document.getElementById('mainContent' + g.dataset.main[0].toUpperCase() + g.dataset.main.slice(1)), n = [...m.querySelectorAll(':scope > .sub-tab-container .sub-tab-btn')].filter(b => !b.hidden && b.style.display !== 'none').length, k = [...g.querySelectorAll('.mn-item:not(.mn-locked):not([data-side-view])')].filter(e => !e.matches('.mn-dir > .mn-sub-head') && e.style.display !== 'none' && (!e.closest('.mn-sub') || e.closest('.mn-sub').style.display !== 'none')).length; return n === k ? '' : `${g.dataset.main} ${n}/${k}`; }).filter(Boolean)), []);
             await p.evaluate(() => { switchMainTab('cabinet'); switchSubTab('cabinet', 'system'); }); await p.waitForTimeout(100);

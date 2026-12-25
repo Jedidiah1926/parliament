@@ -1,4 +1,4 @@
-// ===== 연정 협상 (1.7.6 미리보기) — 의회 › 연정 협상 =====
+// ===== 연정 협상 (1.7.6) — 의회 › 연정 협상 =====
 // 협상(연정 · 신임공급 · 법안 협력)에 정당 · 대표 · 의제 · 직책을 올리고 차례를 거듭해 타결하면, 집권 연정 · 각외협력 · 내각에 반영하고 합의서를 남긴다.
 // 합의는 이행을 지켜본다 — 지키면 신뢰도가 오르고, 어기거나 기한을 넘기면 떨어지며, 낮아지면 정당이 떠난다.
 /* global i18n, coalitions, cabinetMembers, pm, setRuling, toggleCoalitionMember, toggleCoalitionExternalSupport, simulate, refreshUI, renderCabinetMembersList, renderCabinetDisplay, renderPmSection, submitNoConfidenceBill,
@@ -37,7 +37,7 @@
         t.hist.unshift({ n: t.round, key: P.nowKey(), text: said.join(' · ') || L('hNone') }); if (t.members.length < 2) close(t, 'broken');
     }
     const blockers = t => [t.members.length < 2 ? L('bTwo') : '', t.items.some(i => i.status === 'open') ? L('bOpen', { n: t.items.filter(i => i.status === 'open').length }) : '', ...t.members.filter(m => satOf(t, m) < 40).map(m => L('bSat', { p: pn(m.pid) }))].filter(Boolean);
-    function close(t, how) { t.status = how; t.end = P.nowKey(); M.log('talk', L('l_' + how, { title: t.title }), t.members.map(m => pn(m.pid)).join(' · '), { tid: t.id }); }
+    function close(t, how) { t.status = how; t.end = P.nowKey(); M.log('talk', L('l_' + how, { title: t.title }), t.members.map(m => pn(m.pid)).join(' · '), { tid: t.id, how }); }
 
     // 직책을 의석 비율대로 (총리는 이끄는 정당)
     function share(t) { const w = Object.fromEntries(t.members.map(m => [m.pid, seats([m.pid]) || .1])), rest = t.posts.filter(p => p.id !== 'pm'), n = P.allot(w, rest.length); const q = []; Object.entries(n).forEach(([k, v]) => { for (let i = 0; i < v; i++) q.push([k, (i + .5) / v]); }); q.sort((a, b) => a[1] - b[1]); rest.forEach((p, i) => { p.pid = q[i] ? q[i][0] : ''; }); t.posts.filter(p => p.id === 'pm').forEach(p => { p.pid = t.lead; }); }
@@ -56,15 +56,15 @@
     }
 
     // ---- 이행 ----
-    function mark(x, i, how) { if (i.status === how) return; i.status = how; i.key = P.nowKey(); const d = how === 'kept' ? 8 : how === 'broken' ? -15 : 0; Object.keys(x.trust).forEach(k => { x.trust[k] = clamp(x.trust[k] + d * (same(i.by, k) ? 1.5 : .8)); }); if (how !== 'todo') M.log('promise', L(how === 'kept' ? 'lKept' : 'lBroken', { x: i.text }), x.title, { pid: x.id }); }
+    function mark(x, i, how) { if (i.status === how) return; i.status = how; i.key = P.nowKey(); const d = how === 'kept' ? 8 : how === 'broken' ? -15 : 0; Object.keys(x.trust).forEach(k => { x.trust[k] = clamp(x.trust[k] + d * (same(i.by, k) ? 1.5 : .8)); }); if (how !== 'todo') M.log('promise', L(how === 'kept' ? 'lKept' : 'lBroken', { x: i.text }), x.title, { pid: x.id, how, by: i.by }); }
     function leave(x, pid, why) {
         const p = pt(pid), c = coalitions.find(y => y.id === x.coal); delete x.trust[pid]; x.members = x.members.filter(m => !same(m, pid));
         if (c && p) { c.members.filter(m => own(m, p.id)).forEach(m => toggleCoalitionMember(c.id, m, false)); if (arr(c.externalSupporters).some(m => same(m, p.id))) toggleCoalitionExternalSupport(c.id, p.id, false); }
         if (c) cabinetMembers.forEach(m => { if (p && same(m.partyId, p.id) && x.type === 'coalition') { m.partyId = null; m.name = ''; m.linkedSeat = null; m.photo = ''; } });
-        M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id }); P.addAppr(-1.5); if (x.members.length < 2) end(x, 'collapsed');
+        M.log('leave', L('lLeave', { p: p ? p.name : '?', title: x.title }), why || '', { pid: x.id, party: pid }); P.addAppr(-1.5); if (x.members.length < 2) end(x, 'collapsed');
         renderCabinetMembersList(); renderCabinetDisplay();
     }
-    function end(x, why) { if (x.status !== 'live') return; x.status = 'ended'; x.why = why; x.end = P.nowKey(); M.log('end', L('lEnd_' + why, { title: x.title }), '', { pid: x.id }); if (why === 'collapsed') P.addAppr(-2); }
+    function end(x, why) { if (x.status !== 'live') return; x.status = 'ended'; x.why = why; x.end = P.nowKey(); M.log('end', L('lEnd_' + why, { title: x.title }), '', { pid: x.id, how: why }); if (why === 'collapsed') P.addAppr(-2); }
     function day(c) {
         live().forEach(x => {
             x.items.forEach(i => { if (i.status === 'todo' && i.due && i.due < c.now) mark(x, i, 'broken'); });
@@ -115,7 +115,7 @@
 
     const parts = v => v.split('|'), itemOf = v => { const [t, i] = parts(v); return talk(t).items.find(x => same(x.id, i)); };
     const M = P.module({
-        key: 'compact', main: 'setup', sub: 'compact', after: 'subTabCoalition', fresh, views: ['talks', 'pacts', 'log'], view, count: v => (v === 'talks' ? D().talks.filter(t => t.status === 'open').length : v === 'pacts' ? live().filter(x => Object.values(x.trust).some(t => t < 25)).length : 0), day, lock: 'government', play: () => true, head: () => P.namesList(),
+        key: 'compact', text: 'sim.compact.', main: 'setup', sub: 'compact', after: 'subTabCoalition', fresh, views: ['talks', 'pacts', 'log'], view, count: v => (v === 'talks' ? D().talks.filter(t => t.status === 'open').length : v === 'pacts' ? live().filter(x => Object.values(x.trust).some(t => t < 25)).length : 0), day, lock: 'government', play: () => true, head: () => P.namesList(),
         clean(d) { d.talks = arr(d.talks).filter(t => t && t.id).map(t => ({ round: 0, status: 'open', ...t, members: arr(t.members), items: arr(t.items).map(i => ({ ...i, pos: obj(i.pos) })), posts: arr(t.posts), hist: arr(t.hist) })); d.pacts = arr(d.pacts).filter(t => t && t.id).map(t => ({ status: 'live', ...t, members: arr(t.members).map(String), items: arr(t.items), posts: arr(t.posts), trust: obj(t.trust) })); },
         changed(path, val) { const m = path.match(/^d\/talks\/#([^/]+)\/lead$/); if (m && val) join(talk(m[1]), val); },
         bill: { item(a, ok, b) { const x = pact(a.pact), i = x && x.items.find(y => same(y.id, a.item)); if (i && i.status === 'todo') { mark(x, i, ok ? 'kept' : 'broken'); M.done(); } if (!i && b) M.log('promise', b.title); } },

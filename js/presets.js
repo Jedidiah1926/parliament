@@ -102,17 +102,17 @@
     // 파일 크기(바이트) — 받는 동안 몇 %인지 보여 주려고. 서버가 압축해 보내면 전체 크기를 알 수 없어서 적어 둔다
     // (프리셋을 새로 만들면 tools/make-preset.js가 알려 주는 값으로 — 어긋나면 tests/preset-sizes.test.cjs가 알린다)
     const SCRIPT_BYTES = {
-        'presets/germany.js': 1116950,
-        'presets/japan.en.js': 3487970,
-        'presets/japan.js': 10430013,
-        'presets/korea.js': 6553570,
-        'presets/korea2000.js': 1722818,
-        'presets/korea2024.js': 6720779,
+        'presets/germany.js': 1074052,
+        'presets/japan.en.js': 3427385,
+        'presets/japan.js': 4997086,
+        'presets/korea.js': 3657485,
+        'presets/korea2000.js': 1125708,
+        'presets/korea2024.js': 4625363,
         'presets/tutorial.en.js': 193542,
         'presets/tutorial.js': 193080,
-        'presets/uk.js': 5803473,
-        'presets/usa.en.js': 1717118,
-        'presets/usa.js': 1750936,
+        'presets/uk.js': 3113679,
+        'presets/usa.en.js': 1552104,
+        'presets/usa.js': 1585922,
     };
     let listCache = null;
 
@@ -207,14 +207,27 @@
         } catch (e) { return null; }
     }
 
+    // 되풀이되는 사진을 한 번만 적은 파일을 원래 꼴로 (묶는 쪽: tools/pack-presets.js). 같은 사진은 글자도 하나를 함께 써서 메모리도 덜 쓴다
+    function unpack(state) {
+        const same = state && state.$same;
+        if (!Array.isArray(same)) return state;
+        const back = v => {
+            if (typeof v === 'string') return v.charCodeAt(0) === 1 ? same[Number(v.slice(1))] : v;
+            if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = back(v[i]); } else if (v && typeof v === 'object') { for (const k in v) v[k] = back(v[k]); }
+            return v;
+        };
+        delete state.$same;
+        return back(state);
+    }
+
     // 파일 하나 읽기 — src: { script, id } | { key }
     async function readSource(src, dataId, onProgress) {
         if (src.script) {
             const data = await fetchData(src.script, dataId, onProgress);
-            if (data) return data;
+            if (data) return unpack(data);
             await loadScriptOnce(src.script);
             const kept = window.HEMI_PRESET_DATA && window.HEMI_PRESET_DATA[dataId];
-            return kept && JSON.parse(JSON.stringify(kept)); // 원본을 건드리지 않게 복사
+            return kept && unpack(JSON.parse(JSON.stringify(kept))); // 원본을 건드리지 않게 복사
         }
         if (src.key || src.modKey) {
             if (!window.hemicycleDesktop || !window.hemicycleDesktop.loadModPreset) throw new Error('mod presets need the desktop app');
