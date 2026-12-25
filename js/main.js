@@ -5997,6 +5997,7 @@
             setTimeout(HemiLoad.done, 0); // 아래가 끝나면(오류가 나도) 사라진다
             const obj = JSON.parse(text);
             if(isDistrictPreset(obj)) { showCustomAlert(i18n('sim.districtPreset.6')); return; }
+            if(obj && obj.__hemiFiles) { showCustomAlert(i18n('saveSelect.folderFile')); return; } // 세이브 폴더의 save.json만 (electron/savedir.js)
             const parl = obj && (obj.parliament || obj.data);
             if(!parl || !Array.isArray(parl.parties)) throw new Error('not a save file');
             if(localStorageAvailable && loadSaveSlots().filter(s => !s.isAutosave).length >= MAX_SAVE_SLOTS) {
