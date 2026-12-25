@@ -1,5 +1,5 @@
 // ===== 시작하기 › 이어하기 — 세이브 목록 =====
-// 맨 위에 마지막으로 한 세이브를 크게, 그 아래에 즐겨찾기 · 나머지를 한 줄씩. 줄마다 그 나라 의회를 작게 그려 이름이 비슷한 세이브도 구분되게 한다.
+// 맨 위에 마지막으로 한 세이브를 크게, 그 아래에 즐겨찾기 · 나머지를 한 줄씩. 줄마다 국기와 그 의회의 의석 줄을 보여 이름이 비슷한 세이브도 구분되게 한다.
 // 세이브를 읽고 쓰는 일(loadSaveSlotsForMenu · deleteSaveFromMenu · continueSave …)은 index.html에 있다.
 /* global i18n, HemiLang, HemiUI, loadSaveSlotsForMenu, loadTeaserSlotsForMenu, loadFavorites, targetSlots, previewTarget, teaserOf, saveIngameDate, saveRealTime, TRASH_ICON, TEASER_PREFIX, SAVE_SLOTS_KEY */
 (function () {
@@ -7,13 +7,17 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), num = v => Math.max(0, parseInt(v) || 0);
     const PEN = '<svg data-px="pencil" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z"/><path d="M14.500 6.500l3 3"/></svg>';
 
-    // 의회 그림 — 하원(단원제는 그 의회) 의석을 이념 순서대로 이은 반원. 의석이 없는 세이브는 회색 반원
-    function hemicycle(state, w) {
+    // 국기 — 없으면 나라(세이브) 이름의 첫 글자. 세이브에 든 그림만 (바깥 주소는 읽지 않는다)
+    function flag(s) {
+        const src = String(((s.state && s.state.config) || {}).nationFlag || '');
+        return /^data:image\//.test(src) ? `<span class="sl-flag"><img src="${esc(src)}" alt="" decoding="async" draggable="false"></span>` : `<span class="sl-flag" aria-hidden="true">${esc([...(nation(s) || String(s.name || '?')).trim()][0] || '?')}</span>`;
+    }
+    // 의석 줄 — 하원(단원제는 그 의회) 의석을 이념 순서대로. 의석이 없으면 빈칸
+    function seats(state) {
         const pl = (state && state.parliament) || {}, order = new Map((pl.ideologies || []).map((x, i) => [String(x && x.id), i]));
         const ps = (pl.parties || []).filter(p => p && num(p.seatsHouse) > 0).map(p => ({ n: num(p.seatsHouse), c: p.color, o: order.has(String(p.ideologyId)) ? order.get(String(p.ideologyId)) : 99 })).sort((a, b) => a.o - b.o);
-        const all = ps.reduce((s, p) => s + p.n, 0), R = 27, len = Math.PI * R; let at = 0;
-        const arc = (c, from, n) => `<path d="M5 32A${R} ${R} 0 0 1 59 32" fill="none" stroke="${esc(c)}" stroke-width="10" stroke-dasharray="${n.toFixed(2)} ${(len * 2).toFixed(2)}" stroke-dashoffset="${(-from).toFixed(2)}"/>`;
-        return `<svg class="sl-hemi" viewBox="0 0 64 34" width="${w}" height="${Math.round(w * 34 / 64)}" aria-hidden="true">${all ? `<path d="M5 32A${R} ${R} 0 0 1 59 32" fill="none" stroke="currentColor" stroke-width="12"/>` + ps.map(p => { const n = p.n / all * len, a = arc(p.c, at, n); at += n; return a; }).join('') : arc('currentColor', 0, len)}</svg>`;
+        const all = ps.reduce((s, p) => s + p.n, 0); let at = 0;
+        return `<svg class="sl-seats" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">${ps.map(p => { const w = p.n / all * 100, r = `<rect x="${at.toFixed(2)}" width="${w.toFixed(2)}" height="4" fill="${esc(p.c)}"/>`; at += w; return r; }).join('')}</svg>`;
     }
     // "3시간 전" — 일주일이 넘으면 날짜
     function ago(iso) {
@@ -39,8 +43,8 @@
             + `<button type="button" data-ic class="sl-tool" onclick="HemiSaveList.rename(${args(s)})" title="${esc(i18n('saveSelect.rename'))}" aria-label="${esc(i18n('saveSelect.rename'))}">${PEN}</button>`
             + `<button type="button" data-ic class="sl-tool sl-del" onclick="deleteSaveFromMenu(event, ${args(s)})" title="${esc(i18n('saveSelect.deleteTip'))}" aria-label="${esc(i18n('common.delete'))}">${TRASH_ICON}</button></div>`;
     }
-    const row = (s, on) => `<div class="sl-row" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${hemicycle(s.state, 56)}<span class="sl-text"><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span></button>${tools(s, on)}</div>`;
-    const hero = (s, on) => `<div class="sl-row sl-hero" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${hemicycle(s.state, 104)}<span class="sl-text"><small>${esc(i18n('saveSelect.last'))}</small><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span><span class="sl-go">${esc(i18n('saveSelect.resume'))} <span aria-hidden="true">›</span></span></button>${tools(s, on)}</div>`;
+    const row = (s, on) => `<div class="sl-row" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${flag(s)}<span class="sl-text"><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}</button>${tools(s, on)}</div>`;
+    const hero = (s, on) => `<div class="sl-row sl-hero" data-save="${esc(s.id)}"><button type="button" class="save-card-main sl-open" onclick="continueSave(${args(s)})">${flag(s)}<span class="sl-text"><small>${esc(i18n('saveSelect.last'))}</small><span class="sl-name"><b translate="no">${esc(s.name)}</b>${tags(s)}</span><span class="sl-meta">${meta(s)}</span></span>${seats(s.state)}<span class="sl-go">${esc(i18n('saveSelect.resume'))} <span aria-hidden="true">›</span></span></button>${tools(s, on)}</div>`;
 
     function render() {
         const box = document.getElementById('saveSelectList'); if (!box) return;
@@ -64,5 +68,5 @@
         try { localStorage.setItem(key, JSON.stringify(slots)); } catch (e) { HemiUI.alert(i18n('saveSelect.renameFailed')); return; }
         window.renderSaveSelectList();
     }
-    window.HemiSaveList = { render, rename, hemicycle, ago };
+    window.HemiSaveList = { render, rename, ago };
 })();

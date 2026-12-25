@@ -4,6 +4,7 @@ const fs = require('fs');
 const mods = require('./mods');
 const updater = require('./updater');
 const saves = require('./saves');
+const projects = require('./projects');
 // Steam 판(electron/steam.json의 appId)이면 창을 만들기 전에 Steam에 연결한다 — Steam 오버레이는 앱이 준비되기 전에 켜야 하고,
 // 창작마당 구독 목록도 이 연결을 쓴다. GitHub 릴리스 판(appId 없음)은 아무것도 하지 않는다
 mods.steam();
@@ -353,15 +354,29 @@ const savesInfo = () => ({ dir: saves.getDir(), isDefault: saves.isDefault(), de
 // 저장 위치를 바꾸면 세이브를 새 폴더로 옮기고, 열린 화면을 다시 불러와 새 폴더를 읽게 한다
 async function switchSaveDir(dir) {
     await saves.idle(); // 뒤에서 쓰던 세이브가 예전 폴더에 다 써진 뒤에 옮긴다
-    let r;
+    let r, left = null;
+    const from = saves.getDir();
     try { r = saves.moveTo(dir); }
     catch (e) { console.error('saves move failed:', e); return { ...savesInfo(), ok: false, code: 'moveFailed', cause: saves.codeOf(e), error: String(e && e.message || e) }; }
     if (!r.ok) return { ...savesInfo(), ok: false, code: r.code, error: r.error };
+    try { projects.moveTo(from, saves.getDir()); } catch (e) { console.error('projects move failed:', e); left = e; }
     saved.saveDir = saves.isDefault() ? undefined : saves.getDir();
     saveWindowState(saved);
+    if (left) return { ...savesInfo(), ok: false, code: 'moveFailed', cause: saves.codeOf(left), error: String(left.message || left) };
     BrowserWindow.getAllWindows().forEach(w => { if (!w.isDestroyed()) w.webContents.reload(); });
     return { ...savesInfo(), ok: true };
 }
+// ===== 메이커 제작물 폴더 (electron/projects.js ↔ js/maker-store.js) ===== 큰 값은 JSON 글자로 주고받는다
+const removeFolder = async p => { if (!fs.existsSync(p)) return; try { await shell.trashItem(p); } catch (e) { fs.rmSync(p, { recursive: true }); } };
+const PROJECT = {
+    list: (kind, light) => projects.list(kind, !!light), titles: kind => projects.titles(kind), get: (kind, id) => projects.get(kind, String(id)),
+    put: (kind, item) => projects.put(kind, JSON.parse(item)), remove: (kind, id) => projects.remove(kind, String(id), removeFolder), changed: (kind, id) => projects.changed(kind, String(id)),
+};
+ipcMain.handle('projects:call', async (event, what, kind, arg) => {
+    try { if (!Object.hasOwn(PROJECT, what)) throw new Error('unknown call'); return JSON.stringify({ ok: true, value: await PROJECT[what](String(kind), arg) }); }
+    catch (e) { console.error('projects', what, 'failed:', e); return JSON.stringify({ ok: false, code: saves.codeOf(e), error: String(e && e.message || e) }); }
+});
+ipcMain.handle('projects:open-dir', () => shell.openPath(projects.openDir()));
 ipcMain.handle('saves:info', () => savesInfo());
 ipcMain.handle('saves:open-dir', () => { fs.mkdirSync(saves.getDir(), { recursive: true }); return shell.openPath(saves.getDir()); });
 // 창 제목은 페이지가 고른 언어로 넘겨 준다 (없으면 예전 화면 — 한국어)

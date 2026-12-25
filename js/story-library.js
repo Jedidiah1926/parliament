@@ -1,4 +1,4 @@
-// The Start window (index.html) reads the makers' existing IndexedDB stores; running saves stay independent.
+// The Start window (index.html) reads the makers' projects (js/maker-store.js); running saves stay independent.
 (function () {
     'use strict';
     const storage = window.HemiMakerStore;
@@ -50,10 +50,10 @@
         await Promise.all(Object.entries(stores).map(async([kind,meta])=>{
             const container=document.getElementById(meta.list);if(!container)return;
             try{
-                const all=(await list(kind)).sort((a,b)=>b.updatedAt-a.updatedAt);if(turn!==epoch)return;
+                const all=(await list(kind,{light:true})).sort((a,b)=>b.updatedAt-a.updatedAt);if(turn!==epoch)return;
                 const rows=all.filter(it=>`${it.title} ${it.data?.description||''}`.toLowerCase().includes(query));
                 container.innerHTML=rows.length?rows.map((it,i)=>`<article class="story-library-card"><div><b>${esc(it.title||i18n('stories.untitled'))}</b><p>${esc(it.data?.description||i18n('stories.noDescription'))}</p><small>${esc(it.data?.author||i18n('stories.noAuthor'))} · ${esc(i18n('stories.kind.'+kind))}</small></div><div class="story-actions"><button type="button" data-play="${i}">${esc(i18n('stories.play'))}</button><button type="button" data-edit="${i}">${esc(i18n('common.edit'))}</button><button type="button" data-delete="${i}" aria-label="${esc(i18n('stories.deleteLabel',{title:it.title}))}">${esc(i18n('common.delete'))}</button></div></article>`).join(''):`<div class="save-select-empty">${esc(i18n(all.length?'common.noResults':'stories.empty.'+kind))}</div>`;
-                container.querySelectorAll('[data-play]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await launch(kind,rows[+b.dataset.play]);}catch(e){await alertBox(e.message);}finally{b.disabled=false;}});
+                container.querySelectorAll('[data-play]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const it=await storage.get(kind,rows[+b.dataset.play].id);if(!it)throw Error(i18n('stories.listFailed'));await launch(kind,it);}catch(e){await alertBox(e.message);}finally{b.disabled=false;}});
                 container.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{localStorage.setItem(meta.last,rows[+b.dataset.edit].id);location.href=storage.url(kind,rows[+b.dataset.edit].id);});
                 container.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{
                     const it=rows[+b.dataset.delete],message=i18n('stories.deleteConfirm.'+kind,{title:it.title});

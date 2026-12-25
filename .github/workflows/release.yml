@@ -38,9 +38,9 @@ jobs:
           TAG="${{ inputs.tag || github.ref_name }}"
           npm version "${TAG#v}" --no-git-tag-version --allow-same-version
 
-      # 세이브 폴더는 파일을 옮기고 지우는 일이라 실제 Windows에서 먼저 확인한다 — 실패하면 릴리스하지 않는다
+      # 세이브 · 제작물 폴더는 파일을 옮기고 지우는 일이라 실제 Windows에서 먼저 확인한다 — 실패하면 릴리스하지 않는다
       - name: Check save folders on Windows
-        run: node --test tests/desktop-saves.test.cjs
+        run: node --test tests/desktop-saves.test.cjs tests/projects.test.cjs
 
       - name: Build installer and portable zip
         run: npx electron-builder --win nsis zip --x64 --publish never

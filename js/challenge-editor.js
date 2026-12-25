@@ -16,19 +16,10 @@
     const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
     // ---------------------------------------------------------------
-    // 내 챌린지 (IndexedDB — 저장소 이름은 0.3.0 처음 판 그대로)
+    // 내 챌린지 (js/maker-store.js)
     // ---------------------------------------------------------------
-    const DB = 'hemicycleScenarios', STORE = 'items';
-    function db() {
-        return new Promise((res, rej) => {
-            const r = indexedDB.open(DB, 1);
-            r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' }); };
-            r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-        });
-    }
-    async function dbAll() { const d = await db(); return new Promise((res, rej) => { const q = d.transaction(STORE).objectStore(STORE).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); }
-    async function dbPut(item) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(item); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
-    async function dbDel(id) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+    const Store = window.HemiMakerStore, KIND = 'challenge';
+    const dbTitles = () => Store.titles(KIND), dbGet = id => Store.get(KIND, id), dbPut = it => Store.put(KIND, it), dbDel = id => Store.remove(KIND, id);
 
     // ---------------------------------------------------------------
     // 챌린지 데이터
@@ -208,8 +199,9 @@
         $('scnDelete').onclick = async () => {
             if (!(await confirmBox(i18n('maker.challengeEditor.55', { title: S.title })))) return;
             await dbDel(S.id).catch(() => {});
-            const all = await dbAll().catch(() => []);
-            if (all.length) await openItem(all.sort((a, b) => b.updatedAt - a.updatedAt)[0]); else { S = blank(); startInfo = null; render(); loadStartInfo(); await saveNow(); }
+            const all = await dbTitles().catch(() => []);
+            const next = all.length ? await dbGet(all.sort((a, b) => b.updatedAt - a.updatedAt)[0].id).catch(() => null) : null;
+            if (next) await openItem(next); else { S = blank(); startInfo = null; render(); loadStartInfo(); await saveNow(); }
             refreshLibrary();
         };
     }
@@ -245,16 +237,17 @@
     // ---------------------------------------------------------------
     // 저장 · 목록 · 파일
     // ---------------------------------------------------------------
-    let saveTimer = 0;
+    let saveTimer = 0, saveTold = false;
     function touch() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
     async function saveNow() {
-        clearTimeout(saveTimer);
-        try { await dbPut({ id: S.id, title: S.title || i18n('sim.news.8'), updatedAt: Date.now(), data: JSON.parse(JSON.stringify(S)) }); localStorage.setItem(LAST, S.id); history.replaceState(null,'','challenge.html?item='+encodeURIComponent(S.id)); } catch (e) { /* 저장 실패 — 내보내기로 */ }
+        clearTimeout(saveTimer); saveTimer = 0;
+        try { await dbPut({ id: S.id, title: S.title || i18n('sim.news.8'), updatedAt: Date.now(), data: JSON.parse(JSON.stringify(S)) }); localStorage.setItem(LAST, S.id); history.replaceState(null,'','challenge.html?item='+encodeURIComponent(S.id)); saveTold = false; }
+        catch (e) { if (!saveTold) { saveTold = true; alertBox(i18n('maker.campaignEditor.377') + '\n' + (e && e.message || '')); } }
         refreshLibrary();
     }
     async function refreshLibrary() {
         const sel = $('scnLibrary');
-        const all = (await dbAll().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
+        const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         sel.innerHTML = `<option value="" disabled>${esc(i18n('maker.challengeEditor.60'))}${all.length})</option>` + all.map(it => `<option value="${esc(it.id)}" ${it.id === S.id ? 'selected' : ''}>${esc(it.title)}</option>`).join('');
     }
     async function openItem(it) {
@@ -291,9 +284,11 @@
     }
     async function importFile(f) {
         try {
-            const d = normalize(JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text()));
+            const raw = JSON.parse(window.HemiFile ? await window.HemiFile.readText(f) : await f.text());
+            if (raw && raw.__hemiFiles) { alertBox(i18n('maker.makerStore.folderFile')); return; }
+            const d = normalize(raw);
             if (!d) throw new Error('format');
-            const all = await dbAll().catch(() => []);
+            const all = await dbTitles().catch(() => []);
             if (all.some(it => it.id === d.id) && !(await confirmBox(i18n('maker.challengeEditor.61', { title: d.title })))) d.id = uid('scn');
             S = d; startInfo = null; render(); loadStartInfo(); await saveNow();
         } catch (e) { alertBox(i18n('maker.challengeEditor.62')); }
@@ -340,19 +335,21 @@
     $('scnFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
     $('scnExport').onclick = exportFile;
     $('scnPlay').onclick = play;
-    $('scnLibrary').onchange = async e => { const selected=e.target.value; await saveNow(); const all = await dbAll().catch(() => []); const it = all.find(x => x.id === selected); if (it) openItem(it); };
+    $('scnLibrary').onchange = async e => { const selected=e.target.value; await saveNow(); const it = await dbGet(selected).catch(() => null); if (it) openItem(it); };
     document.querySelector('a.scn-back[href="maker.html"]')?.addEventListener('click',async e=>{
         if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
         e.preventDefault();await saveNow();location.href='maker.html';
     });
     window.addEventListener('beforeunload', () => { if (saveTimer) saveNow(); });
+    Store.watch(KIND, () => S.id, () => !!saveTimer);
 
     (async function init() {
         try { presets = window.HemiPresets ? await HemiPresets.list() : []; } catch (e) { presets = []; }
-        const all = (await dbAll().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
+        const all = (await dbTitles().catch(() => [])).sort((a, b) => b.updatedAt - a.updatedAt);
         let last = null; try { last = localStorage.getItem(LAST); } catch (e) { /* 무시 */ }
         const params=new URLSearchParams(location.search), requested=params.get('item');
-        const it = params.has('new') ? null : requested ? all.find(x=>x.id===requested) : all.find(x => x.id === last) || all[0];
+        const row = params.has('new') ? null : requested ? all.find(x=>x.id===requested) : all.find(x => x.id === last) || all[0];
+        const it = row ? await dbGet(row.id).catch(() => null) : null;
         if(requested&&!it)alertBox(i18n('maker.challengeEditor.66'));
         if (it) S = normalize(it.data) || blank();
         render(); loadStartInfo(); refreshLibrary();
