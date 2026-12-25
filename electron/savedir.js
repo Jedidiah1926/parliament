@@ -65,6 +65,8 @@ function image(dir, t, s, owner, key, trail, put) {
 
 // ---- 나누기 ---- 상태 → { main: save.json 글자, files: [{ rel, data }] }
 function plan(dir, state) {
+    // 목록만 보고 아직 열지 않은 세이브 폴더 — 있는 그림 파일부터 알아 둔다 (같은 그림을 "로고 (2)"로 또 쓰지 않게)
+    if (!tables.has(dir) && is(dir)) { try { read(dir); } catch (e) { /* 깨진 폴더 — 새로 쓴다 */ } }
     const t = tableOf(dir), files = new Map();
     const put = (rel, data) => { if (!files.has(rel)) files.set(rel, data); };
     // 그대로 되살릴 수 있을 때만 파일로 뺀다
@@ -152,8 +154,16 @@ function find(dir, rel, shape = FILE) {
     for (const e of Object.keys(MIME)) { const x = ok(`${stem}.${e}`); if (x) return x; }
     return null;
 }
+const readMain = dir => JSON.parse(fs.readFileSync(path.join(dir, MAIN), 'utf8').replace(/^\ufeff/, '')); // 그림 자리에 파일 이름이 든 그대로
+// 파일 이름이 든 글자 하나를 그 그림(내용)으로 — 세이브 목록의 국기. 폴더 전체를 읽지 않는다
+function textOf(dir, v) {
+    const m = REF.exec(v), rel = m && v.slice(m[0].length);
+    if (!m || m[1] === 'raw') return m ? rel : v;
+    const f = m[1] === 'asset' ? find(dir, rel) : null, ext = f && f.rel.split('.').pop().toLowerCase();
+    return f && MIME[ext] ? assetOf(f.file, f.st, ext).url : '';
+}
 function read(dir) {
-    const raw = JSON.parse(fs.readFileSync(path.join(dir, MAIN), 'utf8').replace(/^\ufeff/, ''));
+    const raw = readMain(dir);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw[FLAG]) return raw;
     delete raw[FLAG];
     forget(dir); const t = tableOf(dir);
@@ -184,4 +194,4 @@ function rename(from, to) {
     const t = tables.get(from); if (t) { tables.set(to, t); tables.delete(from); }
     return true;
 }
-module.exports = { FLAG, REF, MIME, SCRIPT, sha1, clean, tableOf, image, assetOf, find, MAIN, is, plan, commit, commitSync, read, rename, forget, clear: () => tables.clear() };
+module.exports = { FLAG, REF, MIME, SCRIPT, sha1, clean, tableOf, image, assetOf, find, MAIN, is, plan, commit, commitSync, read, readMain, textOf, rename, forget, clear: () => tables.clear() };

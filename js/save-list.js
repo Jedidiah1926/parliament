@@ -1,7 +1,7 @@
 // ===== 시작하기 › 이어하기 — 세이브 목록 =====
 // 맨 위에 마지막으로 한 세이브를 크게, 그 아래에 즐겨찾기 · 나머지를 한 줄씩. 줄마다 국기와 그 의회의 의석 줄을 보여 이름이 비슷한 세이브도 구분되게 한다.
 // 세이브를 읽고 쓰는 일(loadSaveSlotsForMenu · deleteSaveFromMenu · continueSave …)은 index.html에 있다.
-/* global i18n, HemiLang, HemiUI, loadSaveSlotsForMenu, loadTeaserSlotsForMenu, loadFavorites, targetSlots, previewTarget, teaserOf, saveIngameDate, saveRealTime, TRASH_ICON, TEASER_PREFIX, SAVE_SLOTS_KEY */
+/* global i18n, HemiLang, HemiUI, HemiSlotStore, loadSaveSlotsForMenu, loadTeaserSlotsForMenu, loadFavorites, targetSlots, previewTarget, teaserOf, saveIngameDate, saveRealTime, TRASH_ICON, TEASER_PREFIX, SAVE_SLOTS_KEY */
 (function () {
     'use strict';
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), num = v => Math.max(0, parseInt(v) || 0);
@@ -58,14 +58,13 @@
 
     // 이름 바꾸기 — 같은 이름은 안 된다 (저장 폴더의 파일 이름이 된다)
     async function rename(id, teaserId) {
-        const key = (teaserId ? TEASER_PREFIX(teaserId) : '') + SAVE_SLOTS_KEY; let slots;
-        try { slots = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return; }
+        const key = (teaserId ? TEASER_PREFIX(teaserId) : '') + SAVE_SLOTS_KEY, slots = HemiSlotStore.metas(key) || [];
         const slot = slots.find(s => s && s.id === id); if (!slot) return;
         const typed = await HemiUI.prompt(i18n('saveSelect.renameAsk'), slot.name, { title: i18n('saveSelect.rename'), maxLength: 40 }), name = String(typed || '').trim().slice(0, 40);
         if (!name || name === slot.name) return;
         if (slots.some(s => s && s !== slot && !s.isAutosave && s.name === name)) { HemiUI.alert(i18n('saveSelect.nameTaken', { name })); return; }
-        slot.name = name;
-        try { localStorage.setItem(key, JSON.stringify(slots)); } catch (e) { HemiUI.alert(i18n('saveSelect.renameFailed')); return; }
+        let ok = false; try { ok = HemiSlotStore.renameSlot(key, id, name); } catch (e) { /* 아래 안내 */ }
+        if (!ok) { HemiUI.alert(i18n('saveSelect.renameFailed')); return; }
         window.renderSaveSelectList();
     }
     window.HemiSaveList = { render, rename, ago };

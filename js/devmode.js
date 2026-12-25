@@ -110,7 +110,7 @@
         target: null, // 시작 화면이 미리보기의 세이브를 고르는 중이면 그 티저 (index.html?teaser=79)
         // 미리보기의 세이브를 고르는 곳 — 저장 공간이 따로라 처음에는 세이브가 없다. 있으면 바로 그 화면으로
         pickUrl: id => `index.html?teaser=${id}#saves`,
-        entry: t => { try { const a = JSON.parse(localStorage.getItem(`hemicycleTeaserV2-${t.id}:hemiParliamentSaveSlots`) || '[]'); if (Array.isArray(a) && a.some(s => s && s.id && !s.isAutosave)) return t.file; } catch (e) { /* 읽지 못하면 고르는 곳으로 */ } return window.HemiDev.pickUrl(t.id); },
+        entry: t => { try { const ns = `hemicycleTeaserV2-${t.id}:`, disk = window.hemicycleDesktop && window.hemicycleDesktop.saves; if (disk ? disk.call('list', ns).value.slots.length : JSON.parse(localStorage.getItem(ns + 'hemiParliamentSaveSlots') || '[]').some(s => s && s.id && !s.isAutosave)) return t.file; } catch (e) { /* 읽지 못하면 고르는 곳으로 */ } return window.HemiDev.pickUrl(t.id); },
         // 세이브(글자)를 복사본으로 넘겨 그 티저 화면에서 연다 — 원본은 그대로. open: 열리면 보여 줄 탭의 id
         async openCopy(file, name, text, open) {
             ['hemiBootPresetId', 'hemiBootNewSaveName', 'hemiBootLoadSlotId', 'hemiBootImportedStateJSON', 'hemiBootImportedName', 'hemiBootImportPending'].forEach(k => sessionStorage.removeItem(k));

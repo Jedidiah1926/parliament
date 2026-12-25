@@ -23,5 +23,13 @@ const ready = p => p.waitForFunction(() => typeof activeSlotId !== 'undefined' &
     assert.ok(await p.evaluate(b => JSON.stringify(getAppState()).includes(b), png.toString('base64').slice(0, 200)), '바꿔 넣은 그림이 게임에 보인다');
     // save.json만 불러오면 까닭을 알려 준다
     await p.evaluate(async t => { await loadJSONFromFile(new File([t], 'save.json')); }, main); await p.waitForFunction(() => /save\.json/.test(document.body.innerText));
+    // 저장하자마자 앱을 꺼도 남는다 · 브라우저 저장소에는 사본이 없다
+    await p.evaluate(() => { HemiUI.alert = async () => {}; document.querySelectorAll('.hemi-dialog-overlay').forEach(x => x.remove()); }); await p.evaluate(() => { const i = document.getElementById('nationNameInput'); i.value = '끄기 직전'; i.dispatchEvent(new Event('input', { bubbles: true })); saveActiveNow(true); });
+    assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(k => /SaveSlots$/.test(k)).length), 0); await app.close(); assert.ok(fs.readFileSync(path.join(d, 'save.json'), 'utf8').includes('끄기 직전'));
+    // 읽을 수 없게 된 세이브를 열면 — 빈 화면을 그 세이브에 저장해 버리지 않는다
+    app = await launch(); p = await app.firstWindow(); p.on('pageerror', e => errors.push(e.message)); await p.waitForLoadState(); await p.evaluate(() => sessionStorage.setItem('hemiBootLoadSlotId', loadSaveSlotsForMenu()[0].id));
+    const broken = '{"__hemiFiles":1,"config":{"nationName":"깨짐"},"campaign":{"data":"hemi-json:scenario/없음.json"}}'; fs.writeFileSync(path.join(d, 'save.json'), broken);
+    await p.evaluate(() => { location.href = 'main.html'; }); await p.waitForURL(/main\.html/); await p.waitForFunction(() => typeof noOpenTab !== 'undefined' && noOpenTab);
+    assert.equal(await p.evaluate(() => { const r = [activeSlotId, saveActiveNow(true)]; return JSON.stringify(r); }), '[null,false]'); await p.waitForTimeout(300); assert.equal(fs.readFileSync(path.join(d, 'save.json'), 'utf8'), broken);
     assert.deepEqual(errors, []); await app.close(); console.log('세이브 폴더(앱) 통과');
 })().catch(e => { console.error(e); process.exit(1); });

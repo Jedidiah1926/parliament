@@ -71,7 +71,7 @@ test('지우기 · 저장 위치 옮기기 · "메이커"라는 세이브와 섞
     try {
         const slot = [{ id: 'a', name: '메이커', createdAt: 'c', savedAt: 's', state: { config: {} } }];
         P.put('campaign', item(camp())); P.put('challenge', item({ format: 'hemicycle-challenge@1', id: 'x', title: '도전', goals: [], failures: [] })); saves.write('', JSON.stringify(slot)); assert.ok(fs.existsSync(path.join(dir, '메이커 (2)/save.json')) && fs.existsSync(path.join(root, '시나리오')));
-        const next = path.join(base, '새 곳'); assert.equal(saves.moveTo(next).ok, true); P.moveTo(dir, next); assert.ok(!fs.existsSync(root)); assert.equal(JSON.stringify(P.get('campaign', 'c1').data), JSON.stringify(camp())); assert.equal(P.get('campaign', 'c1').updatedAt, 1.7e12); assert.equal(saves.read('').slots.length, 1);
+        const next = path.join(base, '새 곳'); assert.equal(saves.moveTo(next).ok, true); P.moveTo(dir, next); assert.ok(!fs.existsSync(root)); assert.equal(JSON.stringify(P.get('campaign', 'c1').data), JSON.stringify(camp())); assert.equal(P.get('campaign', 'c1').updatedAt, 1.7e12); assert.equal(saves.list('').slots.length, 1);
         const gone = []; await P.remove('campaign', 'c1', async p => { gone.push(path.basename(p)); fs.rmSync(p, { recursive: true }); }); assert.deepEqual(gone, ['겨울_ 1부']); assert.deepEqual(P.titles('campaign'), []); await assert.rejects(async () => P.titles('../x'));
         const b = fresh(); try { b.saves.write('', JSON.stringify(slot)); b.P.put('campaign', item(camp())); assert.ok(fs.existsSync(path.join(b.dir, '메이커 파일/시나리오/겨울_ 1부/scenario.json'))); b.saves.write('', '[]'); assert.equal(b.P.titles('campaign').length, 1); } finally { b.done(); }
     } finally { done(); }
