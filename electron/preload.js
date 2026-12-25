@@ -72,6 +72,31 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
         available: s => `새 버전 ${s.latest || ''}이(가) 나왔습니다. 이 앱은 압축 파일로 실행 중이라 직접 바꿀 수 없으니, 다운로드 페이지에서 새 설치 프로그램(Setup)을 받아 설치해 주세요. 설치 프로그램으로 깔면 다음부터는 자동으로 업데이트됩니다.`,
         error: s => `새 버전 ${s.latest || ''}을(를) 받지 못했습니다 (${s.error || '알 수 없는 오류'}). 인터넷 연결을 확인하고 다시 시도해 주세요.`,
     };
+    // 게임의 다른 알림 창(js/dialogs.js)과 같은 모양 — 색 변수는 페이지의 테마 것을 그대로 쓴다
+    const M = 'html[data-theme-family="modern"] #hemiUpdateGate';
+    const CSS_TEXT = `
+#hemiUpdateGate { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .8); }
+#hemiUpdateGate .hug-box { box-sizing: border-box; width: 440px; max-width: 100%; padding: 22px; background: #0a0c10; color: #ddd; border: 1px solid var(--tno-neon, #0ff); box-shadow: 0 0 18px color-mix(in srgb, var(--tno-neon, #0ff) 30%, transparent); font-family: 'NeoDunggeunmo', 'VT323', monospace; }
+#hemiUpdateGate .hug-title { color: var(--tno-neon, #0ff); font-size: 18px; letter-spacing: 1px; margin-bottom: 6px; }
+#hemiUpdateGate .hug-ver { font-size: 13px; color: #8a94a3; margin-bottom: 14px; }
+#hemiUpdateGate .hug-msg { font-size: 15px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+#hemiUpdateGate .hug-bar { height: 10px; margin-top: 14px; border: 1px solid var(--tno-neon, #0ff); overflow: hidden; }
+#hemiUpdateGate .hug-bar > div { height: 100%; width: 0; background: var(--tno-neon, #0ff); transition: width .2s; }
+#hemiUpdateGate .hug-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; } #hemiUpdateGate .hug-btns:empty { display: none; }
+#hemiUpdateGate .hug-btns button { flex: 1 1 auto; padding: 9px 14px; cursor: pointer; font: inherit; font-size: 15px; background: transparent; color: #aaa; border: 1px solid #444; }
+#hemiUpdateGate .hug-btns button:is(:hover, :focus-visible) { color: #fff; border-color: #777; outline: none; }
+#hemiUpdateGate .hug-btns button.on { background: color-mix(in srgb, var(--tno-neon, #0ff) 12%, transparent); color: var(--tno-neon, #0ff); border-color: var(--tno-neon, #0ff); }
+#hemiUpdateGate .hug-btns button.on:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--tno-neon, #0ff) 24%, transparent); }
+${M} { background: rgba(0, 0, 0, .5); }
+${M} .hug-box { background: var(--m-surface, #fff); color: var(--m-text, #18181b); border-color: var(--m-border, #e4e4e7); border-radius: var(--m-radius-lg, 16px); box-shadow: 0 20px 50px rgba(0, 0, 0, .25); font-family: var(--m-font, system-ui, sans-serif); }
+${M} .hug-title { color: var(--m-text, #18181b); font-weight: 700; letter-spacing: 0; }
+${M} .hug-ver { color: var(--m-text-3, #71717a); } ${M} .hug-msg { font-size: 14px; color: var(--m-text-2, #52525b); }
+${M} .hug-bar { height: 8px; border: none; border-radius: 999px; background: var(--m-border, #e4e4e7); } ${M} .hug-bar > div { background: var(--m-accent, #18181b); }
+${M} .hug-btns button { border: none; border-radius: var(--m-radius, 10px); font-size: 14px; font-weight: 600; background: var(--m-surface-2, #f4f4f5); color: var(--m-text, #18181b); }
+${M} .hug-btns button:is(:hover, :focus-visible) { background: var(--m-surface-3, #e4e4e7); color: var(--m-text, #18181b); }
+${M} .hug-btns button.on, ${M} .hug-btns button.on:is(:hover, :focus-visible) { background: var(--m-accent, #18181b); color: var(--m-on-accent, #fff); }
+${M} .hug-btns button:focus-visible { box-shadow: var(--m-ring, 0 0 0 2px currentColor); }
+`;
     const block = e => { if (st && st.block) { e.stopImmediatePropagation(); if (e.type === 'keydown' && !(e.key === 'F11')) e.preventDefault(); } };
     function render() {
         if (!document.body) return;
@@ -80,13 +105,8 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
             box = document.createElement('div');
             box.id = 'hemiUpdateGate';
             box.setAttribute('role', 'alertdialog');
-            box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(8,10,14,.92);display:flex;align-items:center;justify-content:center;font-family:system-ui,"Malgun Gothic",sans-serif;';
-            box.innerHTML = '<div style="max-width:440px;width:calc(100% - 32px);background:#14171d;color:#e8eaed;border:1px solid #2f3540;border-radius:12px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)">'
-                + '<div style="font-size:18px;font-weight:700;margin-bottom:6px">업데이트가 필요합니다</div>'
-                + '<div data-g="ver" style="font-size:12px;color:#9aa3af;margin-bottom:12px"></div>'
-                + '<div data-g="msg" style="font-size:14px;line-height:1.6;margin-bottom:12px"></div>'
-                + '<div data-g="bar" style="height:6px;background:#2a2f38;border-radius:3px;overflow:hidden;margin-bottom:14px"><div data-g="fill" style="height:100%;width:0;background:#3b82f6;transition:width .2s"></div></div>'
-                + '<div data-g="btns" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"></div></div>';
+            if (!document.getElementById('hemiUpdateGateStyle')) { const css = document.createElement('style'); css.id = 'hemiUpdateGateStyle'; css.textContent = CSS_TEXT; document.head.appendChild(css); }
+            box.innerHTML = '<div class="hug-box"><div class="hug-title">업데이트가 필요합니다</div><div class="hug-ver" data-g="ver"></div><div class="hug-msg" data-g="msg"></div><div class="hug-bar" data-g="bar"><div data-g="fill"></div></div><div class="hug-btns" data-g="btns"></div></div>';
             document.body.appendChild(box);
         }
         const api = window.hemicycleDesktop;
@@ -99,7 +119,7 @@ contextBridge.exposeInMainWorld('hemicycleDesktop', {
         const btn = (label, fn, primary) => {
             const b = document.createElement('button');
             b.type = 'button'; b.textContent = label;
-            b.style.cssText = `cursor:pointer;font:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid ${primary ? '#3b82f6' : '#3a414d'};background:${primary ? '#3b82f6' : 'transparent'};color:${primary ? '#fff' : '#e8eaed'}`;
+            if (primary) b.className = 'on';
             b.addEventListener('click', e => { e.stopPropagation(); fn(); });
             btns.appendChild(b);
         };
