@@ -55,6 +55,17 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         assert.ok(await stuck(), '창 크기를 따라감'); await p.setViewportSize({ width: 600, height: 800 }); await p.waitForTimeout(600); assert.ok(await stuck(), '좁은 화면');
         await p.context().close();
     };
+    // 마우스로 쓸면 털리고, 가만두면 다시 쌓인다. 빠르게 지나가도 그 사이가 다 털린다
+    const sweep = async () => {
+        const p = await open('2026-12-25T12:00:00', { theme: 'light' }); await p.waitForTimeout(700);
+        const get = () => p.evaluate(() => [HemiSnow.seatSnow, HemiSnow.driftSnow[1]]), a = await get(), m = await p.evaluate(() => { const b = document.querySelector('.home-menu').getBoundingClientRect(); return [b.left, b.right, b.top]; });
+        await p.mouse.move(m[0] + 10, m[2] - 5); await p.mouse.move(m[1] - 10, m[2] - 5, { steps: 4 }); await p.waitForTimeout(300); const b = await get(); assert.ok(b[1] < a[1] * 0.25, `창 위의 눈 ${a[1]} → ${b[1]}`);
+        await p.mouse.move(20, 200); for (let y = 200; y < 700; y += 40) await p.mouse.move(y % 80 ? 500 : 20, y, { steps: 3 }); await p.waitForTimeout(300); const c = await get(); assert.ok(c[0] < b[0] * 0.8, `의석의 눈 ${b[0]} → ${c[0]}`);
+        await p.mouse.move(640, 60); await p.waitForTimeout(13000); const d = await get(); assert.ok(d[1] > a[1] * 0.25 && d[1] > b[1] * 1.5, `창 위에 다시 쌓임 ${b[1]} → ${d[1]} / ${a[1]}`); assert.ok(d[0] > c[0] * 1.05, `의석에 다시 쌓임 ${c[0]} → ${d[0]}`);
+        // 창이 떠 있을 때는 뒤의 눈을 건드리지 않는다
+        await p.evaluate(() => openSaveSelectModal()); await p.waitForTimeout(400); const e = await get(); await p.mouse.move(m[0] + 10, m[2] - 5); await p.mouse.move(m[1] - 10, m[2] - 5, { steps: 6 }); await p.waitForTimeout(200); assert.ok((await get())[1] >= e[1]);
+        await p.context().close();
+    };
     const toggle = async () => {
         const p = await open('2026-12-25T12:00:00');
         await p.evaluate(() => openSettingsPanel('play'));
@@ -89,7 +100,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:8000';
         await p.reload(); await p.waitForTimeout(400); assert.equal(await h(), shut); await p.click('#homeNewsHead'); await p.waitForFunction(n => document.querySelector('.home-news').offsetHeight === n, full, { timeout: 5000 }); assert.ok(await p.isVisible('#homeTrailerLink'));
         await p.context().close();
     };
-    await Promise.all([news(), days(), themes('tno')(), themes('light')(), themes('dark')(), toggle(), calm(), game()]);
+    await Promise.all([news(), days(), themes('tno')(), themes('light')(), themes('dark')(), sweep(), toggle(), calm(), game()]);
     assert.deepEqual(errors, []);
     await browser.close();
     console.log('눈 통과');
