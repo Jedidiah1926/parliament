@@ -710,3 +710,8 @@ html[data-theme-family="modern"] .credits-btns :is(button, a) { border-color: va
 /* 새로 시작 › 게임 설정 (js/new-save.js play) */
 .ss-play-btn { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 11px 13px; text-align: left; text-transform: none; font-family: inherit; background: #07090d; border: 1px solid var(--tno-border); color: var(--tno-text); cursor: pointer; } .ss-play-btn b { font-size: .98rem; font-weight: normal; } .ss-play-btn span { font-size: .8rem; color: #888; } .ss-play-btn:hover, .ss-play-btn:focus-visible { border-color: var(--tno-neon); outline: none; }
 html[data-theme-family="modern"] .ss-play-btn { background: var(--m-surface); border-color: var(--m-border-strong); border-radius: var(--m-radius); color: var(--m-text); } html[data-theme-family="modern"] .ss-play-btn b { font-size: 14px; font-weight: 600; } html[data-theme-family="modern"] .ss-play-btn span { font-size: 12.5px; color: var(--m-text-3); } html[data-theme-family="modern"] .ss-play-btn:hover, html[data-theme-family="modern"] .ss-play-btn:focus-visible { border-color: var(--m-text-3); }
+
+/* Steam demo ships without maker pages or the local project library. */
+html[data-build="demo"] #homeMakerHub,
+html[data-build="demo"] [data-ss-tab="stories"],
+html[data-build="demo"] [data-ss-panel="stories"] { display: none !important; }

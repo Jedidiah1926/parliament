@@ -22,6 +22,9 @@ const OBFUSCATE = !args.includes('--no-obfuscate');
 
 const COPY_DIRS = ['electron', 'js', 'css', 'fonts', 'presets', 'lang', 'icons'];
 const SKIP = [
+    /^(maker|scenario|challenge)\.html$/,
+    /^js\/(maker-hub|campaign-editor|challenge-editor)\.js$/,
+    /^presets\/(?!(?:tutorial(?:\.en)?|maps(?:-community)?)\.js$)/,
     /^teaser\d*\.html$/, /^map\.html$/, /^js\/maptrace\.js$/, // 미리보기 · 맵 메이커 (데모는 맵 프리셋만)
     /^js\/preview\//, /^lang\/preview\.js$/, /^studio\.html$/, /^css\/studio\.css$/, // 미리보기 전용 코드 · 글자
     /^electron\/smoketest\.js$/,
@@ -47,6 +50,8 @@ for (const f of kept) {
     fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true });
     fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
+
+fs.copyFileSync(path.join(ROOT, 'tools/demo/no-majority.js'), path.join(OUT, 'presets/no-majority.js'));
 
 // ---- 2) 데모 표시 ----
 const BUILD_TAG = '<script>window.HEMI_BUILD = Object.freeze({ demo: true }); document.documentElement.setAttribute(\'data-build\', \'demo\');</script>';

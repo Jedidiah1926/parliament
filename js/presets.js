@@ -156,8 +156,20 @@
                 if (v && v.description) p.description = String(v.description);
                 if (v && Array.isArray(v.credits)) p.credits = v.credits;
             });
-            // Steam 데모: 튜토리얼 프리셋만 고를 수 있고 나머지(일본국 · 미합중국 · 모드 프리셋)는 "정식판"으로 잠김
-            if (window.HEMI_BUILD && window.HEMI_BUILD.demo) all.forEach(p => { if (!p.tutorial) { p.comingSoon = true; p.demoLocked = true; } });
+            if (window.HEMI_BUILD?.demo) {
+                all.forEach(p => {
+                    if (p.id !== 'builtin:tutorial') { p.comingSoon = true; p.demoLocked = true; }
+                });
+                const script = 'presets/no-majority.js';
+                all.unshift({
+                    id: 'builtin:no-majority', script,
+                    title: '과반 없는 의회', description: '300석 · 6개 정당. 151석 연정을 구성하고 첫 예산안을 통과시켜 보세요.',
+                    langs: { en: { script } }
+                });
+                if (lang === 'en') Object.assign(all[0], {
+                    title: 'No Majority', description: 'Six parties, 300 seats. Build a 151-seat coalition and pass your first budget.'
+                });
+            }
             listCache = all;
         }
         return listCache;
@@ -237,7 +249,7 @@
     // 지금 언어의 파일이 있으면 그 파일, 없거나 읽지 못하면 기본(한국어) 파일
     // onProgress({ loaded, total }): 받는 동안 (웹에서만)
     async function loadState(preset, onProgress) {
-        if (!preset) throw new Error('preset not found');
+        if (!preset || preset.demoLocked) throw new Error('preset not found');
         let state = null, lang = null;
         const v = langVariant(preset);
         if (v) {
