@@ -798,8 +798,10 @@
         const tables = chs().map(ch => {
             const { cit, mig } = totals(ch);
             const cs = elecStore[ch] || {}, ms = split && M ? (M.prob[ch] || {}) : cs;
-            const list = parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0));
-            if (!list.length) return `<div class="op-ch">${esc(chName(ch))}</div><div class="people-dim people-small">${esc(i18n('sim.people.70'))}</div>`;
+            // 지지율이 0인 정당도 빼지 않는다 — 목록에 없으면 정당이 사라진 것처럼 보인다
+            const has = p => Number(cs[p.id]?.prob) > 0 || Number(ms[p.id]?.prob) > 0, inKey = 'in' + ch.charAt(0).toUpperCase() + ch.slice(1);
+            const list = parties.filter(p => p.status !== 'banned' && p.status !== 'dissolved' && (p[inKey] || has(p)));
+            if (!list.some(has)) return `<div class="op-ch">${esc(chName(ch))}</div><div class="people-dim people-small">${esc(i18n('sim.people.70'))}</div>`;
             const rows = list.map(p => {
                 const c = Number(cs[p.id]?.prob) || 0, m = Number(ms[p.id]?.prob) || 0;
                 const all = cit + mig > 0 ? (cit * c + mig * m) / (cit + mig) : c;

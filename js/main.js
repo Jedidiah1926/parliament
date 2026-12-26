@@ -14294,16 +14294,25 @@
             ];
             const total = allEntries.reduce((s,e)=>s+e.prob,0) || 1;
 
-            // 각 세그먼트 위치/너비 계산
+            // 각 세그먼트 위치/너비 계산 — 정당이 많으면 작은 정당의 칸이 구분선에 가려 사라지므로, 지지율이 있으면 막대의 1%는 차지하게 한다
+            const MIN_SEG = 1;
+            const isTiny = e => e.prob > 0 && e.prob / total * 100 < MIN_SEG;
+            const tiny = allEntries.filter(isTiny);
+            const rest = total - tiny.reduce((s,e)=>s+e.prob,0), room = 100 - tiny.length * MIN_SEG;
             let cursor = 0;
             const segs = allEntries.map(e => {
-                const pct = e.prob / total * 100;
+                const pct = isTiny(e) ? MIN_SEG : e.prob > 0 ? e.prob / rest * room : 0;
                 const pos = cursor;
                 cursor += pct;
                 return { ...e, pct, pos };
             });
 
             document.querySelectorAll(`.elec-prob-bar[data-chamber="${chamber}"]`).forEach(barEl => {
+                // 막대 안에 숫자가 들어가지 않는 정당도 지지율을 볼 수 있게 범례에 모두 적는다
+                barEl.querySelectorAll('.elec-legend-pct').forEach(lg => {
+                    const seg = segs.find(x => String(x.id) === lg.dataset.id);
+                    lg.textContent = seg && seg.prob > 0 ? +seg.prob.toFixed(seg.prob < 0.1 ? 2 : 1) + '%' : '';
+                });
                 barEl.querySelectorAll('.elec-legend-split').forEach(lg => {
                     const seg = segs.find(x => String(x.id) === lg.dataset.id);
                     const fs = seg && factionSupportShares(parties.find(p => p.id === seg.id), chamber);
@@ -14317,6 +14326,7 @@
                     const el = barEl.querySelector(`.elec-seg[data-id="${seg.id}"]`);
                     if(el) {
                         el.style.left = seg.pos + '%'; el.style.width = seg.pct + '%';
+                        el.style.borderRightWidth = seg.pct > 0 ? '1px' : '0'; // 0%인 정당의 구분선이 겹쳐 보이지 않게
                         // 파벌 나눠서: 정당 칸 안을 파벌 몫대로 나눠 칠한다
                         const fs = seg.id !== '__swing__' ? factionSupportShares(parties.find(p => p.id === seg.id), chamber) : null;
                         el.style.display = fs ? 'flex' : '';
@@ -14415,10 +14425,10 @@
                     const fs = factionSupportShares(p, chamber);
                     const prob = p.status === 'banned' ? 0 : Math.max(0, store[p.id]?.prob || 0);
                     return `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#aaa;">
-                        <span style="width:8px;height:8px;background:${p.color};display:inline-block;flex-shrink:0;"></span>${p.name}${fs ? ` <span class="elec-legend-split" data-id="${p.id}" style="color:#777;">(${elecFactionSplitText(fs, prob)})</span>` : ''}</span>`;
+                        <span style="width:8px;height:8px;background:${p.color};display:inline-block;flex-shrink:0;"></span>${escapeHtmlText(p.name)} <b class="elec-legend-pct" data-id="${p.id}" style="font-weight:600;"></b>${fs ? ` <span class="elec-legend-split" data-id="${p.id}" style="color:#777;">(${elecFactionSplitText(fs, prob)})</span>` : ''}</span>`;
                 }).join('')
                 + `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#aaa;">
-                        <span style="width:8px;height:8px;background:repeating-linear-gradient(45deg,#333,#333 2px,#444 2px,#444 4px);display:inline-block;flex-shrink:0;"></span>${escapeHtmlText(i18n('sim.district.66'))}</span>`;
+                        <span style="width:8px;height:8px;background:repeating-linear-gradient(45deg,#333,#333 2px,#444 2px,#444 4px);display:inline-block;flex-shrink:0;"></span>${escapeHtmlText(i18n('sim.district.66'))} <b class="elec-legend-pct" data-id="__swing__" style="font-weight:600;"></b></span>`;
 
             const titleHtml = opts.title ? `<div style="font-size:0.75rem;color:#555;margin-bottom:4px;letter-spacing:1px;">▌ ${opts.title}</div>` : '';
 
@@ -14446,6 +14456,7 @@
             container.innerHTML = chamberList()
                 .map(c => buildProbBarHtml(c, { title: i18n('sim.district.67', { chamberNames: chamberNames[c] }) }))
                 .join('');
+            chamberList().forEach(c => updateProbBar(c)); // 칸의 자리와 숫자는 여기서 채운다 (원 이름만 바꿔도 다시 그린다)
         }
 
         // "전체에 반영" (지지율 탭) — 켜져 있으면 한 원에서 값을 바꿀 때 그 정당이 속한 다른 원에도 그대로 반영
@@ -14629,7 +14640,7 @@
 
             // ── 정당 행 (무소속 제외, 현재 탭 의원실에 참여하는 정당만) ──────────────
             const regularParties = livingParties().filter(p => p.ideologyId !== IND_IDEOLOGY_ID && p[inKey]);
-            const indPartyForElec = parties.find(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]);
+            const indPartiesForElec = livingParties().filter(p => p.ideologyId === IND_IDEOLOGY_ID && p[inKey]); // 이념이 무소속인 정당은 여럿일 수 있다
             const ch = elecProbChamber;
             regularParties.forEach(p => {
                 const st = store[p.id]||{prob:0,err:0};
@@ -14665,15 +14676,14 @@
             });
             elecRenderFactionSplits(ch);
 
-            // ── 구분선 (무소속 위) + 무소속 행 (색상 고정 회색) ──
-            if(indPartyForElec) {
-                const p = indPartyForElec;
+            // ── 구분선 (무소속 위) + 무소속 행  ──
+            indPartiesForElec.forEach((p, i) => {
                 const st = store[p.id]||{prob:0,err:0};
                 const row = document.createElement('div');
-                row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;margin-bottom:7px;align-items:center;border-top:1px dashed #333;padding-top:8px;margin-top:4px;`;
+                row.style.cssText = `display:grid;grid-template-columns:${COLS};gap:6px;margin-bottom:7px;align-items:center;${i ? '' : 'border-top:1px dashed #333;padding-top:8px;margin-top:4px;'}`;
                 row.innerHTML = `
                     <div style="display:flex;align-items:center;gap:6px;">
-                        <span style="width:10px;height:10px;background:#888;border-radius:50%;flex-shrink:0;border:1px solid #444;"></span>
+                        <span style="width:10px;height:10px;background:${p.color || '#888'};border-radius:50%;flex-shrink:0;border:1px solid #444;"></span>
                         <span style="font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.name}">${p.name}</span>
                     </div>
                     <input type="number" class="elec-prob" data-id="${p.id}" value="${st.prob}"
@@ -14687,7 +14697,7 @@
                         oninput="elecSetErr('${ch}','${p.id}', parseFloat(this.value)||0)">
                 `;
                 container.appendChild(row);
-            }
+            });
 
             // ── 무당파 행 (구분선 없이 무소속 바로 아래) ──
             const sw = store['__swing__'];
