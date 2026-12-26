@@ -2256,6 +2256,63 @@
         }
 
         // ── 의회 구성 헬퍼 (단원제/양원제/삼원제) ──────────
+        // Steam demo: only chambers in the selected system share the seat budget.
+        const demoSeatLimit = window.HEMI_BUILD?.demo ? 600 : 0;
+        function demoSeatMessage() {
+            return window.getLang?.() === 'en'
+                ? 'Demo: 600 seats across all chambers. Reduce the current totals first.'
+                : '데모에서는 모든 원을 합쳐 최대 600석입니다. 기존 정원을 먼저 줄여 주세요.';
+        }
+        function demoSeatFields(type) {
+            return ['houseTotal', 'senateTotal', 'thirdTotal'].slice(0,
+                type === 'unicameral' ? 1 : type === 'tricameral' ? 3 : 2);
+        }
+        function checkDemoSave(state) {
+            if(!demoSeatLimit || !state) return;
+            const cfg = state.config || {};
+            const total = demoSeatFields(cfg.systemType).reduce((sum, id) => {
+                const n = Number(cfg[id]);
+                return sum + (n > 0 ? Math.ceil(n) : id === 'houseTotal' ? 300 : 100);
+            }, 0);
+            if(total > demoSeatLimit) {
+                showKbdToast(demoSeatMessage());
+                throw new Error('demo-seat-limit');
+            }
+        }
+        let demoSystem = 'bicameral';
+        function updateDemoSeats(changed) {
+            const type = getSystemType();
+            const inputs = demoSeatFields(type).map(id => document.getElementById(id));
+            const seats = el => Math.max(1, Math.trunc(Number(el.value)) || lastChamberTotal[el.id] || 1);
+            const total = inputs.reduce((sum, el) => sum + seats(el), 0);
+            if(total > demoSeatLimit) {
+                showKbdToast(demoSeatMessage());
+                if(!inputs.includes(changed)) {
+                    document.querySelector('input[name="systemType"][value="' + demoSystem + '"]').checked = true;
+                    return false;
+                }
+                changed.value = Math.max(1, demoSeatLimit - inputs.reduce((n, el) => n + (el === changed ? 0 : seats(el)), 0));
+            }
+            demoSystem = type;
+            const used = inputs.reduce((sum, el) => sum + seats(el), 0);
+            for(const el of inputs) {
+                el.max = demoSeatLimit - used + seats(el);
+                el.title = demoSeatMessage();
+                if(Number(el.value) >= 1) lastChamberTotal[el.id] = seats(el);
+            }
+            return true;
+        }
+        if(demoSeatLimit) {
+            const handleTotal = e => {
+                const el = e.target;
+                if(!demoSeatFields(getSystemType()).includes(el.id)) return;
+                if(e.type === 'change' && Number(el.value) < 1) el.value = lastChamberTotal[el.id] || 1;
+                if(el.value && Number(el.value) >= 1) el.value = Math.trunc(Number(el.value));
+                updateDemoSeats(el);
+            };
+            document.addEventListener('input', handleTotal, true);
+            document.addEventListener('change', handleTotal, true);
+        }
         function getSystemType() { return document.querySelector('input[name="systemType"]:checked')?.value || 'bicameral'; }
         function hasSenateChamber() { return getSystemType() !== 'unicameral'; }
         function hasThirdChamber()  { return getSystemType() === 'tricameral'; }
@@ -5292,6 +5349,7 @@
         let FRESH_STATE_JSON = null;
         function freshAppState() { return FRESH_STATE_JSON ? JSON.parse(FRESH_STATE_JSON) : null; }
         function applyStateFromScratch(state) {
+            checkDemoSave(state);
             const fresh = freshAppState();
             withHiddenMapsLater(() => {
                 if(fresh) setAppState(fresh);
@@ -5705,6 +5763,7 @@
         }
 
         function setAppState(state) {
+            checkDemoSave(state);
             noteStateTouched(); // 실행 취소 캐시 — 안 보이는 목록만 바뀌어 화면 변화가 없어도 "상태가 바뀌었을 수 있음"
             if(!state || typeof state !== "object") throw new Error("Invalid state");
 
@@ -7493,6 +7552,7 @@
         function renderPartyInfoList() { window.HemiPartyFile?.render(); }
 
         function toggleSystem() {
+            if(demoSeatLimit && !updateDemoSeats()) return;
             const hasSenate = hasSenateChamber();
             const hasThird  = hasThirdChamber();
             document.getElementById('senateSection').style.display = hasSenate ? 'block' : 'none';
@@ -16190,7 +16250,7 @@
                 // 각 정당 의석을 지금 결과의 비율대로 줄여 (전체 의석 − 권역 선거구 지정 의석)에 맞춘다.
                 // 줄어든 정당은 비례 의석부터 빼고, 그래도 넘치면 그 정당의 지역구 당선 몇 곳을 무작위로 무효(당선자 없음)로 한다
                 droppedDistrictKeys = [];
-                if(getElectionSystem(chamber).capTotal) {
+                if(demoSeatLimit || getElectionSystem(chamber).capTotal) {
                     const regionFixed = Object.values(regionSeatTotalsByParty(chamber)).reduce((a, n) => a + (n || 0), 0);
                     const budget = Math.max(0, totalSeats - regionFixed);
                     const cur = seatMap.reduce((a, x) => a + x.n, 0);
