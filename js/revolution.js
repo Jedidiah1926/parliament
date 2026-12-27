@@ -256,7 +256,7 @@
         const who = [p ? i18n('sim.revolution.61', { pname: pname(p) }) : '', partners.length ? i18n('sim.revolution.62', { partners: namesOf(partners) }) : ''].filter(Boolean).join(' · ');
         showCustomConfirm(i18n('sim.revolution.63', { label, who: who ? ` — ${who}` : '', chance }), () => {
             const success = Math.random() * 100 < chance;
-            const effects = success ? (kind === 'communist' ? communistWin(p, partners) : democraticWin(p, partners)) : revFail(p, partners);
+            const effects = success ? win(kind, p, partners) : revFail(p, partners);
             const entry = { id: uid(), at: Date.now(), date: formatNationDate(), kind, party: namesOf([p, ...partners].filter(Boolean)), chance, success, effects };
             S.log.unshift(entry);
             ui.lastId = entry.id;
@@ -265,6 +265,13 @@
             if (HemiCoup()) HemiCoup().refresh();
             refresh();
         });
+    }
+    // 혁명 성공 — 체제와 함께 경제 체제도 바뀐다 (js/economy.js). 경제를 아직 열지 않은 세이브는 혁명 전 집권당으로 경제를 만들어야 하니 먼저 부른다
+    function win(kind, p, partners) {
+        const eco = window.HemiEconomy, sys = eco && eco.revoltSystem ? eco.revoltSystem(kind) : null;
+        const fx = kind === 'communist' ? communistWin(p, partners) : democraticWin(p, partners);
+        if (sys) fx.push(i18n('sim.revolution.econSys', sys));
+        return fx;
     }
     function communistWin(p, partners) {
         partners = partners || [];
@@ -396,7 +403,7 @@
         showCustomConfirm(i18n('sim.revolution.103', { name: p.name }), () => {
             ui.partyId = p.id;
             const regime = ui.regime; ui.regime = 'vanguard';
-            const effects = [i18n('sim.revolution.104'), ...communistWin(p, [])];
+            const effects = [i18n('sim.revolution.104'), ...win('communist', p, [])];
             ui.regime = regime;
             const entry = { id: uid(), at: Date.now(), date: formatNationDate(), kind: 'communist', party: p.name, chance: null, success: true, effects };
             S.log.unshift(entry);
