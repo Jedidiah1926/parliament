@@ -1222,7 +1222,18 @@
         if (path === 'aide.skill') return aideText(AD.skill(E));
         return '';
     }
-    const sysText = () => { const s = E.sys; return s < 0.25 ? i18n('econ.ui.15') : s < 0.45 ? i18n('econ.ui.16') : s < 0.6 ? i18n('econ.ui.17') : s < 0.8 ? i18n('econ.ui.18') : i18n('econ.ui.19'); };
+    const sysText = (s = E.sys) => { return s < 0.25 ? i18n('econ.ui.15') : s < 0.45 ? i18n('econ.ui.16') : s < 0.55 ? i18n('econ.ui.17') : s < 0.65 ? i18n('econ.ui.sysMarket') : s < 0.8 ? i18n('econ.ui.18') : i18n('econ.ui.19'); };
+    // 혁명이 성공하면 경제 체제도 바뀐다 (js/revolution.js) — 곧바로 계획경제 · 자유시장경제가 되지 않고 혼합(계획 쪽) · 혼합(시장 쪽)까지만.
+    // 이미 그보다 더 계획 · 시장 쪽이면 그대로 둔다. 바뀌었으면 { from, to } (이름)
+    const REVOLT_SYS = { communist: 0.35, democratic: 0.6 };
+    function revoltSystem(kind) {
+        const goal = REVOLT_SYS[kind]; if (goal == null) return null;
+        ensureInit();
+        const was = Number(E.sys ?? 0.65), now = kind === 'communist' ? Math.min(was, goal) : Math.max(was, goal);
+        if (now === was) return null;
+        E.sys = now; recomputeBudget(E); refreshAll();
+        return { from: sysText(was), to: sysText(now) };
+    }
     // 예측 막대 — 한 줄 위의 두 점(지금 → 다음)과 예측 범위(50% · 90%). [지표, 단위, 오르면 좋은가, 눈금의 최소 폭 — 작은 변화가 커 보이지 않게]
     const FC_ROWS = [['growth', '%', 1, 4], ['infl', '%', 0, 4], ['unemp', '%', -1, 4], ['balance', '%', 1, 4], ['debt', '%', -1, 10], ['mood', '', 1, 30]];
     function forecastRows(keys, useDraft) {
@@ -2719,7 +2730,7 @@
 
     window.HemiEconomy = {
         get state() { return E; }, get ready() { return inited && E.hist.length > 0; }, ensureInit, districts: distList, recompute: () => { if (inited) recomputeBudget(E); }, amount: v => `${amountText(v)} ${curText()}`.trim(), unit: unitText, runTurns, nextTurn, step, forecast, sensitivity, predictVotes, submitBudget, checkBudgetBill, fillPredicted,
-        newEconomy: id => { newEconomy(id); inited = true; refreshAll(); }, usePackage, ratingOf: () => ratingOf(E), statusOf, signals: () => signals(E), budget: () => budgetOf(E, E.nat, distList()),
+        newEconomy: id => { newEconomy(id); inited = true; refreshAll(); }, usePackage, revoltSystem, ratingOf: () => ratingOf(E), statusOf, signals: () => signals(E), budget: () => budgetOf(E, E.nat, distList()),
         setValue, showDisp, toggleFull, refresh: refreshAll,
     };
 
