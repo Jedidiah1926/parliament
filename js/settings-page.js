@@ -258,12 +258,10 @@ if (!desktopApi || !desktopApi.importFonts) { $id('fontImportBtn').disabled = tr
 // ===== 표결 연출 · 개표 연출 · 실행 버튼 — main.html이 같은 localStorage 키를 읽는다 =====
 function selectTipGray(v) { lsSet('hemiTipNeonGray', v === 'gray' ? 'gray' : 'neon'); renderPlayStyleButtons(); }
 function selectExecButton(on) { setExecButton(on); renderPlayStyleButtons(); }
-function selectSnow(on) { setSnow(on); renderPlayStyleButtons(); }
 function renderPlayStyleButtons() {
     const gray = lsGet('hemiTipNeonGray') === 'gray';
     pickSeg({ tipGrayGray: gray, tipGrayNeon: !gray });
     setSwitch('execSwitch', getExecButton());
-    setSwitch('snowSwitch', getSnow());
 }
 renderPlayStyleButtons();
 

@@ -67,8 +67,7 @@
                 AUTHORIZED ACCESS ONLY<br>
                 <span class="alert-text">ENCRYPTION ACTIVE</span>
             </div>
-            <h1 class="home-title">Hemicycle</h1>
-            <div class="home-subtitle" data-i18n="home.subtitle">We the People : The Political Animal</div>
+            <h1 class="home-title" data-i18n="home.title">의회 시뮬레이터</h1>
             <div class="home-stage" data-i18n-title="home.stage.tip" title="지금은 공개 베타 테스트 기간이에요 — 기능과 세이브 형식이 바뀔 수 있어요">OPEN BETA TEST · OBT</div>
             <script>
                 // Steam 데모 빌드 (tools/build-demo.js)
@@ -182,7 +181,7 @@
         <div class="home-meta">
             <div id="homeVersion">VERSION: v1.7.8 · v0.3.2 (OBT)</div>
             <script>if(window.HEMI_BUILD && window.HEMI_BUILD.demo) document.getElementById('homeVersion').textContent = 'VERSION: v1.7.8 · v0.3.2 (DEMO)';</script>
-            <div>BUILD: 2026-12-27</div>
+            <div>BUILD: 2026-12-30</div>
             <div>&copy; 2025-2026 Pilcrow1926 · <button type="button" class="home-credits-btn" id="homeCreditsBtn" onclick="HemiCredits.open()" data-i18n="credits.open">크레딧 · 문구 참여</button></div>
         </div>
 
@@ -890,7 +889,6 @@
         // 반원 배경은 첫 화면이 뜬 다음에 — 먼저 그리면 메뉴가 그만큼 늦게 보인다
         window.addEventListener('load', () => requestAnimationFrame(() => setTimeout(() => {
             const s = document.createElement('script'); s.src = 'js/hemi-bg.js';
-            s.onload = () => { const w = document.createElement('script'); w.src = 'js/snow.js'; document.body.appendChild(w); };   // 연말의 눈
             document.body.appendChild(s);
         }, 0)));
     </script>

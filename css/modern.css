@@ -2834,7 +2834,6 @@ html[data-theme-family="modern"] .region-active-badge {
 
 /* ===== 메인 화면 (Hemicycle) — 라이트/다크 ===== */
 html[data-theme-family="modern"] .home-title { font-family: inherit; font-weight: 600; letter-spacing: -2px; color: var(--m-text); text-shadow: none; }
-html[data-theme-family="modern"] .home-subtitle { color: var(--m-text-2); letter-spacing: 0; }
 html[data-theme-family="modern"] .home-meta { color: var(--m-text-3); letter-spacing: 0; }
 html[data-theme-family="modern"] .home-menu { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-lg); box-shadow: var(--m-shadow); padding: 8px; }
 html[data-theme-family="modern"] .home-menu-item { border: none; border-radius: var(--m-radius-lg); color: var(--m-text); text-shadow: none; }
