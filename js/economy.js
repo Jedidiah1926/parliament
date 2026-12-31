@@ -46,17 +46,19 @@
     const scaleLabel = s => (SCALE_KEY[s] ? i18n('econ.scale.' + SCALE_KEY[s]) : String(s || ''));
     const TAGS = ['안보', '복지', '과학', '교육', '산업', '농업', '환경', '국가위신'];
     // 지출 항목: s0 기준 지출(GDP 대비 %) · max 상한 · jobs 기준보다 1%p 더 쓸 때 실업률 변화(%p, 음수 = 줄어듦) · mood 민심 · eff 수확체감 · asset 쌓는 자산
+    // infl: 요즘 쓰던 것(약 2년 평균)보다 GDP의 1%p 더 쓰면 물가 목표가 움직이는 폭(%p) — 복지 · 의료는 생활비를 덜어 누르고, 민간 투자는 자재 · 일손을 당겨 써 밀어 올린다. 익숙해지면 사라진다
+    const GROUP_INFL = { '복지': -0.7, '민간': 0.3 }; // 사용자가 만든 항목은 묶음을 따른다
     const BUILTIN_ITEMS = [
         { id: 'army', name: i18n('econ.def.1'), group: '국방', tags: ['안보'], s0: 1.4, max: 8, jobs: -0.25, mood: 0, eff: 0.6, asset: 'military', ind: [0, 1.2, 0.2] },
         { id: 'navy', name: i18n('econ.def.2'), group: '국방', tags: ['안보', '국가위신'], s0: 1.0, max: 8, jobs: -0.2, mood: 0, eff: 0.6, asset: 'military', ind: [0, 1.4, 0.1] },
-        { id: 'science', name: i18n('econ.def.3'), group: '민간', tags: ['과학', '산업'], s0: 1.0, max: 6, jobs: -0.1, mood: 0.2, eff: 0.6, asset: 'tech' },
-        { id: 'education', name: i18n('econ.def.4'), group: '민간', tags: ['교육'], s0: 4.5, max: 10, jobs: -0.15, mood: 0.6, eff: 0.6, asset: 'human' },
-        { id: 'infra', name: i18n('econ.def.5'), group: '민간', tags: ['산업'], s0: 2.5, max: 10, jobs: -0.4, mood: 0.3, eff: 0.6, asset: 'infra', ind: [0.2, 1.0, 0.4] },
-        { id: 'admin', name: i18n('econ.def.6'), group: '민간', tags: [], s0: 3.0, max: 8, jobs: -0.1, mood: 0, eff: 0.6, asset: null },
-        { id: 'police', name: i18n('econ.def.7'), group: '민간', tags: ['안보'], s0: 1.2, max: 5, jobs: -0.05, mood: 0.3, eff: 0.6, asset: 'order' },
-        { id: 'agri', name: i18n('econ.def.8'), group: '민간', tags: ['농업'], s0: 0.5, max: 4, jobs: -0.1, mood: 0.4, eff: 0.6, asset: null, ind: [1.5, 0.1, 0] },
-        { id: 'welfare', name: i18n('econ.def.9'), group: '복지', tags: ['복지'], s0: 7.0, max: 20, jobs: -0.05, mood: 1.2, eff: 0.6, asset: null, welfare: true },
-        { id: 'health', name: i18n('econ.def.10'), group: '복지', tags: ['복지'], s0: 5.0, max: 14, jobs: -0.1, mood: 0.8, eff: 0.6, asset: 'health', welfare: true },
+        { id: 'science', name: i18n('econ.def.3'), group: '민간', tags: ['과학', '산업'], s0: 1.0, max: 6, jobs: -0.1, mood: 0.2, eff: 0.6, infl: 0.4, asset: 'tech' },
+        { id: 'education', name: i18n('econ.def.4'), group: '민간', tags: ['교육'], s0: 4.5, max: 10, jobs: -0.15, mood: 0.6, eff: 0.6, infl: 0.3, asset: 'human' },
+        { id: 'infra', name: i18n('econ.def.5'), group: '민간', tags: ['산업'], s0: 2.5, max: 10, jobs: -0.4, mood: 0.3, eff: 0.6, infl: 0.7, asset: 'infra', ind: [0.2, 1.0, 0.4] },
+        { id: 'admin', name: i18n('econ.def.6'), group: '민간', tags: [], s0: 3.0, max: 8, jobs: -0.1, mood: 0, eff: 0.6, infl: 0.3, asset: null },
+        { id: 'police', name: i18n('econ.def.7'), group: '민간', tags: ['안보'], s0: 1.2, max: 5, jobs: -0.05, mood: 0.3, eff: 0.6, infl: 0.2, asset: 'order' },
+        { id: 'agri', name: i18n('econ.def.8'), group: '민간', tags: ['농업'], s0: 0.5, max: 4, jobs: -0.1, mood: 0.4, eff: 0.6, infl: 0, asset: null, ind: [1.5, 0.1, 0] },
+        { id: 'welfare', name: i18n('econ.def.9'), group: '복지', tags: ['복지'], s0: 7.0, max: 20, jobs: -0.05, mood: 1.2, eff: 0.6, infl: -0.7, asset: null, welfare: true },
+        { id: 'health', name: i18n('econ.def.10'), group: '복지', tags: ['복지'], s0: 5.0, max: 14, jobs: -0.1, mood: 0.8, eff: 0.6, infl: -0.6, asset: 'health', welfare: true },
         { id: 'royal', name: i18n('econ.def.11'), group: '민간', tags: ['국가위신'], s0: 0.1, max: 2, jobs: 0, mood: 0, eff: 0.6, asset: null, cond: 'monarchy' },
     ];
     // 자산: decay 해마다 줄어드는 비율 · effects 기준(50)보다 1점 높을 때의 효과
@@ -101,7 +103,7 @@
             spend: Object.fromEntries(BUILTIN_ITEMS.map(i => [i.id, i.s0])),
             taxes: Object.fromEntries(BUILTIN_TAXES.map(t => [t.id, t.rate0])),
             assets: Object.fromEntries(BUILTIN_ASSETS.map(a => [a.id, 50])),
-            temps: [], pkgUsed: 0, prevG: null, prevRev: null, prevCur: 100,
+            temps: [], pkgUsed: 0, prevG: null, prevRev: null, prevCur: 100, spendAvg: null,
             wave: 0, cost: 0, desk: null, // 경기의 물결(성장 %/년) · 물가 충격(%p) · 고른 정책 방향
             draft: null, budgetBill: null, budgetNo: 0,
             aides: {}, aideId: '', // 장관의 능력 { 이름: 0~100 } · 보고하는 사람 (js/minister-report.js)
@@ -145,6 +147,7 @@
             if (has(d, 'eff')) d.eff = num(d.eff, 0.6, 0.2, 1);
             if (has(d, 'jobs')) d.jobs = num(d.jobs, 0, -2, 2);
             if (has(d, 'mood')) d.mood = num(d.mood, 0, -3, 3);
+            if (d.infl != null) d.infl = num(d.infl, 0, -3, 3);
             if (has(d, 'tags')) d.tags = (Array.isArray(d.tags) ? d.tags : []).map(String).slice(0, 6);
             if (d.asset && !ids.has(d.asset)) { warnings.push(i18n('econ.state.1', { name: d.name, asset: d.asset })); d.asset = null; }
         });
@@ -400,6 +403,7 @@
         S2.nat.rev = b.totalRev; S2.nat.spend = b.totalSpend; S2.nat.balance = b.totalRev - b.totalSpend;
         if (S2.prevG == null) S2.prevG = sum(Object.values(b.spend));
         if (S2.prevRev == null) S2.prevRev = b.totalRev;
+        if (!S2.spendAvg) S2.spendAvg = { ...b.spend }; // 예전 세이브는 지금 쓰는 만큼을 평소로 본다
         return b;
     }
     function assetEffect(S2, target) {
@@ -558,7 +562,11 @@
         // 수요 견인(총수요) — 산출 갭(경기 과열)이 클수록 더 가파르게: 과열 쪽은 볼록 (총수요가 공급 능력을 넘으면 물가가 급히 오름)
         const pGap = 0.35 * N.gap + 0.06 * Math.max(0, N.gap) ** 2, pMoney = 0.45 * (m - pot - 2), pImport = clamp(-0.3 * dCur / dt * 0.25, -10, 30);
         const pTax = sum(taxDefs().map(t => ((taxes[t.id] ?? t.rate0) - t.rate0) * ((t.side || {}).infl || 0))) + assetEffect(S2, 'infl');
-        let target = inflE + pGap + pMoney + pImport + pTax + S2.cost + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
+        // 지출의 종류 — 같은 돈이라도 복지는 물가를 누르고 투자는 올린다. 아무리 늘려도 ±2%p 안쪽이라, 너무 크게 늘린 복지는 과열이 이긴다
+        const avg = S2.spendAvg || (S2.spendAvg = { ...spend });
+        const pMix = 2 * Math.tanh(sum(itemDefs().map(d => (spend[d.id] - (avg[d.id] ?? spend[d.id])) * (d.infl ?? GROUP_INFL[d.group] ?? 0))) / 2);
+        Object.keys(spend).forEach(id => { const a = avg[id] ?? spend[id]; avg[id] = a + (spend[id] - a) * (1 - Math.exp(-dt / 2)); });
+        let target = inflE + pGap + pMoney + pImport + pTax + pMix + S2.cost + ev.i + (zf ? zf.infl : 0); // 경제권 성장은 대부분 공급 쪽이라 과열로 세지 않는다
         if (m > 40) target *= 1 + (m - 40) / 40;
         const k = 1 - Math.exp(-2.5 * dt);
         const inflPrev = N.infl;
@@ -628,7 +636,7 @@
         return {
             dec: {
                 g: { pot: pot + hyperDrag / dt + zNat / dt, fiscal: fiscal / dt, monetary: monetary / dt, money: money / dt, fx: fx / dt, tax: taxSide / dt, noise: (noise) / dt, cycle: S2.wave, event: evG / dt },
-                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, cost: S2.cost, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
+                p: { exp: inflE, gap: pGap, money: pMoney, imp: pImport, cost: S2.cost, mix: pMix, other: pTax + ev.i + (zf ? zf.infl : 0), adj: N.infl - target, prev: inflPrev },
                 u: { cyc: uPart.cyc / (uPart.w || 1), pull: uPart.pull / (uPart.w || 1) }, m: moodPart,
             },
             bud: { rev: b.rev, spend: b.spend, mand: b.mand, disc, shutdown },
@@ -960,7 +968,8 @@
     }
 
     // ================= 예산안 · 세법 (의회 연동) =================
-    const regimeBypass = () => !!(window.HemiCoup && window.HemiCoup.junta) || !!(window.HemiRevolution && window.HemiRevolution.partyState);
+    // 의회를 거치지 않는 체제 — 군정 · 당-국가 체제. 평의회 체제(생디칼리슴)는 정당들이 겨루는 의회가 살아 있으니 예산안을 낸다
+    const regimeBypass = () => { const ps = window.HemiRevolution && window.HemiRevolution.partyState; return !!(window.HemiCoup && window.HemiCoup.junta) || !!(ps && ps.mode !== 'council'); };
     const billsOn = () => E.settings.bills && !regimeBypass();
     // 지출 · 세율을 고칠 곳 — 법안 방식이면 "예산안 초안", 아니면 바로
     function fiscalTarget() {
@@ -1530,7 +1539,7 @@
             <div class="econ-sec-h">${DE('spendHead')} <b>${pct(b.totalSpend)}</b></div>
             ${groupsSeen.map(g => {
                 const items = defs.filter(d => (d.group || i18n('econ.ui.117')) === g), gs = sum(items.map(d => V.spend[d.id] ?? d.s0)), was = sum(items.map(d => E.spend[d.id] ?? d.s0));
-                return fold('g:' + g, esc(groupLabel(g)), `<b data-gsum="${esc(g)}">${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>${Math.abs(gs - was) > 0.005 ? `<em class="econ-chg">${sgn(gs - was, 2)}%p</em>` : ''}`, `
+                return fold('g:' + g, esc(groupLabel(g)), `<b data-gsum="${esc(g)}">${pct(gs)}</b><span class="econ-dim">${money(gs)}</span>${Math.abs(gs - was) > 0.005 ? `<em class="econ-chg">${sgn(gs - was, 2)}%p</em>` : ''}`, `${GROUP_INFL[g] ? `<div class="econ-dim econ-small">${DE(GROUP_INFL[g] < 0 ? 'spendEases' : 'spendHeats')}</div>` : ''}
                     ${items.map(d => { const lk = lockOf('spend.' + d.id); const v = V.spend[d.id] ?? d.s0; return `<div class="econ-slider">
                         <div class="econ-slider-h"><span>${esc(d.name)}${d.asset ? ` <em class="econ-dim">→ ${esc(assetDefs().find(a => a.id === d.asset)?.name || '')} ${(E.assets[d.asset] ?? 50).toFixed(0)}</em>` : ''}</span><b data-out="spend.${d.id}">${r2(v)}% · ${money(v)}</b></div>
                         <input type="range" min="0" max="${d.max}" step="0.05" value="${v}" data-path="spend.${d.id}" ${lk ? 'disabled' : ''} aria-label="${esc(d.name)}">
@@ -2346,7 +2355,7 @@
                 C.stackBars(b, { x: xs, t: ts, range: [range[0], range[1]], unit: '%p', net: { label: i18n('econ.def.25'), values: padF(col(hh => hh.n.infl)) }, parts: [
                     { id: 'exp', label: i18n('econ.disp.93'), color: 'var(--s1)', values: g('exp') }, { id: 'gap', label: i18n('econ.disp.94'), color: 'var(--s2)', values: g('gap') },
                     { id: 'money', label: i18n('econ.disp.95'), color: 'var(--s3)', values: g('money') }, { id: 'imp', label: i18n('econ.disp.96'), color: 'var(--s4)', values: padF(H.map(hh => (hh.dec ? hh.dec.p.imp + (hh.dec.p.cost || 0) : null))) },
-                    { id: 'other', label: i18n('econ.disp.97'), color: 'var(--s5)', values: g('other') }, { id: 'adj', label: i18n('econ.disp.98'), color: 'var(--s7)', values: g('adj') },
+                    { id: 'other', label: i18n('econ.disp.97'), color: 'var(--s5)', values: padF(H.map(hh => (hh.dec ? hh.dec.p.other + (hh.dec.p.mix || 0) : null))) }, { id: 'adj', label: i18n('econ.disp.98'), color: 'var(--s7)', values: g('adj') },
                 ] });
             }
             if (m === 'traj') {
