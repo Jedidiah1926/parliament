@@ -100,7 +100,7 @@
         const span = H.slice(i0), ago = H[Math.max(0, i0 - 1)], avg = (g, f) => sum(span.map(h => (h.dec[g] ? Number(h.dec[g][f]) || 0 : 0))) / span.length, tot = (g, f) => avg(g, f) * span.length;
         const tidy = list => list.map(([id, v]) => ({ id, v: r2(v) })).filter(x => Math.abs(x.v) >= 0.05).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 5);
         if (k === 'growth') return { parts: tidy([['pot', avg('g', 'pot')], ['fiscal', avg('g', 'fiscal')], ['tax', avg('g', 'tax')], ['rate', avg('g', 'monetary')], ['money', avg('g', 'money')], ['fx', avg('g', 'fx')], ['cycle', avg('g', 'cycle')], ['luck', avg('g', 'noise')], ['event', avg('g', 'event')]]), unit: '%p' };
-        if (k === 'infl') { const p = last.dec.p; return { parts: tidy([['expect', p.exp], ['heat', p.gap], ['print', p.money], ['import', p.imp], ['cost', p.cost || 0], ['policy', p.other]]), unit: '%p' }; }
+        if (k === 'infl') { const p = last.dec.p; return { parts: tidy([['expect', p.exp], ['heat', p.gap], ['print', p.money], ['import', p.imp], ['cost', p.cost || 0], ['mix', p.mix || 0], ['policy', p.other]]), unit: '%p' }; }
         if (k === 'unemp') return last.dec.u ? { parts: tidy([['business', tot('u', 'cyc')], ['settle', tot('u', 'pull')]]), unit: '%p', delta: true } : null;
         if (k === 'mood') { const m = last.dec.m; return m ? { parts: tidy([['m_unemp', m.unemp], ['m_infl', m.infl], ['m_growth', m.growth], ['m_spend', m.spend], ['m_tax', m.tax], ['event', m.other]]), unit: '' } : null; }
         if (k === 'balance' && ago && ago.bud && last.bud) {
